@@ -1420,6 +1420,9 @@ body.selecting .screen { padding-bottom: calc(var(--tabbar-h) + env(safe-area-in
 .imp-row .t1 { font-weight: 700; }
 .imp-row .t2 { font-size: calc(13px * var(--fs)); color: var(--text-2); }
 .imp-row .warn-line { color: var(--warn); font-weight: 600; }
+.imp-month { font-weight: 800; font-size: calc(15px * var(--fs)); margin: 10px 2px 0; }
+.imp-month:first-child { margin-top: 0; }
+.imp-all { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin: 4px 2px 8px; }
 .sel-mode > .trip { grid-template-columns: 24px 44px minmax(0, 1fr) auto; gap: 10px; }
 .still .sel-bar { animation: none; }
 @media (max-width: 360px) { .sel-bar .btn-primary svg { display: none; } .sel-bar .btn-primary { padding-inline: 14px; } .sel-bar .link-btn { padding: 0 6px; } }

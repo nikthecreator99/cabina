@@ -42,6 +42,7 @@ import { renderAwards, renderRecords, openAward, awardSnapshot, awardNews, celeb
 import { openShareSheet, checkShareHash, shareable } from './share.js';
 import { checkDepotHash } from './depot.js';
 import { openTableExport, importTableFile } from './table.js';
+import { importBlocknotFile } from './blocknot.js';
 import { renderHelp, helpListHtml } from './help.js';
 import { groupsRowHtml, renderGroups, renderGroup, groupsClick, groupsInput, groupsReset, groupFromHash, joinByCode } from './groups.js';
 import { initInvites, renderInvites, invitesClick, loadInvites, signupNagHtml, nagClick } from './invites.js';
@@ -49,7 +50,7 @@ import { initIdeas, renderIdeas, ideasClick, ideasInput, loadIdeas, ideasRowHtml
 import { initNotices, bellHtml, renderNotices, noticesEnter, noticesClick, noticeCount } from './notices.js';
 import { initLearn, renderLearn, renderLearnRoad, renderLearnModules, renderLearnMe, learnClick, learnAfter, learnResume, streakNagHtml, streakNudgeNow, streakClick } from './learn.js';
 
-export const VERSION = '2.43.3';
+export const VERSION = '2.44.0';
 const app = document.getElementById('app');
 // tab — вкладка нижнего меню; pages — открытые поверх неё экраны (последний — текущий)
 const V = { tab: 'home', pages: [], y: 2026, m: 10, extra: null, notesQ: '', tripQ: '', phonesQ: '', phonesGroup: null, sel: null, helpQ: '', helpOpen: new Set() };
@@ -575,6 +576,10 @@ function renderSetData() {
     <div class="panel" id="table-panel">
       <button class="row" data-act="table-export" id="table-export"><span class="ico" style="--c:var(--ok)">${I.download}</span><div class="grow"><div class="t1">Выгрузить в Excel</div><div class="t2">Поездки и часы таблицей</div></div>${small(I.right, 18)}</button>
       <label class="row" style="cursor:pointer" id="table-import-row"><span class="ico" style="--c:var(--warn)">${I.upload}</span><div class="grow"><div class="t1">Загрузить из таблицы</div><div class="t2">Файл CSV — например, из Excel</div></div>${small(I.right, 18)}<input type="file" id="tbl-import" accept=".csv,text/csv,.txt,text/plain" hidden></label>
+    </div>
+    <div class="group-title">Из другого приложения</div>
+    <div class="panel" id="move-panel">
+      <label class="row" style="cursor:pointer" id="bn-import-row"><span class="ico" style="--c:var(--accent)">${I.upload}</span><div class="grow"><div class="t1">Из «Блокнота машиниста»</div><div class="t2">Файл выгрузки .sqlite — читается только в телефоне</div></div>${small(I.right, 18)}<input type="file" id="bn-import" hidden></label>
     </div>`;
 }
 function renderSetTime() {
@@ -1068,6 +1073,7 @@ app.addEventListener('change', async (e) => {
   if (await careerChange(e)) return;
   if (t.id === 'doc-upload' && t.files?.length) { await uploadFiles(t.files); t.value = ''; }
   else if (t.id === 'tbl-import' && t.files?.[0]) { const f = t.files[0]; t.value = ''; await importTableFile(f); }
+  else if (t.id === 'bn-import' && t.files?.[0]) { const f = t.files[0]; t.value = ''; await importBlocknotFile(f); }
   else if (t.id === 'bk-import' && t.files?.[0]) { const f = t.files[0]; t.value = ''; if (await importBackup(f)) { applyTheme(); applyMoney(); } }
 });
 

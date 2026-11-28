@@ -9,7 +9,7 @@ import { S, saveTrip, saveRoute, statsOf, isLive, nowLocal, legEnds, routeOf, sa
 import { parseLocal, fmtLocal, MIN, validateTrip, fmtDur, closePass, legsOf, LEGS_MAX } from './calc.js';
 import { stationKey } from './rest.js';
 import { awardSnapshot, awardNews, celebrate } from './awards.js';
-import { I, esc, small, uid, openLayer, closeLayer, sheet, toast, plural, dayMonth, hm, WD } from './ui.js';
+import { I, esc, small, uid, openLayer, closeLayer, sheet, toast, plural, dayMonth, hm, WD, MONTHS } from './ui.js';
 
 export const SHARE_MAX = 40; // поездок за один раз
 // 2.19.2 (просьба Никиты): код и ссылка действуют сутки. Напарники делятся после совместной поездки — суток хватает,
@@ -229,6 +229,8 @@ export async function importItems(items) {
     let found = sectionFor(e.from, e.to);
     if (!found) {
       const r = { id: uid(), from: e.from, to: e.to, distanceKm: e.km || null, createdAt: Date.now() };
+      if (e.weightNorm) r.weightNorm = e.weightNorm; // нормы участка — только из «Блокнота машиниста» (2.44)
+      if (e.lengthNorm) r.lengthNorm = e.lengthNorm;
       await saveRoute(r);
       found = { routeId: r.id };
     }
@@ -438,7 +440,9 @@ export function openReceive(opts = {}) {
 
 // ---- предпросмотр: что добавить ----
 const isIosBrowser = () => /iPhone|iPad|iPod/.test(navigator.userAgent) && !matchMedia('(display-mode: standalone)').matches && !navigator.standalone;
-export function openImportPreview({ items, skipped }, { link, title = 'Поездки от напарника', notice } = {}) {
+// extra — html над списком; prepare(chosen, el) — поправить выбранные перед сохранением (2.44: серия для Блокнота);
+// months — заголовки месяцев и «Выбрать все» (длинные списки)
+export function openImportPreview({ items, skipped }, { link, title = 'Поездки от напарника', notice, extra = '', prepare = null, months = false } = {}) {
   const pick = new Set(items.map((it, i) => (it.dup ? null : i)).filter((i) => i != null));
   const row = (it, i) => {
     const t = it.trip;
@@ -448,11 +452,32 @@ export function openImportPreview({ items, skipped }, { link, title = 'Поез�
     return `<button class="imp-row" data-act="imp-pick" data-i="${i}" aria-pressed="${pick.has(i)}"><span class="sel-dot" aria-hidden="true"></span>
       <span class="grow"><span class="t1">${esc(`${dayMonth(s)}, ${WD[new Date(s).getUTCDay()]} · ${hm(s)}–${hm(e)}`)}</span>
       <span class="t2">${esc(route)} · ${esc(fmtDur((e - s) / MIN, { short: true }))}${loco ? ` · ${esc(loco)}` : ''}</span>
-      ${it.dup ? `<span class="t2 warn-line">У вас уже есть поездка в это время</span>` : ''}</span></button>`;
+      ${it.dup ? `<span class="t2 warn-line">У вас уже есть поездка в это время</span>` : ''}
+      ${it.warn ? `<span class="t2 warn-line">${esc(it.warn)}</span>` : ''}</span></button>`;
   };
+  // по месяцам, свежие сверху
+  const listHtml = () => {
+    if (!months) return items.map(row).join('');
+    const order = items.map((it, i) => i).sort((a, b) => parseLocal(items[b].trip.start) - parseLocal(items[a].trip.start));
+    let out = ''; let cur = '';
+    for (const i of order) {
+      const d = new Date(parseLocal(items[i].trip.start));
+      const key = `${d.getUTCFullYear()}-${d.getUTCMonth()}`;
+      if (key !== cur) {
+        cur = key;
+        const n = order.filter((j) => { const x = new Date(parseLocal(items[j].trip.start)); return x.getUTCFullYear() === d.getUTCFullYear() && x.getUTCMonth() === d.getUTCMonth(); }).length;
+        out += `<div class="imp-month">${esc(`${MONTHS[d.getUTCMonth()]} ${d.getUTCFullYear()}`)} · ${n}</div>`;
+      }
+      out += row(items[i], i);
+    }
+    return out;
+  };
+  const fresh = items.filter((it) => !it.dup).length;
   const body = items.length ? `<div class="notice warn">${I.alert}<div>${notice || '<b>Проверьте цифры сами:</b> человек мог ошибиться. Добавленные поездки можно изменить или удалить как обычные. Заработок по ним посчитается по вашим ставкам.'}</div></div>
       ${isIosBrowser() && link ? `<div class="notice">${I.info}<div>Если CABINA у вас на экране «Домой», добавляйте там: Safari и значок хранят записи отдельно. <button class="link-btn" data-act="imp-copy">Скопировать ссылку</button>, откройте CABINA → «Добавить поездку» → «Получить поездки от напарника» и вставьте её.</div></div>` : ''}
-      <div class="list imp-list">${items.map(row).join('')}</div>
+      ${extra}
+      ${months && fresh > 1 ? `<div class="imp-all"><span class="t2" id="imp-sum">${esc(`Новых: ${fresh}${items.length > fresh ? ` · уже есть: ${items.length - fresh}` : ''}`)}</span><button type="button" class="link-btn" data-act="imp-all" id="imp-all">Снять все</button></div>` : ''}
+      <div class="list imp-list">${listHtml()}</div>
       ${skipped ? `<p class="t2">${skipped} ${plural(skipped, 'поездку', 'поездки', 'поездок')} не показали: в них ошибка или они ещё не закончились.</p>` : ''}`
     : `<div class="empty">Нет поездок, которые можно добавить.</div>`;
   const el = openLayer(sheet({
@@ -464,6 +489,8 @@ export function openImportPreview({ items, skipped }, { link, title = 'Поез�
     if (!b) return;
     b.disabled = !pick.size;
     b.querySelector('span').textContent = pick.size ? `Добавить ${pick.size} ${plural(pick.size, 'поездку', 'поездки', 'поездок')}` : 'Ничего не выбрано';
+    const all = el.querySelector('#imp-all');
+    if (all) all.textContent = pick.size ? 'Снять все' : 'Выбрать все новые';
   };
   label();
   el.addEventListener('click', async (e) => {
@@ -474,12 +501,17 @@ export function openImportPreview({ items, skipped }, { link, title = 'Поез�
       if (pick.has(i)) pick.delete(i); else pick.add(i);
       b.setAttribute('aria-pressed', String(pick.has(i)));
       label();
+    } else if (b.dataset.act === 'imp-all') {
+      if (pick.size) pick.clear(); else items.forEach((it, i) => { if (!it.dup) pick.add(i); });
+      for (const r of el.querySelectorAll('[data-act=imp-pick]')) r.setAttribute('aria-pressed', String(pick.has(Number(r.dataset.i))));
+      label();
     } else if (b.dataset.act === 'imp-copy') {
       try { await navigator.clipboard.writeText(link); toast('Ссылка скопирована'); } catch { toast('Не удалось скопировать', { error: true }); }
     } else if (b.dataset.act === 'imp-add') {
       if (!pick.size) return;
       b.disabled = true;
       const chosen = [...pick].sort((x, y) => x - y).map((i) => items[i]);
+      if (prepare) prepare(chosen, el);
       try {
         const before = awardSnapshot();
         const n = await importItems(chosen);
