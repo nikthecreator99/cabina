@@ -108,3 +108,28 @@ test('Блокнот: не тот файл — понятное сообщени
   assert.deepEqual(A.errors, []);
   await A.context.close();
 });
+
+// 2.45.1: на Андроиде выбор файла уводит приложение в фон, и оно «просыпается» раньше, чем приходит файл.
+// Раньше пробуждение перерисовывало экран, поле выбора заменялось — и файл терялся («выкидывает обратно»).
+test('Андроид: возврат из выбора файла не теряет файл (Блокнот, таблица)', async () => {
+  const A = await openApp(env);
+  await openSettings(A.page, 'set-data');
+  const wake = () => A.page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
+  let fc = A.page.waitForEvent('filechooser');
+  await A.page.locator('#bn-import-row').click();
+  let chooser = await fc;
+  await wake();
+  await chooser.setFiles(FILE);
+  await A.page.waitForSelector('.imp-list');
+  await closeTop(A.page);
+  await waitNoLayers(A.page);
+  // и второй раз подряд — тоже
+  fc = A.page.waitForEvent('filechooser');
+  await A.page.locator('#bn-import-row').click();
+  chooser = await fc;
+  await wake();
+  await chooser.setFiles(FILE);
+  await A.page.waitForSelector('.imp-list');
+  await closeTop(A.page);
+  await A.close?.();
+});
