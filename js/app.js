@@ -1305,7 +1305,17 @@ async function start() {
   // раз в минуту: время «в пути», остаток отдыха и статус в профиле
   setInterval(() => { if ((V.tab === 'home' || V.tab === 'profile') && !V.pages.length && !layerCount() && !swipe.busy()) rerender(); colleaguesTick(); }, 60000);
   initPull({ can: canPull, refresh: pullRefresh, style: () => pullStyle(S.settings.pullAnim), screen: app });
-  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') { colleaguesWake(); if (!layerCount() && page() !== 'payslip') rerender(); } });
+  // Андроид уводит приложение в фон, пока открыт выбор файла, и возвращает раньше, чем приходит выбранный файл:
+  // перерисовка в этот момент заменила бы поле выбора, и файл бы потерялся (2.45.2, Блокнот на Андроиде у товарища Никиты).
+  // Поэтому после выбора файла один раз не перерисовываем.
+  let picking = false;
+  app.addEventListener('click', (e) => { if (e.target instanceof HTMLInputElement && e.target.type === 'file') picking = true; }, true);
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState !== 'visible') return;
+    colleaguesWake();
+    if (picking) { picking = false; return; }
+    if (!layerCount() && page() !== 'payslip') rerender();
+  });
   registerSW();
 }
 
