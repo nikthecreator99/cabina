@@ -25,7 +25,7 @@ function account() {
   const code = `AIT${++n}`.padEnd(10, 'X');
   q(`insert into private.invites (code_hash) values (private.hash_code('${code}'))`);
   const r = db.sql(`insert into auth.users (email, raw_user_meta_data)
-    values ('ai${n}@example.test', '{"consent":"privacy-6","invite":"${code}","platform":"web","version":"2.34.0"}'::jsonb) returning id`, 'auth');
+    values ('ai${n}@example.test', '{"consent":"privacy-7","invite":"${code}","platform":"web","version":"2.34.0"}'::jsonb) returning id`, 'auth');
   assert.ok(r.ok, r.err);
   return r.rows[0];
 }

@@ -148,6 +148,8 @@ export const HELP = [
     { id: 'grp-col', q: 'Как добавить в коллеги человека из группы?', k: 'группа коллега добавить друзья предложить участник',
       a: 'Откройте группу и нажмите на участника → <b>«Предложить стать коллегами»</b>. Он получит предложение и сам решит. Так можно позвать и того, кого нет в поиске.',
       open: ['Группы', 'groups'], need: 'groups' },
+    { id: 'support-write', q: 'Как написать в поддержку и где будет ответ?', k: 'поддержка написать вопрос разработчик ответ обращение обращения связаться жалоба ошибка баг не работает сломалось техподдержка',
+      a: 'Впишите вопрос в поле вверху экрана «Помощь и поддержка». Если готового ответа нет, нажмите <b>«Написать в поддержку»</b> — нужен аккаунт. Ответ придёт в колокольчик в Профиле и в <b>«Мои обращения»</b> (строка появится на этом экране). Вопрос видит только разработчик CABINA, без вашей почты. Обращение можно дописать или стереть; через 90 дней после последнего сообщения оно стирается само.' },
     { id: 'acc-delete', q: 'Как удалить аккаунт?', k: 'удалить аккаунт выйти',
       a: 'Настройки → «Настройки аккаунта» → <b>«Удалить аккаунт»</b>. Данные на сервере удаляются, а записи в телефоне остаются.',
       open: ['Настройки аккаунта', 'account'], need: 'signed' },
@@ -215,28 +217,37 @@ function itemHtml(it, q, open, auto, ctx) {
   </details>`;
 }
 
-// ctx: { account — раздел аккаунта есть, signed — вошли }; opened — какие ответы открыл человек;
+// ctx: { account — раздел аккаунта есть, signed — вошли, top — строка «Мои обращения» (support.js) над частыми вопросами }; opened — какие ответы открыл человек;
 // ask — человек нажал «Найти» (Enter): лучший ответ открыть, даже если он не единственный подходящий
 export function helpListHtml(q, opened, ctx, ask = false) {
   // пока в вопросе только «как», «что», «где» — показываем все частые вопросы
   if (queryTerms(q).length) {
     const found = helpAnswers(q, ctx);
-    if (!found.length) return `<p class="hint faq-none" role="status">Ответа не нашлось. Спросите по-другому — например, «как считается отдых», «где указать ставку» или «как перенести записи».</p>`;
+    if (!found.length) return `<p class="hint faq-none" role="status">Ответа не нашлось. Спросите по-другому — например, «как считается отдых», «где указать ставку» или «как перенести записи».</p>${ctaHtml(ctx, true)}`;
     const sure = sureAnswer(found);
     const top = sure || ask || found.length === 1 ? found[0].it.id : null;
     return `<div class="group" id="help-found"><div class="group-title">${top ? 'Ответ' : 'Похоже на ваш вопрос'}</div>
-      <div class="panel faq-list">${found.map((r) => itemHtml(r.it, q, r.it.id === top || opened.has(r.it.id), r.it.id === top && !opened.has(r.it.id), ctx)).join('')}</div></div>`;
+      <div class="panel faq-list">${found.map((r) => itemHtml(r.it, q, r.it.id === top || opened.has(r.it.id), r.it.id === top && !opened.has(r.it.id), ctx)).join('')}</div></div>${ctaHtml(ctx, false)}`;
   }
   const groups = HELP.filter((g) => allowed(g.need, ctx))
     .map((g) => ({ g: g.g, items: g.items.filter((it) => it.need !== 'groups' || allowed('groups', ctx)) }))
     .filter((g) => g.items.length);
-  return `<div class="group-title faq-top">Частые вопросы</div>${groups.map((g) => `<div class="group"><div class="group-title">${g.g}</div>
-    <div class="panel faq-list">${g.items.map((it) => itemHtml(it, '', opened.has(it.id), false, ctx)).join('')}</div></div>`).join('')}`;
+  return `${ctx.top || ''}<div class="group-title faq-top">Частые вопросы</div>${groups.map((g) => `<div class="group"><div class="group-title">${g.g}</div>
+    <div class="panel faq-list">${g.items.map((it) => itemHtml(it, '', opened.has(it.id), false, ctx)).join('')}</div></div>`).join('')}${ctaHtml(ctx, false)}`;
+}
+
+// «Не нашли ответ?» → «Написать в поддержку» (2.44): только когда раздел аккаунта есть; без входа окно объяснит, зачем аккаунт.
+// Текст из поля вопроса app.js подставит в окно сам. none — по вопросу ничего не нашлось: кнопка заметнее
+function ctaHtml(ctx, none) {
+  if (!ctx.account) return '';
+  return `<div class="sup-cta${none ? ' none' : ''}" id="sup-cta"><div class="grow"><div class="t1">${none ? 'Спросите разработчика' : 'Не нашли ответ?'}</div>
+    <div class="t2">Ответ придёт прямо в CABINA${ctx.signed ? '' : ' — нужен аккаунт'}</div></div>
+    <button class="btn ${none ? 'btn-primary' : 'btn-ghost'} btn-sm" data-act="sup-write" id="sup-write">${small(I.chat, 16)} Написать в поддержку</button></div>`;
 }
 
 export function renderHelp(q, opened, ctx, ask = false) {
   return `${pageHead('Помощь и поддержка', { back: true })}
-    <p class="hint help-lead">Спросите своими словами — CABINA подберёт ответ, пока вы пишете. Вопрос никуда не отправляется.</p>
+    <p class="hint help-lead">Спросите своими словами — CABINA подберёт ответ, пока вы пишете. Вопрос никуда не уходит, пока вы сами не нажмёте «Написать в поддержку».</p>
     <div class="search help-ask"><span aria-hidden="true">${small(I.search, 18)}</span><input type="search" class="input" id="help-q" placeholder="Например: как считается отдых" autocomplete="off" autocapitalize="sentences" spellcheck="false" enterkeyhint="search" maxlength="200" value="${esc(q || '')}" aria-label="Ваш вопрос" aria-controls="help-list">${q ? `<button class="search-x" data-act="help-clear" aria-label="Очистить поиск">${small(I.x, 16)}</button>` : ''}</div>
     <div id="help-list" class="faq-groups">${helpListHtml(q, opened, ctx, ask)}</div>
     <p class="hint faq-foot">Расчёты в CABINA ориентировочные и считаются по данным, которые вы вписали. Записи хранятся только в этом телефоне.</p>`;

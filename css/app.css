@@ -1461,6 +1461,42 @@ body.selecting .screen { padding-bottom: calc(var(--tabbar-h) + env(safe-area-in
 .help-ask { margin-bottom: 14px; }
 .faq-top { margin-bottom: -6px; }
 #help-found .faq[open] { background: color-mix(in srgb, var(--accent) 7%, transparent); }
+/* «Написать в поддержку» и «Мои обращения» (2.44) */
+.sup-cta { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin: 14px 0 4px; padding: 12px 14px; border-radius: 16px; background: var(--card); border: 1px solid var(--line); }
+.sup-cta .grow { flex: 1 1 160px; min-width: 0; }
+.sup-cta .t1 { font-weight: 700; font-size: calc(15px * var(--fs)); }
+.sup-cta .t2 { color: var(--text-2); font-size: calc(13px * var(--fs)); margin-top: 2px; }
+.sup-cta .btn { width: auto; max-width: 100%; flex: 0 1 auto; }
+.sup-cta.none { border-color: color-mix(in srgb, var(--accent) 45%, transparent); }
+.sup-cta .btn svg, .sup-new-btn svg, .sup-more svg { vertical-align: -3px; margin-right: 4px; }
+.sup-entry { margin-bottom: 14px; }
+.sup-entry .row { position: relative; }
+.sup-entry .t2.sup-new { color: var(--accent); font-weight: 700; }
+.sup-entry .sup-dot { position: static; border: 0; min-width: 10px; width: 10px; height: 10px; padding: 0; margin-right: 6px; flex: none; }
+.sup-new-btn { margin-bottom: 14px; }
+.sup-list { display: flex; flex-direction: column; gap: 12px; margin-bottom: 12px; }
+.sup-t { padding: 12px; border-radius: 16px; background: var(--card); border: 1px solid var(--line); }
+.sup-t.fresh { border-color: color-mix(in srgb, var(--accent) 55%, transparent); }
+.sup-t-head { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
+.sup-t-head .t2 { flex: 1; min-width: 0; color: var(--text-2); font-size: calc(13px * var(--fs)); overflow-wrap: anywhere; }
+.sup-chip { flex: none; padding: 3px 9px; border-radius: 999px; font-size: calc(12px * var(--fs)); font-weight: 700; background: var(--card-2); color: var(--text-2); }
+.sup-t.st-open .sup-chip { color: var(--warn); }
+.sup-t.st-answered .sup-chip { color: var(--ok); }
+.sup-del { width: 40px; height: 40px; flex: none; margin: -8px -6px -8px 0; color: var(--text-2); }
+.sup-msg { margin-top: 8px; padding: 9px 11px; border-radius: 14px; max-width: 92%; box-sizing: border-box; }
+.sup-msg.me { margin-left: auto; background: var(--card-2); }
+.sup-msg.adm { margin-right: auto; background: color-mix(in srgb, var(--ok) 13%, transparent); }
+.sup-who { font-size: calc(12px * var(--fs)); color: var(--text-2); margin-bottom: 3px; }
+.sup-who svg { vertical-align: -2px; margin-right: 2px; }
+.sup-msg.adm .sup-who { color: var(--ok); font-weight: 700; }
+.sup-body { font-size: calc(15px * var(--fs)); line-height: 1.4; overflow-wrap: anywhere; white-space: pre-wrap; }
+.sup-more { width: auto; margin-top: 10px; }
+.sup-closed { margin-top: 10px; }
+.sup-foot { text-align: center; padding: 4px 8px; }
+.sup-lead { margin: 0 0 10px; }
+.sup-ver { margin-top: 10px; }
+.sup-close-tick { margin: 12px 0 0; }
+.sup-close-tick .hint { display: block; font-weight: 400; margin-top: 2px; }
 .spot-flash { animation: spotFlash 2.2s ease; }
 @keyframes spotFlash { 0%, 65% { box-shadow: inset 0 0 0 2px var(--accent); background-color: color-mix(in srgb, var(--accent) 10%, transparent); } 100% { box-shadow: inset 0 0 0 2px transparent; } }
 
