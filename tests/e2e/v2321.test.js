@@ -59,7 +59,7 @@ test('ожидание следования: отдельной кнопки н�
   // снова открыли: свёрнутая строка показывает и ожидание; развернули — убрали ожидание
   await page.locator('.trip').first().click();
   const short = sheet(page).locator('#tf-pass .interval.short');
-  assert.match(await short.innerText(), /Пассажиром[\s\S]*ожидание 12:00 – 14:30 · 2 ч 30/);
+  assert.match(await short.innerText(), /Пассажиром[\s\S]*Ожидание\s+12:00 – 14:30\s+2 ч 30[\s\S]*Следование\s+14:30 – 16:00\s+1 ч 30/);
   for (const theme of ['dark', 'light']) {
     await setTheme(page, theme);
     for (const wd of [320, 390]) { await page.setViewportSize({ width: wd, height: 800 }); assert.equal(await fits(page), true, `${theme} ${wd}`); }

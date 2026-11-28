@@ -565,15 +565,26 @@ export function openTripForm(tripId) {
   const done = (p) => !!(p.sd && p.st && p.ed && p.et);
   const waitOf = (i) => (i < F.passenger.length ? F.waiting[i] || null : null);
   const ivDur = (p) => Math.max(0, (parseLocal(`${p.ed}T${p.et}`) - parseLocal(`${p.sd}T${p.st}`)) / MIN);
+  // 2.45.4 (Никита: «когда закончил добавлять — ничего не понятно»): свёрнутая карточка — шапка и строки по одной на
+  // ожидание и следование (подпись слева, время и длительность справа); время переносится только целыми частями
   const shortHtml = (p, i, kind) => {
-    const a = `${p.sd}T${p.st}`, b = `${p.ed}T${p.et}`;
-    const day = (x) => (x.slice(0, 10) !== (F.sd || x.slice(0, 10)) ? `${dayMonth(parseLocal(x))}, ` : '');
     const w = kind === 'pass' ? waitOf(i) : null;
+    const nw = (t) => `<span class="nw">${t}</span>`;
+    const whenHtml = (x, extra = '') => {
+      const a = `${x.sd}T${x.st}`;
+      const sday = x.sd !== (F.sd || x.sd) ? `${dayMonth(parseLocal(a))}, ` : '';
+      const eday = x.ed !== x.sd ? `${dayMonth(parseLocal(`${x.ed}T${x.et}`))}, ` : '';
+      return `<span class="iv-t"><b>${nw(`${sday}${esc(x.st)}`)} – ${nw(`${eday}${esc(x.et)}`)}</b><small>${fmtDur(ivDur(x), { short: true })}${extra}</small></span>`;
+    };
+    const train = kind === 'pass' && trainNo(p.train) ? ` · поезд ${esc(trainNo(p.train))}` : '';
     const what = kind === 'wait' ? `${I.clock} Ожидание${F.passenger.length > 1 || F.waiting.length > 1 ? ` №${i + 1}` : ''}` : `${I.passenger} Пассажиром${F.passenger.length > 1 ? ` №${i + 1}` : ''}`;
+    const lines = w
+      ? `<span class="iv-lines"><span class="iv-l wait"><span class="iv-lbl">${small(I.clock, 14)}Ожидание</span>${whenHtml(w)}</span>`
+        + `<span class="iv-l"><span class="iv-lbl">${small(I.passenger, 14)}Следование</span>${whenHtml(p, train)}</span></span>`
+      : `<span class="iv-lines one"><span class="iv-l">${whenHtml(p, train)}</span></span>`;
     return `<button type="button" class="interval short${kind === 'wait' ? ' wait' : ''}" data-act="pass-open" data-pid="${esc(p.id)}" data-iv="${kind}" aria-label="${kind === 'wait' ? 'Ожидание' : `Следование пассажиром${w ? ' и ожидание' : ''}`}: развернуть">
-        <span class="iv-what"><span class="iv-name">${what}</span>${w ? `<small class="iv-wait-sum">${small(I.clock, 14)} ожидание ${esc(w.st)} – ${esc(w.et)} · ${fmtDur(ivDur(w), { short: true })}</small>` : ''}</span>
-        <span class="iv-when"><b>${day(a)}${esc(p.st)} – ${day(b)}${esc(p.et)}</b><small>${fmtDur(ivDur(p), { short: true })}${kind === 'pass' && trainNo(p.train) ? ` · поезд ${esc(trainNo(p.train))}` : ''}</small></span>
-        <span class="chev">${I.down}</span></button>`;
+        <span class="iv-top"><span class="iv-name">${what}</span><span class="chev">${I.down}</span></span>
+        ${lines}</button>`;
   };
   const timesHtml = (p) => `<div class="mini-label">Начало</div>
         <div class="dt"><input type="date" class="input" data-pf="sd" value="${p.sd}" aria-label="Дата начала"><input type="time" class="input" data-pf="st" value="${p.st}" aria-label="Время начала"></div>
