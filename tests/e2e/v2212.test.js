@@ -51,11 +51,11 @@ test('следование и ожидание: заполненные — ко�
   await pass.waitFor();
   assert.match(await pass.innerText(), /Пассажиром[\s\S]*11:00 – 14:00[\s\S]*3 ч[\s\S]*поезд 6501/);
   // с 2.32.1 ожидание — в той же строке, что и его следование
-  assert.match(await pass.innerText(), /ожидание 10:00 – 11:00 · 1 ч/);
+  assert.match(await pass.innerText(), /Ожидание\s+10:00 – 11:00\s+1 ч\s+Следование\s+11:00 – 14:00/);
   assert.equal(await f.locator('#tf-pass input[data-pf=st]').count(), 0, 'свёрнуто — полей нет');
   // компактная строка ниже карточки
   const h = (await pass.boundingBox()).height;
-  assert.ok(h < 90, `строка невысокая: ${h}`);
+  assert.ok(h < 140, `карточка невысокая: ${h}`);
   // развернуть — все поля и номер поезда; меняем номер
   await pass.click();
   const open = f.locator('#tf-pass .interval[data-pid=p1]:not(.short)');
