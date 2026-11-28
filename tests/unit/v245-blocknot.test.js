@@ -1,4 +1,4 @@
-// CABINA 2.44: поездки из «Блокнота машиниста» — свой читатель SQLite и перевод в поездки CABINA.
+// CABINA 2.45: поездки из «Блокнота машиниста» — свой читатель SQLite и перевод в поездки CABINA.
 // Файл — выдуманный (tests/fixtures/make-blocknot.py), с той же схемой, что у настоящей выгрузки.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';

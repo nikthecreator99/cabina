@@ -229,7 +229,7 @@ export async function importItems(items) {
     let found = sectionFor(e.from, e.to);
     if (!found) {
       const r = { id: uid(), from: e.from, to: e.to, distanceKm: e.km || null, createdAt: Date.now() };
-      if (e.weightNorm) r.weightNorm = e.weightNorm; // нормы участка — только из «Блокнота машиниста» (2.44)
+      if (e.weightNorm) r.weightNorm = e.weightNorm; // нормы участка — только из «Блокнота машиниста» (2.45)
       if (e.lengthNorm) r.lengthNorm = e.lengthNorm;
       await saveRoute(r);
       found = { routeId: r.id };
@@ -440,7 +440,7 @@ export function openReceive(opts = {}) {
 
 // ---- предпросмотр: что добавить ----
 const isIosBrowser = () => /iPhone|iPad|iPod/.test(navigator.userAgent) && !matchMedia('(display-mode: standalone)').matches && !navigator.standalone;
-// extra — html над списком; prepare(chosen, el) — поправить выбранные перед сохранением (2.44: серия для Блокнота);
+// extra — html над списком; prepare(chosen, el) — поправить выбранные перед сохранением (2.45);
 // months — заголовки месяцев и «Выбрать все» (длинные списки)
 export function openImportPreview({ items, skipped }, { link, title = 'Поездки от напарника', notice, extra = '', prepare = null, months = false } = {}) {
   const pick = new Set(items.map((it, i) => (it.dup ? null : i)).filter((i) => i != null));

@@ -1,4 +1,4 @@
-// Браузерные проверки CABINA 2.44 (просьба Никиты 28.11.2026): поездки из «Блокнота машиниста».
+// Браузерные проверки CABINA 2.45 (просьба Никиты 28.11.2026): поездки из «Блокнота машиниста».
 // Файл выдуманный (tests/fixtures/make-blocknot.py). «Сейчас» — 20.10.2026 12:00 МСК (helpers.js).
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';

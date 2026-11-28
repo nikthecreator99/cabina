@@ -30,7 +30,10 @@ export async function mockServer(context, init = {}) {
     hours: {}, hoursOff: false, colNotes: [], myNotes: [], votes: [], notesOff: false,
     // 2.33: поиск групп и заявки (как в миграции 0013): у группы listed / open, заявки greqs {group_id, user_id, state}.
     // searchOff — сервер без шага 13
-    greqs: [], searchOff: false, ...init,
+    greqs: [], searchOff: false,
+    // 2.44: обращения в поддержку (как в миграции 0017): tickets [{id, state, created_at, updated_at, user_seen_at, admin_seen_at, platform, version, msgs [{admin, body, at}]}],
+    // supportOff — сервер без шага 17; supportToday — сколько сообщений я написал сегодня
+    tickets: [], supportOff: false, supportToday: 0, ...init,
   };
   let seq = 0;
   const uuid = () => `aaaaaaaa-0000-4000-8000-${String(++seq).padStart(12, '0')}`;
@@ -198,6 +201,49 @@ export async function mockServer(context, init = {}) {
       if (![CUR, 'publish-2'].includes(body.p_document)) return fail('consent required');
       db.consents.push({ document: body.p_document, withdrawn_at: null });
       return send(204);
+    }
+    if (rpc.startsWith('support_') || rpc === 'my_support' || rpc.startsWith('admin_support')) {
+      if (db.supportOff) return send(404, { code: 'PGRST202', message: 'not found' });
+      const pub = (t) => ({ id: t.id, state: t.state, created_at: t.created_at, updated_at: t.updated_at,
+        unseen: t.msgs.some((m) => m.admin && m.at > t.user_seen_at), msgs: t.msgs.map((m) => ({ ...m })) });
+      const clean = (v) => String(v || '').replace(/\s+/g, ' ').trim().slice(0, 1000);
+      const find = () => db.tickets.find((x) => x.id === body.p_ticket);
+      const later = () => new Date(Date.parse(NOW) + (++seq) * 1000).toISOString(); // каждое следующее сообщение — на секунду позже
+      if (rpc === 'my_support') return send(200, db.tickets.map(pub));
+      if (rpc === 'support_seen') { for (const t of db.tickets) t.user_seen_at = later(); return send(204); }
+      if (rpc === 'support_delete') { db.tickets = db.tickets.filter((x) => x.id !== body.p_ticket); return send(204); }
+      if (rpc.startsWith('admin_support')) {
+        if (db.role !== 'admin') return send(403, { code: '42501', message: 'cabina: forbidden' });
+        if (rpc === 'admin_support') return send(200, db.tickets.map((t) => ({ ...pub(t), platform: t.platform, version: t.version,
+          unseen: t.state === 'open' && (!t.admin_seen_at || t.admin_seen_at < t.updated_at) })));
+        if (rpc === 'admin_support_seen') { for (const t of db.tickets) if (t.state === 'open') t.admin_seen_at = later(); return send(204); }
+        const t = find();
+        if (!t) return fail('not found');
+        const b = body.p_body == null ? '' : clean(body.p_body);
+        if (b.length < 2 && !body.p_close) return fail('empty');
+        const at = later();
+        if (b.length >= 2) t.msgs.push({ admin: true, body: b, at });
+        Object.assign(t, { state: body.p_close ? 'closed' : 'answered', updated_at: at, admin_seen_at: at });
+        return send(204);
+      }
+      if (!main()) return fail('consent required');
+      const b = clean(body.p_body);
+      if (b.length < 2) return fail('empty');
+      if (db.supportToday >= 20) return fail('limit');
+      const at = later();
+      if (rpc === 'support_ask') {
+        const t = { id: uuid(), state: 'open', created_at: at, updated_at: at, user_seen_at: at, admin_seen_at: null, platform: body.p_platform, version: body.p_version, msgs: [{ admin: false, body: b, at }] };
+        db.tickets.unshift(t); db.supportToday++;
+        return send(200, t.id);
+      }
+      if (rpc === 'support_reply') {
+        const t = find();
+        if (!t) return fail('not found');
+        if (t.state === 'closed') return fail('closed');
+        t.msgs.push({ admin: false, body: b, at }); db.supportToday++;
+        Object.assign(t, { state: 'open', updated_at: at, user_seen_at: at });
+        return send(204);
+      }
     }
     if (!main()) return fail('consent required');
     if (rpc === 'sync_loco_notes') {
