@@ -71,10 +71,24 @@ test('ответ поддержки: точка на колокольчике, �
   await page.locator('#pr-bell').click();
   await page.locator('#ntc-support').waitFor();
   assert.match(await text(page, '#ntc-support'), /Ответ поддержки[\s\S]*переотдых после второй[\s\S]*Ответ: Проверьте/);
+  // 2.45.1 (Никита): заголовок «Ответы поддержки» не жмётся к блоку
+  const gap = await page.evaluate(() => {
+    const p = document.querySelector('#ntc-support'); const t = p.previousElementSibling;
+    return p.getBoundingClientRect().top - t.getBoundingClientRect().bottom;
+  });
+  assert.ok(gap >= 8, `между заголовком и блоком ${gap}px`);
+  await shot(page, 'support-bell-dark-390');
   await page.locator('#ntc-support .row').click();
   await page.locator('#sup-list').waitFor();
   assert.match(await text(page, '#sup-list'), /Есть ответ[\s\S]*Вы ·[\s\S]*Поддержка CABINA ·[\s\S]*Отдых в пункте оборота/);
   assert.ok(srv.calls('support_seen').length >= 1, 'ответ отмечен прочитанным');
+  // 2.45.1 (Никита): корзинка не задевает сообщение и край карточки
+  const g = await page.evaluate(() => {
+    const t = document.querySelector('#sup-list .sup-t'); const b = t.querySelector('.sup-del').getBoundingClientRect();
+    const m = t.querySelector('.sup-msg').getBoundingClientRect(); const c = t.getBoundingClientRect();
+    return { below: m.top - b.bottom, right: c.right - b.right, top: b.top - c.top };
+  });
+  assert.ok(g.below >= 8 && g.right >= 8 && g.top >= 8, JSON.stringify(g));
   await shot(page, 'support-answer-dark-390');
   // дописать
   await page.locator(`[data-act=sup-more][data-id="${T1}"]`).click();
