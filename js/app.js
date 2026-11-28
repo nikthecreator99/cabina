@@ -51,7 +51,7 @@ import { initNotices, bellHtml, renderNotices, noticesEnter, noticesClick, notic
 import { initSupport, renderSupport, supportEnter, supportClick, supportRowHtml, loadSupport, checkAdminSupport } from './support.js';
 import { initLearn, renderLearn, renderLearnRoad, renderLearnModules, renderLearnMe, learnClick, learnAfter, learnResume, streakNagHtml, streakNudgeNow, streakClick } from './learn.js';
 
-export const VERSION = '2.45.1';
+export const VERSION = '2.45.2';
 const app = document.getElementById('app');
 // tab — вкладка нижнего меню; pages — открытые поверх неё экраны (последний — текущий)
 const V = { tab: 'home', pages: [], y: 2026, m: 10, extra: null, notesQ: '', tripQ: '', phonesQ: '', phonesGroup: null, sel: null, helpQ: '', helpOpen: new Set() };
@@ -1293,7 +1293,7 @@ async function start() {
   setInterval(() => { if ((V.tab === 'home' || V.tab === 'profile') && !V.pages.length && !layerCount() && !swipe.busy()) rerender(); colleaguesTick(); }, 60000);
   initPull({ can: canPull, refresh: pullRefresh, style: () => pullStyle(S.settings.pullAnim), screen: app });
   // Андроид уводит приложение в фон, пока открыт выбор файла, и возвращает раньше, чем приходит выбранный файл:
-  // перерисовка в этот момент заменила бы поле выбора, и файл бы потерялся (2.45.1, Блокнот на Андроиде у товарища Никиты).
+  // перерисовка в этот момент заменила бы поле выбора, и файл бы потерялся (2.45.2, Блокнот на Андроиде у товарища Никиты).
   // Поэтому после выбора файла один раз не перерисовываем.
   let picking = false;
   app.addEventListener('click', (e) => { if (e.target instanceof HTMLInputElement && e.target.type === 'file') picking = true; }, true);

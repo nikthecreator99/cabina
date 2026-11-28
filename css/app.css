@@ -1478,14 +1478,14 @@ body.selecting .screen { padding-bottom: calc(var(--tabbar-h) + env(safe-area-in
 .sup-entry .sup-dot { position: static; border: 0; min-width: 10px; width: 10px; height: 10px; padding: 0; margin-right: 6px; flex: none; }
 .sup-new-btn { margin-bottom: 14px; }
 .sup-list { display: flex; flex-direction: column; gap: 12px; margin-bottom: 12px; }
-.sup-t { padding: 12px; border-radius: 16px; background: var(--card); border: 1px solid var(--line); }
+.sup-t { padding: 14px; border-radius: 16px; background: var(--card); border: 1px solid var(--line); }
 .sup-t.fresh { border-color: color-mix(in srgb, var(--accent) 55%, transparent); }
 .sup-t-head { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
 .sup-t-head .t2 { flex: 1; min-width: 0; color: var(--text-2); font-size: calc(13px * var(--fs)); overflow-wrap: anywhere; }
 .sup-chip { flex: none; padding: 3px 9px; border-radius: 999px; font-size: calc(12px * var(--fs)); font-weight: 700; background: var(--card-2); color: var(--text-2); }
 .sup-t.st-open .sup-chip { color: var(--warn); }
 .sup-t.st-answered .sup-chip { color: var(--ok); }
-.sup-del { width: 40px; height: 40px; flex: none; margin: -8px -6px -8px 0; color: var(--text-2); }
+.sup-del { width: 40px; height: 40px; flex: none; margin: 0; color: var(--text-2); }
 .sup-msg { margin-top: 8px; padding: 9px 11px; border-radius: 14px; max-width: 92%; box-sizing: border-box; }
 .sup-msg.me { margin-left: auto; background: var(--card-2); }
 .sup-msg.adm { margin-right: auto; background: color-mix(in srgb, var(--ok) 13%, transparent); }
@@ -2347,7 +2347,8 @@ button.pr-status svg { color: var(--text-2); }
 .ntc-ask:last-child { border-bottom: 0; }
 .ntc-mute { align-self: flex-start; background: none; border: 0; padding: 0; min-height: 32px; color: var(--muted); text-decoration: underline; text-underline-offset: 3px; font-size: calc(14px * var(--fs)); }
 .ntc-idea { align-items: flex-start; text-align: left; }
-.ntc-admin-title { margin-block: 16px 8px; }
+#ntc-page .group-title { margin: 22px 0 10px; }
+#ntc-page .group-title:first-child { margin-top: 4px; }
 .ntc-empty { margin-top: 8px; }
 .ntc-hint { margin-top: 14px; }
 .idea-note { margin-top: 6px; padding: 8px 10px; border-radius: 10px; background: var(--card-2); color: var(--text-2); font-size: calc(14px * var(--fs)); line-height: 1.35; overflow-wrap: anywhere; }
