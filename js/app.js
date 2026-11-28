@@ -578,9 +578,9 @@ function renderSetData() {
       <button class="row" data-act="table-export" id="table-export"><span class="ico" style="--c:var(--ok)">${I.download}</span><div class="grow"><div class="t1">Выгрузить в Excel</div><div class="t2">Поездки и часы таблицей</div></div>${small(I.right, 18)}</button>
       <label class="row" style="cursor:pointer" id="table-import-row"><span class="ico" style="--c:var(--warn)">${I.upload}</span><div class="grow"><div class="t1">Загрузить из таблицы</div><div class="t2">Файл CSV — например, из Excel</div></div>${small(I.right, 18)}<input type="file" id="tbl-import" accept=".csv,text/csv,.txt,text/plain" hidden></label>
     </div>
-    <div class="group-title">Из другого приложения</div>
+    <div class="group-title">Перенос поездок</div>
     <div class="panel" id="move-panel">
-      <label class="row" style="cursor:pointer" id="bn-import-row"><span class="ico" style="--c:var(--accent)">${I.upload}</span><div class="grow"><div class="t1">Из «Блокнота машиниста»</div><div class="t2">Файл выгрузки .sqlite — читается только в телефоне</div></div>${small(I.right, 18)}<input type="file" id="bn-import" hidden></label>
+      <label class="row" style="cursor:pointer" id="bn-import-row"><span class="ico" style="--c:var(--accent)">${I.upload}</span><div class="grow"><div class="t1">Перенести поездки из «Блокнота машиниста»</div><div class="t2">Сохраните в Блокноте выгрузку (файл .sqlite) и выберите её здесь. Файл читается только в телефоне</div></div>${small(I.right, 18)}<input type="file" id="bn-import" hidden></label>
     </div>`;
 }
 function renderSetTime() {

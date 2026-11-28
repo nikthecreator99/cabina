@@ -29,7 +29,7 @@ test('Блокнот: окно по месяцам, «уже есть», «Сн�
   // одна поездка уже записана в CABINA — в окне она «уже есть»
   await seed(A.page, { trips: [{ id: 'mine', routeLabel: 'Сосновка → Ольховка', start: '2026-10-01T09:00', end: '2026-10-01T15:00' }] });
   await openSettings(A.page, 'set-data');
-  assert.match(await A.page.locator('#bn-import-row').innerText(), /Из «Блокнота машиниста»/);
+  assert.match(await A.page.locator('#bn-import-row').innerText(), /Перенести поездки из «Блокнота машиниста»/);
   await A.page.locator('#bn-import').setInputFiles(FILE);
   await A.page.waitForSelector('.imp-list');
   const pv = top(A.page);
