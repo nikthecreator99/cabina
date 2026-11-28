@@ -132,13 +132,22 @@ revealTerms();
 const account = session()?.sub;
 let terms, mode, busy = false;
 
+const NO_NET = 'Нет связи. Проверьте подключение к интернету.';
 async function call(path, body) {
   const headers = {};
   if (path !== 'catalog') headers.Authorization = 'Bearer ' + await accessToken();
   if (body) headers['Content-Type'] = 'application/json';
-  const response = await fetch(API + '/shop/v1/' + path, {
-    method: body ? 'POST' : 'GET', headers, body: body && JSON.stringify(body), cache: 'no-store'
-  });
+  // без ответа 15 с — «нет связи», а не вечное ожидание (2.45.3)
+  const ctl = new AbortController();
+  const timer = setTimeout(() => ctl.abort(), 15000);
+  let response;
+  try {
+    response = await fetch(API + '/shop/v1/' + path, {
+      method: body ? 'POST' : 'GET', headers, body: body && JSON.stringify(body), cache: 'no-store', signal: ctl.signal
+    });
+  } catch {
+    throw Error(NO_NET);
+  } finally { clearTimeout(timer); }
   const data = await response.json();
   if (!response.ok) throw Error(data.message || 'Сервис временно недоступен.');
   return data;
@@ -240,6 +249,6 @@ try {
     refresh.onclick = () => location.reload();
     status.append(refresh);
   }
-} catch {
-  status.textContent = checkout ? '' : 'Приём оплаты скоро откроется.';
+} catch (err) {
+  status.textContent = err?.message === NO_NET ? NO_NET : checkout ? '' : 'Приём оплаты скоро откроется.';
 }

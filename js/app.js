@@ -51,7 +51,7 @@ import { initNotices, bellHtml, renderNotices, noticesEnter, noticesClick, notic
 import { initSupport, renderSupport, supportEnter, supportClick, supportRowHtml, loadSupport, checkAdminSupport } from './support.js';
 import { initLearn, renderLearn, renderLearnRoad, renderLearnModules, renderLearnMe, learnClick, learnAfter, learnResume, streakNagHtml, streakNudgeNow, streakClick } from './learn.js';
 
-export const VERSION = '2.45.1';
+export const VERSION = '2.45.3';
 const app = document.getElementById('app');
 // tab — вкладка нижнего меню; pages — открытые поверх неё экраны (последний — текущий)
 const V = { tab: 'home', pages: [], y: 2026, m: 10, extra: null, notesQ: '', tripQ: '', phonesQ: '', phonesGroup: null, sel: null, helpQ: '', helpOpen: new Set() };
@@ -840,6 +840,8 @@ attachLongPress(app, '.swipe > .trip.swipe-row', (row) => { if (!V.sel && V.tab 
 const BACK_KEY = 'cabina-back';
 const BACK_MIN = 30;
 function leave(href, extra = {}) {
+  // Магазин работает только с интернетом: без сети не уходим со страницы (иначе в приложении на телефоне — белый экран без «Назад»)
+  if (navigator.onLine === false) { toast('Магазин открывается только с интернетом. Проверьте подключение к интернету.', { error: true }); return; }
   const to = new URL(href, location.href);
   const pages = V.pages.filter((p) => p !== 'avatar' && PAGES[p]);
   try { sessionStorage.setItem(BACK_KEY, JSON.stringify({ t: Date.now(), url: to.pathname + to.search, tab: V.tab, pages, ...extra })); } catch {}
@@ -1196,11 +1198,22 @@ function showAbout() {
 // Тянуть можно, когда нет окон, подсказок, экрана кода и редактора персонажа
 const canPull = () => !layerCount() && !tourActive() && !document.querySelector('.lock') && !document.body.classList.contains('av-editing') && !swipe.busy();
 // Свежие статусы коллег (если есть аккаунт) и проверка новой версии. false — не получилось.
+// Без интернета или при очень плохой связи обновление не висит вечно (2.45.3, просьба Никиты: «вечно висит жёлтый светофор»):
+// нет сети — сразу, долго нет ответа — через PULL_WAIT, светофор гаснет красным и внизу «Проверьте подключение к интернету».
+const PULL_WAIT = 12000;
+const NO_NET = 'Нет связи. Проверьте подключение к интернету.';
 async function pullRefresh() {
+  if (navigator.onLine === false) { toast(NO_NET, { error: true }); return false; }
   const jobs = [swReg ? swReg.update().catch(() => {}) : null];
   const withCol = session() && legalReady();
   if (withCol) jobs.push(loadColleagues({ force: true }));
-  await Promise.all(jobs);
+  let timer = null;
+  const late = await Promise.race([
+    Promise.all(jobs).then(() => false),
+    new Promise((r) => { timer = setTimeout(() => r(true), PULL_WAIT); }),
+  ]);
+  clearTimeout(timer);
+  if (late) { toast(NO_NET, { error: true }); return false; }
   if (!layerCount()) rerender();
   const err = withCol ? colleaguesError() : '';
   if (err) toast(err === 'offline' ? 'Нет связи с сервером. Показаны последние сохранённые статусы.' : 'Не удалось обновить коллег. Попробуйте ещё раз позже.', { error: true });

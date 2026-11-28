@@ -1,6 +1,6 @@
 // Service worker CABINA: приложение работает без интернета после первого открытия.
 // Пользовательские данные (IndexedDB) service worker не трогает.
-const VERSION = 'cabina-v2.45.1';
+const VERSION = 'cabina-v2.45.3';
 const SHELL = [
   './', 'index.html', 'manifest.webmanifest', 'css/app.css',
   'js/boot.js', 'js/app.js', 'js/ui.js', 'js/store.js', 'js/db.js', 'js/calc.js', 'js/checks.js', 'js/remind.js', 'js/depot.js', 'js/table.js', 'js/blocknot.js', 'js/sqlite-read.js', 'js/calendar.js', 'js/forms.js', 'js/trip-photos.js', 'js/route-scan.js', 'js/route-reader.js', 'js/meters.js', 'js/docs.js', 'js/backup.js', 'js/sun.js', 'js/tour.js', 'js/tours.js',
@@ -48,7 +48,12 @@ self.addEventListener('fetch', (e) => {
   }
 
   // Навигация: оболочка приложения из кэша
-  if (['/data/shop.html', '/data/shop-privacy.html'].includes(url.pathname)) return;
+  // Магазин — всегда из сети (там оплата и свежие цены). Нет сети или нет ответа 10 с — простая страница
+  // «Нет интернета» с кнопкой назад, а не белый экран (2.45.3, просьба Никиты: «зависает без интернета»)
+  if (['/data/shop.html', '/data/shop-privacy.html'].includes(url.pathname)) {
+    e.respondWith(netOr(req, 10000).catch(() => offlinePage()));
+    return;
+  }
   if (req.mode === 'navigate') {
     e.respondWith(caches.match('index.html').then((hit) => hit || fetch(req)).catch(() => caches.match('./')));
     return;
@@ -59,3 +64,20 @@ self.addEventListener('fetch', (e) => {
     return res;
   })));
 });
+
+function netOr(req, ms) {
+  const ctl = new AbortController();
+  const timer = setTimeout(() => ctl.abort(), ms);
+  return fetch(req, { signal: ctl.signal }).finally(() => clearTimeout(timer));
+}
+function offlinePage() {
+  const html = `<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Нет интернета · CABINA</title><meta name="color-scheme" content="dark light"><style>
+body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;font:17px/1.45 system-ui,-apple-system,sans-serif;background:#0f1420;color:#eef2f8;padding:24px;box-sizing:border-box;text-align:center}
+@media (prefers-color-scheme:light){body{background:#f4f6fa;color:#141a26}p{color:#4a5568!important}}
+main{max-width:340px}h1{font-size:22px;margin:0 0 10px}p{margin:0 0 22px;color:#a8b3c7}
+a{display:inline-block;padding:14px 26px;border-radius:14px;background:#e8572a;color:#fff;text-decoration:none;font-weight:600}
+</style></head><body><main><h1>Нет интернета</h1><p>Магазин открывается только с интернетом. Проверьте подключение к интернету и попробуйте ещё раз.</p>
+<a href="../">Вернуться в CABINA</a></main></body></html>`;
+  return new Response(html, { status: 503, headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' } });
+}
