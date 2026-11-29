@@ -152,7 +152,7 @@ test('поиск коллег — только после «Меня можно 
   await context.close();
 });
 
-test('после регистрации — «Показывать коллегам…?»: «Не сейчас» ничего не включает; «Да, показывать» с именем и согласием', async () => {
+test('после регистрации — окно «Приватность»: всё выключено, «Не сейчас» ничего не включает; включил сам — с именем и согласием', async () => {
   const { context, page, errors } = await openApp(env);
   const srv = await mockServer(context, { consents: [{ document: CUR, withdrawn_at: null }] });
   await signIn(page);
@@ -160,24 +160,36 @@ test('после регистрации — «Показывать коллег�
   await page.evaluate(() => document.dispatchEvent(new CustomEvent('cabina:signed-up')));
   let s = sheet(page);
   await s.locator('#col-showme').waitFor();
-  assert.match(await s.innerText(), /Коллеги[\s\S]*Показывать коллегам, что вы в поездке или дома\?[\s\S]*Без этого вы не найдёте коллег, а они не увидят вас/);
+  assert.match(await s.innerText(), /Приватность[\s\S]*Что показывать коллегам\?[\s\S]*по умолчанию всё выключено[\s\S]*Меня можно найти и добавить[\s\S]*Статус и где я — коллегам/);
+  const sws = await s.locator('#sm-rows .switch').evaluateAll((els) => els.map((e) => e.getAttribute('aria-checked')));
+  assert.ok(sws.length >= 2 && sws.every((x) => x === 'false'), 'ничего не включено заранее');
   await s.locator('[data-act=sm-later]').click();
   await page.waitForFunction(() => !document.querySelector('#col-showme'));
   assert.equal(srv.calls('give_consent').length + srv.calls('set_access').length, 0, '«Не сейчас» — ничего не ушло');
+  // «Сохранить» без переключателей — тоже ничего
+  await page.evaluate(() => document.dispatchEvent(new CustomEvent('cabina:signed-up')));
+  await sheet(page).locator('[data-act=sm-yes]').click();
+  await page.waitForFunction(() => !document.querySelector('#col-showme'));
+  assert.equal(srv.calls('give_consent').length + srv.calls('set_access').length, 0, 'ничего не включил — ничего не ушло');
   await page.evaluate(() => document.dispatchEvent(new CustomEvent('cabina:signed-up')));
   s = sheet(page);
   await s.locator('#sm-name').waitFor();
+  if (process.env.CABINA_SHOTS) await page.screenshot({ path: `${process.env.CABINA_SHOTS}/8-privatnost.png` });
+  await s.locator('[data-sm=find]').click();
+  await s.locator('[data-sm=status]').click();
   await s.locator('[data-act=sm-yes]').click();
   await s.getByText('Впишите имя').waitFor();
   await s.locator('#sm-name').fill('Пётр Пробный');
   await s.locator('[data-act=sm-yes]').click();
   await sheet(page).locator('#col-agree').check();
   await sheet(page).locator('[data-act=col-agree-ok]').click();
-  await toastHas(page, /коллеги найдут вас, а вы — их/);
+  await toastHas(page, /Готово: вас можно найти, статус и где вы/);
   const pv = await page.evaluate(async () => (await import('./js/store.js')).S.profile);
   assert.equal(pv.name, 'Пётр Пробный');
   assert.equal(pv.privacy.find, true);
   assert.ok(srv.calls('set_access').some((c) => c.body.p_item === 'status' && c.body.p_all === true));
+  assert.ok(srv.calls('set_access').some((c) => c.body.p_item === 'place' && c.body.p_all === true));
+  assert.ok(!srv.calls('set_access').some((c) => c.body.p_item === 'hours'), 'часы не включали — не ушли');
   assert.deepEqual(realErrors(errors), []);
   await context.close();
 });

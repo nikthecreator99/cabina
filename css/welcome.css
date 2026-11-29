@@ -27,20 +27,20 @@
 .wl-c { text-align: center; margin: 0; }
 .wl-local { margin-top: 2px; }
 
-.wl-ava { display: grid; place-items: center; }
-.wl-ava svg { border-radius: 36px; box-shadow: 0 14px 34px rgba(0,0,0,.35); max-width: 100%; height: auto; }
-.wl-picks { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 8px; }
-.wl-pick { aspect-ratio: 1; border-radius: 16px; overflow: hidden; border: 2px solid var(--line); background: var(--card-solid); padding: 0; display: grid; place-items: center; }
-.wl-pick svg { width: 100%; height: 100%; }
-.wl-pick[aria-checked="true"] { border-color: var(--accent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 30%, transparent); }
-.wl-more { align-self: center; }
-@media (max-width: 360px) { .wl-picks { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+.wl[data-step="avatar"] { --fs: 1; } /* редактор персонажа плотный — как в Профиле */
+.wl #wl-av { display: flex; flex-direction: column; gap: 14px; }
+.wl .av-top { top: 0; background: var(--bg); }
+.wl .av-stage .av-big svg { max-width: 100%; height: auto; }
 
 .wl-award { position: relative; display: flex; justify-content: center; align-items: flex-end; height: 112px; margin-top: 4px; }
 .wl-award-ava svg { border-radius: 28px; box-shadow: 0 10px 28px rgba(0,0,0,.35); }
 .wl-award-img { position: absolute; left: calc(50% + 26px); bottom: -6px; width: 64px; height: 64px; filter: drop-shadow(0 6px 14px rgba(255,196,77,.45)); }
 .wl-plus .row { min-height: 0; padding-block: 10px; }
 .wl-plus .t2 { white-space: normal; }
+.wl-plus .t1 { white-space: normal; }
+.wl-soon-h { display: flex; flex-direction: column; gap: 2px; margin: 4px 4px -6px; }
+.wl-soon-h b { font-size: calc(16px * var(--fs)); }
+.wl-soon-h span { color: var(--text-2); font-size: calc(13px * var(--fs)); }
 
 /* «Быстрый старт» */
 .wl-count { margin-left: auto; color: var(--text-2); font-size: calc(13px * var(--fs)); font-weight: 600; white-space: nowrap; }
@@ -50,11 +50,11 @@
 .wl-qs-ico svg { width: 34px; height: 34px; }
 .wl-how { margin: 0; }
 .wl-imp { display: flex; flex-direction: column; gap: 10px; }
-.wl-imp-item { border: 1px solid var(--line); border-radius: var(--r-md, 16px); background: var(--card-solid); overflow: hidden; }
-.wl-imp-item .row { border: 0; }
-.wl-det { padding: 0 14px 10px; }
-.wl-det summary { cursor: pointer; color: var(--night); font-weight: 600; font-size: calc(14px * var(--fs)); padding: 2px 0; }
-.wl-det p { margin: 6px 0 0; color: var(--text-2); font-size: calc(14px * var(--fs)); }
+.wl-imp-item.row { cursor: pointer; border: 1px solid var(--line); border-radius: var(--r-md, 16px); background: var(--card-solid); min-height: 72px; }
+.wl-imp-item .t1 { white-space: normal; line-height: 1.3; }
+.wl-imp-item .t2 { white-space: normal; }
+.wl-imp-go { flex: none; width: 40px; height: 40px; border-radius: 12px; display: grid; place-items: center; color: var(--accent); background: var(--accent-soft); }
+.wl-imp-item:active { transform: scale(.99); }
 
 /* карточка на главной */
 .wl-card { display: flex; flex-direction: column; padding: 10px 6px 6px; }

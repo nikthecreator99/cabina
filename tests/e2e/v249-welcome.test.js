@@ -12,7 +12,7 @@ after(async () => { await env?.stop(); });
 const FILE = fileURLToPath(new URL('../fixtures/blocknot-sample.sqlite', import.meta.url));
 const SHOTS = process.env.CABINA_SHOTS;
 const top = (page) => page.locator('#layers .layer:not(.closing)').last();
-const fits = (page) => page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth && [...document.querySelectorAll('#layers .layer:not(.closing) *')].every((el) => el.getBoundingClientRect().right <= window.innerWidth + 1));
+const fits = (page) => page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth && [...document.querySelectorAll('#layers .layer:not(.closing) *')].every((el) => el.parentElement?.closest('[data-row]') || el.getBoundingClientRect().right <= window.innerWidth + 1)); // ряды плиток редактора листаются вбок — сам ряд в экране
 const shot = async (page, name) => { if (SHOTS) await page.screenshot({ path: `${SHOTS}/${name}.png` }); };
 const profile = (page) => page.evaluate(async () => { const s = await import('./js/store.js'); return { p: s.S.profile, tz: s.S.settings.tz, onb: s.S.onboarded }; });
 
@@ -29,16 +29,33 @@ test('гость: «Кто вы» → персонаж → аккаунт с п�
   await page.locator('[data-wl=next]').click();
 
   await page.waitForSelector('#wl[data-step=avatar]');
-  assert.equal(await page.locator('.wl-pick').count(), 6);
-  await page.locator('.wl-pick').nth(2).click();
-  assert.equal(await page.locator('.wl-pick[aria-checked=true]').count(), 1);
-  const before = await page.locator('#wl-ava').innerHTML();
-  await page.locator('.wl-pick').nth(4).click();
-  assert.notEqual(await page.locator('#wl-ava').innerHTML(), before);
-  await page.locator('[data-wl=more]').click();
-  assert.equal(await page.locator('.wl-pick').count(), 6);
-  await page.locator('.wl-pick').nth(1).click();
+  // тот же редактор, что «Мой персонаж» в Профиле: пять вкладок, плитки, «Случайный» и «Назад»
+  assert.equal(await page.locator('#wl-av #av-groups [data-act=av-group]').count(), 5);
+  assert.equal(await page.locator('#wl .page-head').count(), 0); // без своей шапки — «Готово» внизу
+  const stage = () => page.locator('#wl-av #av-stage .av-big').innerHTML();
+  const before = await stage();
+  await page.locator('#wl-av [data-act=av-set][data-k=sex][data-v=f]').click();
+  await page.waitForFunction((b) => document.querySelector('#wl-av .av-big').innerHTML !== b, before);
+  await page.locator('#wl-av [data-act=av-group][data-g=wear]').click();
+  await page.waitForSelector('#wl-av [data-act=av-group][data-g=wear][aria-selected=true]');
+  await page.locator('#wl-av [data-act=av-set][data-k=outfit]').nth(2).click();
+  await page.locator('#wl-av [data-act=av-undo]').click();
+  await page.locator('#wl-av [data-act=av-rand]').click();
+  // Премиум примерить можно, «Готово» — спросит и снимет (как в Профиле)
+  await page.locator('#wl-av [data-act=av-group][data-g=face]').click();
+  await page.locator('#wl-av [data-act=av-chars]').click();
+  await page.locator('#wl-av [data-act=av-set][data-k=sex][data-v=robot]').click();
+  await page.waitForSelector('#wl-av .av-try');
+  await page.locator('[data-wl=next]').click();
+  await page.getByRole('button', { name: 'Ещё примерю' }).click();
+  await page.waitForTimeout(300);
+  assert.equal(await page.locator('#wl').getAttribute('data-step'), 'avatar');
+  await page.locator('#wl-av [data-act=av-set][data-k=sex][data-v=m]').click();
+  await page.waitForFunction(() => !document.querySelector('#wl-av .av-try'));
   await shot(page, '2-personazh');
+  await page.locator('#wl-av [data-act=av-group][data-g=wear]').click();
+  await page.locator('#wl-main').evaluate((m) => { m.scrollTop = 500; });
+  await shot(page, '2-personazh-odezhda');
   // «Назад» — на шаг назад, введённое на месте
   await page.locator('[data-wl=back]').click();
   assert.equal(await page.inputValue('#wl-name'), 'Иван');
@@ -49,12 +66,15 @@ test('гость: «Кто вы» → персонаж → аккаунт с п�
 
   await page.waitForSelector('#wl[data-step=account]');
   const acc = await text(page, '#wl');
-  assert.match(acc, /Сохраните персонажа — создайте аккаунт[\s\S]*«Свой человек»[\s\S]*бесплатно/i);
-  assert.match(acc, /Коллеги[\s\S]*Заметки коллег о локомотивах[\s\S]*Вещи для персонажа[\s\S]*Поддержка/);
+  assert.match(acc, /Сохраните персонажа — создайте аккаунт[\s\S]*Бесплатно[\s\S]*«Свой человек»/i);
+  // порядок — просьба Никиты: коллеги первыми, потом то, что будет по подписке
+  assert.match(acc, /Коллеги и группы[\s\S]*Заметки коллег о локомотивах[\s\S]*Персонаж и награды[\s\S]*Скоро — по подписке[\s\S]*Обучение ПТЭ[\s\S]*Расширенная статистика[\s\S]*Проверка расчётного листка[\s\S]*CABINA AI/);
   assert.match(acc, /остаются в телефоне/);
   assert.match(acc, /по коду приглашения от коллеги/); // регистрация пока по приглашению (SIGNUP_OPEN = false)
   assert.ok(await page.locator('.wl-award-img').evaluate((i) => i.complete && i.naturalWidth > 0));
   await shot(page, '3-akkaunt');
+  await page.locator('#wl-main').evaluate((m) => { m.scrollTop = m.scrollHeight; });
+  await shot(page, '3-akkaunt-niz');
 
   const saved = await profile(page);
   assert.equal(saved.p.name, 'Иван');
@@ -70,9 +90,13 @@ test('гость: «Кто вы» → персонаж → аккаунт с п�
   await page.locator('[data-qs=skip]').click();
   await page.waitForSelector('#wl-qs[data-step=trips]');
   const tr = await text(page, '#wl-qs');
-  assert.match(tr, /Из резервной копии CABINA[\s\S]*Из таблицы Excel[\s\S]*Из «Блокнота машиниста»/);
-  await page.locator('.wl-det summary').nth(1).click();
-  assert.match(await text(page, '#wl-qs'), /CSV UTF-8[\s\S]*«Явка»[\s\S]*«Окончание»/);
+  assert.match(tr, /Из резервной копии CABINA[\s\S]*Из таблицы Excel[\s\S]*CSV UTF-8[\s\S]*Перенести поездки из приложения «Блокнот машиниста»/);
+  // вся строка — выбор файла: нажал — сразу окно выбора
+  for (const id of ['qs-bk', 'qs-tbl', 'qs-bn']) {
+    const [chooser] = await Promise.all([page.waitForEvent('filechooser'), page.locator(`label:has(#${id})`).click()]);
+    assert.equal(await chooser.element().evaluate((x) => x.id), id);
+  }
+  assert.equal(await page.locator('#wl-qs details').count(), 0);
   await shot(page, '5-poezdki');
   await page.locator('[data-qs=skip]').click();
   await page.waitForSelector('#wl-qs[data-step=rate]');

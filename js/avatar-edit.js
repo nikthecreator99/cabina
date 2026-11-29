@@ -355,7 +355,7 @@ function swap(old, html) {
   if (x) n.querySelector('[data-row]').scrollLeft = x;
 }
 function refresh(first = null) {
-  const root = document.querySelector('.screen[data-page="avatar"]');
+  const root = document.querySelector('.screen[data-page="avatar"], #wl-av');
   if (!root || !E.a) return;
   const my = ++gen;
   root.querySelector('#av-stage').innerHTML = stageHtml();
@@ -420,7 +420,8 @@ export function avatarChange(e) {
   return true;
 }
 
-async function save(ctx) {
+// Премиум и вещи за приглашения: спросить, снять ли их. Возвращает персонажа для сохранения или null («Ещё примерю»)
+async function confirmSave() {
   const prem = premiumOk();
   const invited = rewardsOpen();
   const parts = A.premiumParts(E.a, ownedItems());
@@ -436,7 +437,7 @@ async function save(ctx) {
         : `Премиум-детали (${parts.join(', ')}) можно примерить и купить кнопкой под выбранным предметом.${lockTxt} Снять их и сохранить остальное?`,
       ok: ch ? 'Сохранить человека' : 'Снять и сохранить', cancel: 'Ещё примерю', danger: false,
     });
-    if (!ok) return;
+    if (!ok) return null;
   } else if (locks.length) {
     // вещь за приглашения ещё не открыта: сколько нужно и сколько уже есть
     const ok = await confirmDialog({
@@ -444,9 +445,13 @@ async function save(ctx) {
       text: `${locks.map((r) => `${r.name} — ${rwName(r.n)}`).join(', ')}. Сейчас засчитано: ${invited}. Эти вещи — только за приглашения: «Отправить приглашение» под вещью. Снять и сохранить остальное?`,
       ok: 'Снять и сохранить', cancel: 'Ещё примерю', danger: false,
     });
-    if (!ok) return;
+    if (!ok) return null;
   }
-  const avatar = A.normalizeAvatar(E.a, { premium: prem, owned: ownedItems(), invited });
+  return A.normalizeAvatar(E.a, { premium: prem, owned: ownedItems(), invited });
+}
+async function save(ctx) {
+  const avatar = await confirmSave();
+  if (!avatar) return;
   const photo = !!S.profile.photo;
   E.a = null;
   ctx.back();
@@ -493,6 +498,34 @@ export async function avatarClick(act, b, ctx) {
   // возвращает в редактор с той же примеркой. Только в этой вкладке браузера (sessionStorage), никуда не отправляется.
   else if (act === 'av-order' && /^[a-z]+$/.test(b.dataset.sku || '')) ctx.leave(`data/shop.html?item=${b.dataset.sku}`, { look: E.a, group: E.group });
   return true;
+}
+
+// ---- Тот же редактор в первом запуске «Свой машинист» (2.49, просьба Никиты 29.11.2026: «отдать прямо экран создания»).
+// Без шапки «Мой персонаж»: «Готово» — внизу окна первого запуска. Покупки и приглашения — после первого запуска, в Профиле.
+export function welcomeAvatarHtml(look) {
+  if (!E.a) {
+    start();
+    if (look && typeof look === 'object') { E.a = norm(look); E.base = JSON.stringify(E.a); }
+  }
+  loadShopCatalog();
+  return `<div id="wl-av"><div class="av-top"><div class="av-stage" id="av-stage">${stageHtml()}</div>
+      <div class="av-groups" id="av-groups" role="tablist">${groupsHtml()}</div></div>
+    <div class="av-panel" id="av-panel">${panelHtml()}</div></div>`;
+}
+export const welcomeAvatarLook = () => E.a;
+// «Готово»: персонаж для сохранения (Премиум и неоткрытые вещи — снять, спросив) или null
+export async function welcomeAvatarTake() {
+  if (!E.a) return null;
+  const a = await confirmSave();
+  if (a) E.a = null;
+  return a;
+}
+export const welcomeAvatarDrop = () => { E.a = null; };
+export async function welcomeAvatarClick(act, b) {
+  if (act === 'av-order') { toast('Купить можно после первого запуска: Профиль → персонаж → «Оформить»'); return; }
+  if (act === 'av-invite') { toast('Приглашения — с аккаунтом. Вещь можно примерить, надеть — когда коллеги придут'); return; }
+  if (act === 'av-save' || act === 'av-close' || act === 'av-open') return;
+  await avatarClick(act, b, { back() {}, go() {} });
 }
 
 // Покупка открывается отдельно, чтобы сохранить текущую примерку.

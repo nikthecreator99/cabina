@@ -1282,28 +1282,55 @@ async function showMe({ status = true } = {}) {
   return true;
 }
 
-// Сразу после регистрации (2.26, просьба Никиты): один вопрос — показывать ли себя коллегам. «Не сейчас» — ничего не включаем.
+// Сразу после регистрации (2.26; с 2.49 — просьба Никиты 29.11.2026: «кидает на настройки приватности и предлагает включить ползунки»):
+// окно «Приватность» с переключателями — найти и добавить, статус и «где я», часы. Все выключены: включает только сам человек
+// (152-ФЗ, ст. 10.1), «Меня можно найти» — с отдельным согласием. «Не сейчас» — ничего не включаем. Потом — «Приватность» и окно коллеги.
 export function openShowMe() {
   if (!mine() || privacyOf().find || layerCount()) return;
   const noName = !cleanText(S.profile.name);
-  const el = openLayer(sheet({ title: 'Коллеги', body: `<div class="col-showme" id="col-showme">
-      <h3 class="sm-q">Показывать коллегам, что вы в поездке или дома?</h3>
-      <p>Так коллеги найдут вас, а вы — их. Без этого вы не найдёте коллег, а они не увидят вас.</p>
+  const hours = !!C.snap?.hoursOn;
+  const sw = (k, title, sub) => `<div class="row"><div class="grow"><div class="t1">${title}</div><div class="t2">${sub}</div></div>
+    <button type="button" class="switch" role="switch" data-sm="${k}" aria-checked="false" aria-label="${title}"></button></div>`;
+  const el = openLayer(sheet({ title: 'Приватность', body: `<div class="col-showme" id="col-showme">
+      <h3 class="sm-q">Что показывать коллегам?</h3>
+      <p>Включите сами — по умолчанию всё выключено. Чтобы искать и добавлять коллег, включите «Меня можно найти».</p>
       ${noName ? `<div class="pay-field"><label for="sm-name">Как вас зовут</label><input class="input" id="sm-name" maxlength="60" autocomplete="name" placeholder="Например, Иван Петров"><div class="hint">По имени вас узнают коллеги.</div></div>` : ''}
-      <p class="hint">Номер поезда и точное время явки не видит никто. Выключить — в любой момент в «Приватности».</p>
+      <div class="panel" id="sm-rows">
+        ${sw('find', 'Меня можно найти и добавить', 'Коллеги найдут вас по имени, а вы — их')}
+        ${sw('status', 'Статус и где я — коллегам', 'В пути, на отдыхе или дома и станции. Без номера поезда и точного времени явки')}
+        ${hours ? sw('hours', 'Мои часы — коллегам', 'Сколько часов за месяц. Без нормы, отвлечений и заработка') : ''}
+      </div>
+      <p class="hint">Где коллеги и сколько у них часов, видно, если они сами вам это показывают. Изменить в любой момент — Профиль → «Приватность» или окно коллеги.</p>
       <div id="sm-err" class="acc-err" role="alert" aria-live="assertive"></div></div>`,
-  foot: '<button class="btn btn-primary" data-act="sm-yes">Да, показывать</button><button class="link-btn sm-later" data-act="sm-later">Не сейчас</button>' }));
+  foot: '<button class="btn btn-primary" data-act="sm-yes">Сохранить</button><button class="link-btn sm-later" data-act="sm-later">Не сейчас</button>' }));
+  const on = (k) => el.querySelector(`[data-sm="${k}"]`)?.getAttribute('aria-checked') === 'true';
+  el.querySelector('#sm-rows').addEventListener('click', (e) => {
+    const b = e.target.closest('[data-sm]');
+    if (b) b.setAttribute('aria-checked', String(!on(b.dataset.sm)));
+  });
   el.querySelector('[data-act="sm-later"]').addEventListener('click', () => closeLayer(el));
   el.querySelector('[data-act="sm-yes"]').addEventListener('click', async () => {
-    if (noName) {
+    const want = { find: on('find'), status: on('status'), hours: on('hours') };
+    if (want.find && noName) {
       const name = cleanText(el.querySelector('#sm-name')?.value || '');
       if (!name) { el.querySelector('#sm-err').innerHTML = `<div class="error-box">${I.alert}<span>Впишите имя — по нему вас найдут.</span></div>`; el.querySelector('#sm-name')?.focus(); return; }
       await saveProfile({ name: name.slice(0, 60) });
+    } else if (noName) {
+      const name = cleanText(el.querySelector('#sm-name')?.value || '');
+      if (name) await saveProfile({ name: name.slice(0, 60) });
     }
     closeLayer(el);
+    if (!want.find && !want.status && !want.hours) return;
     if (C.busy) return;
     C.busy = true;
-    try { if (await showMe()) toast('Готово: коллеги найдут вас, а вы — их', { ms: 4000 }); } finally { C.busy = false; }
+    const done = [];
+    try {
+      if (want.find) { await setFind(true); if (privacyOf().find) done.push('вас можно найти'); }
+      if (want.status && await setAccess('status', 'all') && await setAccess('place', 'all')) done.push('статус и где вы');
+      if (want.hours && await setAccess('hours', 'all')) done.push('часы');
+    } finally { C.busy = false; }
+    if (done.length) toast(`Готово: ${done.join(', ')}. Изменить — в «Приватности»`, { ms: 4500 });
+    hooks.rerender();
   });
 }
 

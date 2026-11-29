@@ -1,5 +1,5 @@
 // Первый запуск «Свой машинист» (2.49, решение Никиты 29.11.2026: «нам очень нужны регистрации»).
-// Шаги: «Кто вы» (имя по желанию, должность, депо, часовой пояс) → персонаж (готовые варианты, «Другие варианты») →
+// Шаги: «Кто вы» (имя по желанию, должность, депо, часовой пояс) → персонаж (тот же редактор, что в Профиле, — welcomeAvatar* в avatar-edit.js) →
 // «Сохраните персонажа — создайте аккаунт» (что даёт аккаунт, «Создать аккаунт» / «Войти» / «Начать без аккаунта»).
 // Аккаунт по-прежнему не обязателен: учёт без него работает как раньше. Пока регистрация по приглашению (SIGNUP_OPEN = false) —
 // честно пишем, что нужен код от коллеги; откроют регистрацию — тот же экран работает без кода.
@@ -10,7 +10,8 @@ import { I, esc, small, openLayer, closeLayer, toast } from './ui.js';
 import { S, saveProfile, saveSettings, setOnboarded, myPay } from './store.js';
 import { hasRate } from './pay.js';
 import { normDepot } from './profile.js';
-import { avatarSvg, randomAvatar, normalizeAvatar } from './avatar.js';
+import { avatarSvg, normalizeAvatar } from './avatar.js';
+import { welcomeAvatarHtml, welcomeAvatarLook, welcomeAvatarTake, welcomeAvatarClick, welcomeAvatarDrop, avatarInput, avatarChange } from './avatar-edit.js';
 import { legalReady, SIGNUP_OPEN } from './legal.js';
 import { session, savedInvite } from './auth.js';
 import { openDepotReceive } from './depot.js';
@@ -43,18 +44,15 @@ export function openWelcome(ctx) {
   const withAccount = legalReady() && !session() && !ctx.oldSite;
   const steps = withAccount ? ['me', 'avatar', 'account'] : ['me', 'avatar'];
   let i = 0;
-  let picks = [];
   let cur = S.profile.avatar ? normalizeAvatar(S.profile.avatar) : null;
-  const reroll = () => { picks = Array.from({ length: 6 }, () => randomAvatar()); if (!cur) cur = picks[0]; };
-  reroll();
   let finished = false;
   if (!qsState()) saveQs({ auto: true });
 
   const el = openLayer('<section class="wl" role="dialog" aria-modal="true" aria-label="Добро пожаловать в CABINA" id="wl"></section>', {
     kind: 'full',
     // «Назад» телефона — на шаг назад; с первого шага — как «Начать без аккаунта»
-    onBack: () => { if (i > 0) { i--; draw(); return false; } return true; },
-    onClose: () => { if (!finished) finish('later'); },
+    onBack: () => { if (i > 0) { if (steps[i] === 'avatar') cur = welcomeAvatarLook() || cur; i--; draw(); return false; } return true; },
+    onClose: () => { welcomeAvatarDrop(); if (!finished) finish('later'); },
   });
   const box = el.querySelector('#wl');
 
@@ -75,27 +73,33 @@ export function openWelcome(ctx) {
       <div class="notice ok wl-local">${I.shield}<div>Записи — только в этом телефоне. Поездки и заработок никуда не уходят.</div></div>`;
   }
 
+  // тот же редактор, что «Мой персонаж» в Профиле: лицо, волосы, одежда, детали, фон
   function avatarHtml() {
-    return `<h2 class="wl-title">Соберите своего машиниста</h2>
-      <div class="wl-ava" id="wl-ava">${avatarSvg(cur, { size: 168 })}</div>
-      <div class="wl-picks" id="wl-picks" role="radiogroup" aria-label="Готовые персонажи">${picks.map((a, n) => `<button type="button" class="wl-pick" role="radio" data-wl-pick="${n}" aria-checked="${JSON.stringify(a) === JSON.stringify(cur)}" aria-label="Персонаж ${n + 1}">${avatarSvg(a, { size: 64, crop: 'bust' })}</button>`).join('')}</div>
-      <button type="button" class="btn btn-ghost wl-more" data-wl="more">${small(I.dice, 18)} Другие варианты</button>
-      <p class="hint wl-c">Лицо, причёску, форму и фон можно настроить подробно в Профиле.</p>`;
+    return `<h2 class="wl-title">Соберите своего машиниста</h2>${welcomeAvatarHtml(cur)}`;
   }
 
+  // Плюсы аккаунта (Никита 29.11.2026: «распишите сильнее, на первое место — коллеги»). Только правда: то, чего ещё нет
+  // как платного, — отдельным блоком «скоро, по подписке» (подписка будет привязана к аккаунту, раздел 3.2 CLAUDE.md).
   function accountHtml() {
     const code = savedInvite();
-    const plus = [
-      [I.medal, 'warn', 'Персонаж и награды', 'За поездки, ночные, километры. «Свой человек» — сразу'],
-      [I.users, 'ok', 'Коллеги', 'Кто в пути или на отдыхе — если коллеги сами вам показывают'],
-      [I.train, 'night', 'Заметки коллег о локомотивах', 'Что важно знать о машине перед поездкой'],
-      [I.gift, 'accent', 'Вещи для персонажа', 'Ушанка, кожанка, фуражка — за приглашённых коллег'],
-      [I.chat, 'night', 'Поддержка', 'Вопрос разработчику — ответ прямо в приложении'],
+    const row = ([ico, c, t1, t2]) => `<div class="row"><span class="ico" style="--c:var(--${c})">${ico}</span><div class="grow"><div class="t1">${t1}</div><div class="t2">${t2}</div></div></div>`;
+    const main = [
+      [I.users, 'ok', 'Коллеги и группы', 'Добавьте своих, соберите группу бригады или депо — и видно, кто в пути, кто на отдыхе, кто ждёт явку'],
+      [I.train, 'night', 'Заметки коллег о локомотивах', 'Перед поездкой — что коллеги знают об этой машине'],
+      [I.medal, 'warn', 'Персонаж и награды', 'Ваш машинист сохранится. Награды за поездки, ночные и километры, «Свой человек» — сразу'],
+    ];
+    const soon = [
+      [I.learn, 'accent', 'Обучение ПТЭ', 'Все курсы и уроки без ограничений'],
+      [I.chart, 'ok', 'Расширенная статистика', 'Подробные отчёты по часам, отдыху и заработку'],
+      [I.wallet, 'warn', 'Проверка расчётного листка', 'Сверка листка с поездками: где недоплатили'],
+      [I.chat, 'night', 'CABINA AI', 'Ответы по ТК, приказу № 339 и ПТЭ — со ссылкой на пункт'],
     ];
     return `<div class="wl-award"><div class="wl-award-ava">${avatarSvg(cur, { size: 96 })}</div><img src="icons/awards/account.webp" alt="" width="64" height="64" class="wl-award-img"></div>
       <h2 class="wl-title">Сохраните персонажа — создайте аккаунт</h2>
-      <p class="wl-sub">И получите награду «Свой человек». Это бесплатно.</p>
-      <div class="panel wl-plus">${plus.map(([ico, c, t1, t2]) => `<div class="row"><span class="ico" style="--c:var(--${c})">${ico}</span><div class="grow"><div class="t1">${t1}</div><div class="t2">${t2}</div></div></div>`).join('')}</div>
+      <p class="wl-sub">Бесплатно. Награда «Свой человек» — сразу.</p>
+      <div class="panel wl-plus">${main.map(row).join('')}</div>
+      <div class="wl-soon-h"><b>Скоро — по подписке</b><span>Подписка будет работать через аккаунт</span></div>
+      <div class="panel wl-plus wl-soon">${soon.map(row).join('')}</div>
       <div class="notice ok wl-local">${I.shield}<div>Поездки, заработок и отвлечения остаются в телефоне — с аккаунтом тоже.</div></div>
       ${SIGNUP_OPEN ? '' : `<div class="hint wl-c" id="wl-code">${code ? 'Код приглашения от коллеги уже подставлен.' : 'Сейчас аккаунт создаётся по коду приглашения от коллеги, у которого есть CABINA.'}</div>`}`;
   }
@@ -127,7 +131,14 @@ export function openWelcome(ctx) {
     await saveProfile(patch);
     if (tz && ctx.tz.some(([v]) => v === tz) && tz !== S.settings.tz) await saveSettings({ tz });
   }
-  const saveAvatar = () => saveProfile({ avatar: normalizeAvatar(cur) });
+  // «Готово» на шаге персонажа: Премиум и вещи за приглашения снимаются, спросив (как в Профиле); «Ещё примерю» — остаёмся
+  async function saveAvatar() {
+    const a = await welcomeAvatarTake();
+    if (!a) return false;
+    cur = a;
+    await saveProfile({ avatar: a });
+    return true;
+  }
 
   async function finish(how) {
     if (finished) return;
@@ -143,24 +154,26 @@ export function openWelcome(ctx) {
   box.addEventListener('click', async (e) => {
     const r = e.target.closest('[data-wl-role]');
     if (r) { box.querySelectorAll('[data-wl-role]').forEach((b) => b.setAttribute('aria-pressed', String(b === r))); return; }
-    const p = e.target.closest('[data-wl-pick]');
-    if (p) {
-      cur = picks[+p.dataset.wlPick] || cur;
-      box.querySelector('#wl-ava').innerHTML = avatarSvg(cur, { size: 168 });
-      box.querySelectorAll('[data-wl-pick]').forEach((b) => b.setAttribute('aria-checked', String(b === p)));
+    const av = e.target.closest('[data-act^="av-"]');
+    if (av) {
+      const main = box.querySelector('#wl-main');
+      const y = main.scrollTop;
+      await welcomeAvatarClick(av.dataset.act, av);
+      // другая вкладка — к началу её разделов; иначе экран не прыгает
+      const top = box.querySelector('#wl-av')?.offsetTop || 0;
+      main.scrollTop = av.dataset.act === 'av-group' ? Math.min(y, top) : y;
       return;
     }
     const b = e.target.closest('[data-wl]');
     if (!b || b.disabled) return;
     const step = steps[i];
     switch (b.dataset.wl) {
-      case 'back': if (i > 0) { i--; draw(); } return;
-      case 'more': reroll(); draw(); return;
+      case 'back': if (i > 0) { if (step === 'avatar') cur = welcomeAvatarLook() || cur; i--; draw(); } return;
       case 'next':
         b.disabled = true;
         try {
           if (step === 'me') await saveMe();
-          if (step === 'avatar') await saveAvatar();
+          if (step === 'avatar' && !(await saveAvatar())) return;
         } finally { b.disabled = false; }
         if (i < steps.length - 1) { i++; draw(); } else finish('guest');
         return;
@@ -169,6 +182,9 @@ export function openWelcome(ctx) {
       case 'guest': finish('guest'); return;
     }
   });
+  // ползунки редактора (возраст, ширина лица…) — как на экране «Мой персонаж»
+  box.addEventListener('input', (e) => { avatarInput(e.target); });
+  box.addEventListener('change', (e) => { avatarChange(e); });
   draw();
   return el;
 }
@@ -192,16 +208,14 @@ const QS = {
       </ol>`,
     go: `<button type="button" class="btn btn-primary" data-qs="depot-scan">${small(I.camera, 18)} Сканировать QR-код</button>`,
   }),
+  // Нажал — сразу выбор файла (просьба Никиты 29.11.2026: «не инструкция, а сразу загрузить файл»). Файл читается только в телефоне.
   trips: () => ({
     title: 'Перенести поездки',
-    body: `<p>Уже записывали поездки? Перенесите их — часы, ночные и награды посчитаются сразу. Файл читается только в телефоне.</p>
+    body: `<p>Уже записывали поездки? Нажмите, откуда перенести, и выберите файл. Перед добавлением покажем все поездки по месяцам. Файл читается только в телефоне.</p>
       <div class="wl-imp">
-        ${impRow('bk', 'qs-bk', '.json,application/json', I.database, 'ok', 'Из резервной копии CABINA', 'Файл .json из прошлого телефона',
-          'На старом телефоне: Профиль → ⚙ Настройки → «Данные и резервная копия» → <b>«Создать резервную копию»</b>. Отправьте файл себе (в почту или мессенджер «себе») и выберите его здесь.')}
-        ${impRow('tbl', 'qs-tbl', '.csv,text/csv,.txt,text/plain', I.grid, 'warn', 'Из таблицы Excel', 'Файл CSV',
-          'В Excel: «Файл» → «Сохранить как» → тип <b>«CSV UTF-8»</b>. Нужны столбцы <b>«Явка»</b> и <b>«Окончание»</b> — дата и время. Файл .xlsx не подойдёт: сначала сохраните как CSV.')}
-        ${impRow('bn', 'qs-bn', '', I.book, 'accent', 'Из «Блокнота машиниста»', 'Файл выгрузки .sqlite',
-          'В «Блокноте машиниста» сохраните выгрузку базы — файл, который заканчивается на <b>.sqlite</b>. Выберите его здесь. Перед добавлением покажем все поездки по месяцам.')}
+        ${impRow('bk', 'qs-bk', '.json,application/json', I.database, 'ok', 'Из резервной копии CABINA', 'Файл .json из прошлого телефона')}
+        ${impRow('tbl', 'qs-tbl', '.csv,text/csv,.txt,text/plain', I.grid, 'warn', 'Из таблицы Excel', 'Файл CSV: в Excel «Сохранить как» → «CSV UTF-8»')}
+        ${impRow('bn', 'qs-bn', '', I.book, 'accent', 'Перенести поездки из приложения «Блокнот машиниста»', 'Файл выгрузки .sqlite')}
       </div>`,
     go: '',
   }),
@@ -214,10 +228,9 @@ const QS = {
       <button type="button" class="btn btn-ghost" data-qs="rate-open">Вписать вручную</button>`,
   }),
 };
-function impRow(k, id, accept, ico, c, t1, t2, how) {
-  return `<div class="wl-imp-item"><label class="row" style="cursor:pointer"><span class="ico" style="--c:var(--${c})">${ico}</span><div class="grow"><div class="t1">${t1}</div><div class="t2">${t2}</div></div>${small(I.right, 18)}
-      <input type="file" id="${id}" data-qs-file="${k}"${accept ? ` accept="${accept}"` : ''} hidden></label>
-    <details class="wl-det"><summary>Как это сделать</summary><p>${how}</p></details></div>`;
+function impRow(k, id, accept, ico, c, t1, t2) {
+  return `<label class="row wl-imp-item" data-qs-pick="${k}"><span class="ico" style="--c:var(--${c})">${ico}</span><div class="grow"><div class="t1">${t1}</div><div class="t2">${t2}</div></div><span class="wl-imp-go">${small(I.upload, 20)}</span>
+      <input type="file" id="${id}" data-qs-file="${k}"${accept ? ` accept="${accept}"` : ''} hidden></label>`;
 }
 
 // from — с какого шага (карточка на главной открывает нужный); пропущенные и сделанные шаги — мимо
