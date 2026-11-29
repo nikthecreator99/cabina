@@ -22,7 +22,7 @@ test('новая поездка: отдых не выбран и недосту�
   assert.equal(await f.locator('[data-rest][aria-pressed=true]').count(), 0, 'ничего не выбрано');
   assert.equal(await f.locator('[data-rest=turnaround]').isDisabled(), true);
   assert.equal(await f.locator('[data-rest=home]').isDisabled(), true);
-  assert.match(await text(f, '#tf-rest-hint'), /когда укажете время окончания/);
+  assert.equal(await f.locator('#tf-rest-field').isHidden(), true, '2.47: без конца работы выбора отдыха не видно');
   assert.match(await save.innerText(), /^В путь$/);
   // явка позже «сейчас» — «Сохранить явку»
   await f.locator('#tf-st').fill('18:00');
@@ -54,12 +54,12 @@ test('новая поездка: отдых не выбран и недосту�
   await context.close();
 });
 
-test('поездка «в пути»: сохраняется кнопкой «В путь», при завершении отдых выбирается заново', async () => {
+test('поездка «в пути»: правка — «Сохранить» (2.47), при завершении отдых выбирается заново', async () => {
   const { context, page, errors } = await openApp(env);
   await seed(page, { trips: [{ id: 'a', start: '2026-10-20T08:00', end: '', restType: 'turnaround' }] });
   await page.locator('.trip').first().click();
   const f = sheet(page);
-  assert.match(await f.locator('[data-act=save-trip]').innerText(), /^В путь$/);
+  assert.match(await f.locator('[data-act=save-trip]').innerText(), /^Сохранить$/);
   assert.equal(await f.locator('[data-rest][aria-pressed=true]').count(), 0, 'старый выбор у поездки «в пути» не показывается');
   await f.locator('#tf-et').fill('11:30');
   await f.locator('[data-rest=turnaround]').click();

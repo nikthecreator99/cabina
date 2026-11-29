@@ -147,6 +147,8 @@ test('средний за час: только поле и переключат�
   await workPage(page, 'tariffs');
   const box = await text(page, '#pay-avg');
   assert.doesNotMatch(box, /учёб|сесси|техучёб/i);
+  await page.locator('#pay-avg:not(.open) [data-act=tr-sec]').click(); // 2.47: раздел раскрывается строкой
+  assert.doesNotMatch(await text(page, '#pay-avg'), /учёб|сесси|техучёб/i);
   assert.equal(await page.locator('#pay-avg .hint').count(), 0, 'описаний под полем нет');
   await page.locator('#pay-avg [data-act=avg-info]').click();
   const d = sheet(page);

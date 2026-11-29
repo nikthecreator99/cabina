@@ -80,16 +80,13 @@ test('«Отправить напарнику» не показываем, по�
   await context.close();
 });
 
-test('форма поездки: подсказка из двух шагов — окончание и вид отдыха', async () => {
+test('форма поездки: одна подсказка — конец работы и «Сейчас» (2.47: вид отдыха появляется сам после конца работы)', async () => {
   const { context, page, errors } = await openApp(env, { tours: true });
   await setDone(page, ['home2']);
   await page.reload(); await page.waitForSelector('.hero');
   await page.locator('[data-act=add-trip]').click();
-  await tourTitle(page, 'Окончание поездки');
-  assert.equal(await text(page, '.tour-count'), '1 из 2');
-  assert.match(await text(page, '.tour-card'), /ещё идёт[\s\S]*в пути/);
-  await page.locator('.tour .tour-next').click();
-  await tourTitle(page, 'Вид отдыха');
+  await tourTitle(page, 'Конец работы');
+  assert.match(await text(page, '.tour-card'), /ещё идёт[\s\S]*в пути[\s\S]*Сейчас/);
   await closeTour(page);
   await noTour(page, 'в форме больше ничего не объясняем');
   assert.deepEqual(errors, []);
@@ -123,7 +120,7 @@ test('Настройки: переключатель «Подсказки», «�
   const note = page.locator('#storage-note');
   assert.match(await note.innerText(), /Записи — только в этом телефоне[\s\S]*Без копии их не вернуть/);
   assert.doesNotMatch(await text(page, '.screen'), /Локальное хранение|Файл \.json/);
-  assert.match(await text(page, '.screen [data-act=export]'), /Создать резервную копию\s+Ещё не сохранялась/);
+  assert.match(await text(page, '#bk-card'), /Копии ещё нет[\s\S]*Сохранить копию/); // 2.47: карточка копии
   await note.click();
   const info = top(page);
   await info.locator('#storage-info').waitFor();

@@ -16,7 +16,7 @@ import { currentRest, turnaroundNow } from './rest.js';
 import { payMonth, tripPay, overRestIntervals, hasRate, fmtRub } from './pay.js';
 import { lockOn, lockScreen, initLock, openLockSettings } from './lock.js';
 import { initMoney, applyMoney, toggleMoney, eyeBtn, flipOn, setFlip } from './money.js';
-import { renderWork, renderRoutes, renderTariffs, renderHouses, workClick, workChange } from './work.js';
+import { renderWork, renderRoutes, renderTariffs, renderHouses, workClick, workChange, openTariffSection } from './work.js';
 import { renderProfile, renderProfileEdit, profileClick, profileChange } from './profile.js';
 import { renderAvatarEdit, avatarClick, avatarInput, avatarChange, premiumOk, refreshPremium, hasAvatar, avatarRights, resumeAvatarEditor } from './avatar-edit.js';
 import { avatarSvg, normalizeAvatar } from './avatar.js';
@@ -52,7 +52,7 @@ import { initNotices, bellHtml, renderNotices, noticesEnter, noticesClick, notic
 import { initSupport, renderSupport, supportEnter, supportClick, supportRowHtml, loadSupport, checkAdminSupport } from './support.js';
 import { initLearn, renderLearn, renderLearnRoad, renderLearnModules, renderLearnMe, learnClick, learnAfter, learnResume, streakNagHtml, streakNudgeNow, streakClick } from './learn.js';
 
-export const VERSION = '2.46.1';
+export const VERSION = '2.47.0';
 const app = document.getElementById('app');
 // tab — вкладка нижнего меню; pages — открытые поверх неё экраны (последний — текущий)
 const V = { tab: 'home', pages: [], y: 2026, m: 10, extra: null, notesQ: '', tripQ: '', phonesQ: '', phonesGroup: null, sel: null, helpQ: '', helpOpen: new Set() };
@@ -145,7 +145,8 @@ function tripRow(t, mk, payCtx) {
   const route = routeOf(t);
   const part = st.byMonth[mk];
   const partial = !live && part && Math.round(part.work) !== Math.round(st.work);
-  const pay = payCtx ? tripPay(t, st, payCtx.cfg, { overRestMin: payCtx.or.get(t.id) || 0 }) : null;
+  // будущая поездка («Ждёт явки») ещё не заработала: «≈ 0 ₽» не показываем (2.47, просьба Никиты)
+  const pay = payCtx && !pending ? tripPay(t, st, payCtx.cfg, { overRestMin: payCtx.or.get(t.id) || 0 }) : null;
   const chips = [
     pending ? `<span class="chip pending">${small(I.clock, 13)} Ждёт явки</span>` : live ? '<span class="chip live"><span class="live-dot"></span> В пути</span>' : '',
     ...locos.map((loco) => `<span class="chip loco">${small(I.train, 13)} ${esc(loco)}</span>`),
@@ -200,16 +201,29 @@ function moveNag() {
     <div class="nag-btns"><button class="btn btn-primary btn-sm" data-act="nag-save">Сохранить копию</button><a class="btn btn-ghost btn-sm" href="${esc(APP_URL)}" target="_blank" rel="noopener">Открыть новый адрес</a></div></div>`;
 }
 
-// Плашка о резервной копии: раз в 2 недели, если есть что терять
+// Плашка о резервной копии (2.47: по умолчанию раз в неделю, частота — в «Данные и резервная копия»), если есть что терять
+const BK_EVERY = [[7, 'Неделя'], [14, '2 недели'], [30, 'Месяц'], [0, 'Нет']];
+const bkEvery = () => { const v = S.backup.every; return BK_EVERY.some(([d]) => d === v) ? v : 7; };
+const IS_MOBILE = /iPhone|iPad|iPod|Android/i.test(navigator.userAgent);
 function backupNag(now) {
   if (!S.trips.length || OLD_SITE) return '';
   const b = S.backup;
+  const every = bkEvery();
   const ref = b.lastAt || b.since;
-  if (!ref || Date.now() < (b.snoozeUntil || 0) || Date.now() - ref < 14 * DAY) return '';
+  if (!every || !ref || Date.now() < (b.snoozeUntil || 0) || Date.now() - ref < every * DAY) return '';
   const days = Math.floor((Date.now() - (b.lastAt || 0)) / DAY);
-  const text = b.lastAt ? `Последняя копия была ${days} ${plural(days, 'день', 'дня', 'дней')} назад — сохранить?` : 'Вы ещё не сохраняли резервную копию — сохранить?';
+  const text = b.lastAt ? `Последняя копия была ${days} ${plural(days, 'день', 'дня', 'дней')} назад — ${IS_MOBILE ? 'отправить себе' : 'сохранить'}?` : 'Вы ещё не сохраняли резервную копию — сохранить?';
   return `<div class="nag" role="status"><span class="ico" style="--c:var(--warn)">${I.download}</span><div class="grow"><div class="t1">${text}</div><div class="t2">Записи хранятся только в этом телефоне.</div></div>
-    <div class="nag-btns"><button class="btn btn-primary btn-sm" data-act="nag-save">Сохранить</button><button class="icon-btn" data-act="nag-later" aria-label="Напомнить позже">${I.x}</button></div></div>`;
+    <div class="nag-btns"><button class="btn btn-primary btn-sm" data-act="nag-save">${IS_MOBILE && b.lastAt ? 'Отправить' : 'Сохранить'}</button><button class="icon-btn" data-act="nag-later" aria-label="Напомнить позже">${I.x}</button></div></div>`;
+}
+// Сколько прошло с последней копии — для карточки в «Данные и резервная копия»
+function backupAge() {
+  const at = S.backup.lastAt;
+  if (!at) return { t1: 'Копии ещё нет', t2: 'Без неё записи не вернуть, если телефон потеряется или сломается', warn: true };
+  const days = Math.floor((Date.now() - at) / DAY);
+  const ago = days <= 0 ? 'сегодня' : days === 1 ? 'вчера' : `${days} ${plural(days, 'день', 'дня', 'дней')} назад`;
+  const every = bkEvery() || 30;
+  return { t1: `Последняя копия — ${ago}`, t2: new Date(at).toLocaleDateString('ru-RU', { day: 'numeric', month: 'long', year: 'numeric' }), warn: days >= every };
 }
 
 let homeLaunchTime;
@@ -414,7 +428,7 @@ function renderExtra() {
           <div class="grow"><div class="t1">Рабочие документы</div><div class="t2">${docs ? `${docs} ${plural(docs, 'файл', 'файла', 'файлов')} · доступны без интернета` : 'Схемы, перемычки, фото, PDF'}</div></div>${small(I.right, 18)}</button>`,
       phones: `<button class="row" data-act="extra-phones" data-key="phones"><span class="ico" style="--c:var(--ok)">${I.book}</span>
           <div class="grow"><div class="t1">Телефоны</div><div class="t2">${S.contacts.length ? `${S.contacts.length} ${plural(S.contacts.length, 'контакт', 'контакта', 'контактов')} · только в этом телефоне` : 'Нарядчик, дежурный, коллеги'}</div></div>${small(I.right, 18)}</button>`,
-      vu45: `<button class="row" data-act="extra-vu45" data-key="vu45"><span class="ico" style="--c:var(--accent)">${I.note}</span>
+      vu45: `<button class="row" data-act="extra-vu45" data-key="vu45"><span class="ico" style="--c:var(--accent)">${I.brake}</span>
           <div class="grow"><div class="t1">ВУ-45</div><div class="t2">Тормозное нажатие и справка поезда</div></div>${small(I.right, 18)}</button>`,
       fix: `<button class="row" data-act="extra-fix" data-key="fix"><span class="ico" style="--c:var(--night)">${I.shoe}</span>
           <div class="grow"><div class="t1">Закрепление состава</div><div class="t2">Сколько башмаков и ручных тормозных осей нужно на уклоне</div></div>${small(I.right, 18)}</button>`,
@@ -566,13 +580,22 @@ function renderSetPrivacy() {
     <div class="hint">Суммы можно скрыть и значком-глазом на главном экране.</div>`;
 }
 function renderSetData() {
+  const age = backupAge();
+  const every = bkEvery();
   return `${pageHead('Данные и резервная копия', { back: true })}
     ${isMemoryMode() ? `<div class="notice">${I.alert}<div><b>Записи не сохраняются.</b> Хранилище браузера недоступно — данные пропадут после закрытия. Откройте CABINA в обычном (не приватном) окне.</div></div>`
       : `<button class="notice notice-btn" data-act="storage-info" id="storage-note">${I.alert}<div class="grow"><b>Записи — только в этом телефоне.</b> Без копии их не вернуть.</div>${small(I.right, 18)}</button>`}
+    <div class="panel bk-card${age.warn ? ' warn' : ''}" id="bk-card">
+      <div class="bk-head"><span class="ico" style="--c:${age.warn ? 'var(--warn)' : 'var(--ok)'}">${age.warn ? I.alert : I.check}</span><div class="grow"><div class="t1">${age.t1}</div><div class="t2">${age.t2}</div></div></div>
+      <button class="btn btn-primary" data-act="export" id="bk-send">${IS_MOBILE ? `${small(I.share, 20)} Отправить копию себе` : `${small(I.download, 20)} Сохранить копию`}</button>
+      <div class="hint">${IS_MOBILE ? 'Одним нажатием: выберите свою почту, облако или «Файлы».' : 'Файл скачается — сохраните его в надёжном месте.'} В файле ваши записи — не пересылайте его другим людям.</div>
+    </div>
+    <div class="group-title">Напоминать о копии</div>
+    <div class="seg" id="bk-every">${BK_EVERY.map(([d, n]) => `<button data-act="bk-every" data-v="${d}" aria-pressed="${every === d}">${n}</button>`).join('')}</div>
+    <p class="hint">${every ? `Плашка на главной, если копии не было ${every === 7 ? 'неделю' : every === 14 ? 'две недели' : 'месяц'}.` : 'Без напоминаний — не забывайте сохранять копию сами.'}</p>
     <div class="panel">
       <div class="row"><span class="ico" style="--c:var(--warn)">${I.folder}</span><div class="grow"><div class="t1">Документы в копии</div><div class="t2">Файл копии будет больше</div></div>
         <button class="switch" role="switch" id="bk-docs" aria-checked="${V.bkDocs !== false}" aria-label="Сохранять рабочие документы в копию" data-act="bk-docs"></button></div>
-      <button class="row" data-act="export"><span class="ico" style="--c:var(--accent)">${I.download}</span><div class="grow"><div class="t1">Создать резервную копию</div><div class="t2">${S.backup.lastAt ? `Последняя: ${new Date(S.backup.lastAt).toLocaleDateString('ru-RU', { day: 'numeric', month: 'long', year: 'numeric' })}` : 'Ещё не сохранялась'}</div></div>${small(I.right, 18)}</button>
       <label class="row" style="cursor:pointer"><span class="ico" style="--c:var(--night)">${I.upload}</span><div class="grow"><div class="t1">Восстановить из копии</div><div class="t2">Текущие данные заменятся</div></div>${small(I.right, 18)}<input type="file" id="bk-import" accept=".json,application/json" hidden></label>
     </div>
     <div class="group-title">Таблица</div>
@@ -791,7 +814,7 @@ initLearn({ rerender, go });
 initColleagues({ rerender, go, back, active: () => (V.tab === 'profile' && !V.pages.length) || ['team', 'colleagues', 'privacy', 'account', 'groups', 'group'].includes(page()) });
 
 function openTariffsPage() { go('work'); V.pages.push('tariffs'); render(); }
-setTariffsOpener((id = 'pay-sick') => { openTariffsPage(); setTimeout(() => (document.getElementById(id) || document.getElementById('pay-avg'))?.scrollIntoView({ block: 'center', behavior: 'smooth' }), 300); });
+setTariffsOpener((id = 'pay-sick') => { openTariffSection(id); openTariffsPage(); setTimeout(() => (document.getElementById(id) || document.getElementById('pay-avg'))?.scrollIntoView({ block: 'center', behavior: 'smooth' }), 300); });
 function navTo(startStr) {
   const ms = parseLocal(startStr);
   if (!Number.isFinite(ms)) return;
@@ -875,8 +898,9 @@ const wctx = {
   done: () => setTimeout(scheduleTours, 250),
 };
 
+// 2.47: копия в одно нажатие. Предупреждение о личных данных — окном только перед первой копией, дальше оно на карточке.
 async function doExport() {
-  const ok = await confirmDialog({
+  const ok = S.backup.lastAt ? true : await confirmDialog({
     title: 'Сохранить резервную копию?',
     text: 'В файле ваши личные данные: поездки, отвлечения, заработок, профиль. Не пересылайте его другим людям — храните у себя (в «Файлах», облаке или отправьте себе).',
     ok: 'Сохранить копию', cancel: 'Отмена', danger: false,
@@ -922,7 +946,7 @@ app.addEventListener('click', async (e) => {
   if (sk === 'tab') { V.tab = 'learn'; V.pages = learnResume(); window.scrollTo(0, 0); render(); return; }
   if (sk) return;
   switch (act) {
-    case 'go': go(b.dataset.page); if (b.dataset.focus) showSpot(b.dataset.focus); break;
+    case 'go': if (b.dataset.focus) openTariffSection(b.dataset.focus); go(b.dataset.page); if (b.dataset.focus) showSpot(b.dataset.focus); break;
     case 'help-clear': V.helpQ = ''; rerender(); app.querySelector('#help-q')?.focus(); break;
     case 'back': back(); break;
     case 'stats': go('stats'); break;
@@ -974,7 +998,8 @@ app.addEventListener('click', async (e) => {
       break;
     }
     case 'nag-save': await doExport(); break;
-    case 'nag-later': await saveBackupInfo({ snoozeUntil: Date.now() + 14 * DAY }); rerender(); break;
+    case 'nag-later': await saveBackupInfo({ snoozeUntil: Date.now() + (bkEvery() || 7) * DAY }); rerender(); break;
+    case 'bk-every': await saveBackupInfo({ every: +b.dataset.v }); toast(+b.dataset.v ? 'Напоминание сохранено' : 'Напоминаний о копии не будет'); rerender(); break;
     case 'extra-notes': V.extra = 'notes'; V.notesQ = ''; render(); window.scrollTo(0, 0); break;
     case 'extra-docs': V.extra = 'docs'; render(); window.scrollTo(0, 0); break;
     case 'extra-vu45': V.extra = 'vu45'; render(); window.scrollTo(0, 0); break;

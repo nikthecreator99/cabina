@@ -7,6 +7,7 @@ import { restHouses, dayOffMin } from './rest.js';
 import { averageDailyPay, sickPct, PAY_FIELDS, ROLES, payCfg, paySet, currentRate, hasRate, fmtRub } from './pay.js';
 import { openDepotShare, openDepotReceive } from './depot.js';
 import { careerOf, totalTenure, tenureText } from './career.js';
+import { fillFromPayslip } from './tariff-slip.js';
 
 
 export const fmtKm = (v) => `${String(Math.round(v * 10) / 10).replace('.', ',')} км`;
@@ -27,7 +28,7 @@ export function renderWork() {
     <div class="panel">
       <button class="row" data-act="go" data-page="routes"><span class="ico" style="--c:var(--accent)">${I.route}</span><div class="grow"><div class="t1">Участки</div><div class="t2">${r ? `${r} ${plural(r, 'участок', 'участка', 'участков')}` : 'Участки и станции, по которым вы ездите'}</div></div>${small(I.right, 18)}</button>
       <button class="row" data-act="go" data-page="tariffs"><span class="ico" style="--c:var(--ok)">${I.wallet}</span><div class="grow"><div class="t1">Тарифные ставки и надбавки</div><div class="t2">${hasRate(cfg) ? `${fmtRub(rate, true)} в час${ROLES[cfg.role] ? ` · ${ROLES[cfg.role].toLowerCase()}` : ''}` : 'Ставка не указана — заработок не считается'}</div></div>${small(I.right, 18)}</button>
-      <button class="row" data-act="go" data-page="houses"><span class="ico" style="--c:var(--night)">${I.bed2}</span><div class="grow"><div class="t1">Дома отдыха</div><div class="t2">${houses.length ? `${houses.length} ${plural(houses.length, 'дом отдыха', 'дома отдыха', 'домов отдыха')} · минимум ${fmtDur(S.settings.minRest ?? 240, { short: true })}` : 'Минимальный отдых в пункте оборота'}</div></div>${small(I.right, 18)}</button>
+      <button class="row" data-act="go" data-page="houses"><span class="ico" style="--c:var(--night)">${I.bed2}</span><div class="grow"><div class="t1">Дома отдыха</div><div class="t2">${houses.length ? `${houses.length} ${plural(houses.length, 'дом отдыха', 'дома отдыха', 'домов отдыха')} · минимум ${fmtDur(S.settings.minRest ?? 180, { short: true })}` : 'Минимальный отдых в пункте оборота'}</div></div>${small(I.right, 18)}</button>
       <div class="wk-sec" id="shift-panel">
         <button class="row wk-head" data-act="wk-toggle" data-k="shift" aria-expanded="${wkOpen.has('shift')}" aria-controls="wk-shift"><span class="ico" style="--c:var(--warn)">${I.clock}</span><div class="grow"><div class="t1">Междусменный отдых</div><div class="t2">Минимальный междусменный отдых</div></div><span class="wk-val">${fmtDur(S.settings.minShiftRest ?? 960, { short: true })}</span><span class="chev">${small(I.right, 18)}</span></button>
         ${wkOpen.has('shift') ? `<div id="wk-shift"><div class="row"><div class="grow"><div class="t2">После домашнего отдыха «На очередь» вызвать на явку могут не раньше, чем через это время. Кнопками − и + меняйте по 30 минут.</div></div></div>
@@ -93,12 +94,20 @@ function openDailyAverage() {
   };
   input.focus();
 }
+// Тарифные ставки (2.47, решение Никиты 29.11.2026 по разбору экранов): сверху — «Заполнить по расчётному листку»,
+// ниже короткие строки, каждая раскрывается по нажатию (открытые — trOpen; openTariffSection открывает нужную снаружи).
+const trOpen = new Set();
+const TR_SECS = { 'pay-add': 'add', 'pay-ded': 'ded', 'pay-sick': 'sick', 'pay-sick-help': 'sick', 'pay-avg': 'avg', 'pay-shift': 'shift' };
+export function openTariffSection(id) { const k = TR_SECS[String(id || '').replace(/^#/, '')]; if (k) trOpen.add(k); return !!k; }
+const rateText = (v) => Number(v).toFixed(2).replace('.', ',');
+const pctText = (v) => `${numText(v)}${' '}%`;
 export function renderTariffs() {
   const raw = paySet(S.settings.pay, payRole());
   const cfg = myPay();
   const today = todayKey();
   const rates = [...cfg.rates].sort((a, b) => String(b.from || '').localeCompare(String(a.from || '')));
   const cur = currentRate(cfg, today);
+  const curFrom = rates.find((r) => !r.from || r.from <= today)?.from;
   const field = (f, hint = f.hint) => {
     const v = raw[f.k];
     const shown = v ?? (f.k === 'bonus' ? cfg.bonus : f.def ?? '');
@@ -110,42 +119,54 @@ export function renderTariffs() {
   };
   const fields = PAY_FIELDS.filter((f) => !f.role || f.role === payRole());
   const avg = cfg.mode === 'avg';
-  return `${pageHead('Тарифные ставки и надбавки', { back: true })}
-    <div class="group-title">Средний заработок</div>
-    <div class="panel pay-panel" id="pay-avg">${fields.filter((f) => f.group === 'avg').map((f) => field(f, '')).join('')}
+  const short = { bonus: 'премия', night: 'ночные', harm: 'вредность', klass: 'класс', rk: 'районный', sn: 'северная', zone: 'зональная', bam: 'бамовская', heavy: 'тяжёлый', trip: 'ком. расходы', union: 'профсоюз', pension: 'корп. пенсия', alimony: 'алименты' };
+  const sumOf = (list) => list.filter((f) => cfg[f.k] > 0).map((f) => `${short[f.k] || f.label} ${f.unit === '%' ? pctText(cfg[f.k]) : fmtRub(cfg[f.k], true)}`).join(' · ');
+  const addFields = fields.filter((f) => !f.deduct && !f.group);
+  const dedFields = fields.filter((f) => f.deduct);
+  const sec = (id, k, title, sum, body, { forced = false } = {}) => {
+    const open = forced || trOpen.has(k);
+    return `<div class="panel pay-panel tr-sec${open ? ' open' : ''}" id="${id}">
+      ${forced ? `<div class="tr-row tr-row-static"><div class="grow"><div class="t1">${title}</div>${sum ? `<div class="t2">${sum}</div>` : ''}</div></div>`
+        : `<button class="tr-row" data-act="tr-sec" data-k="${k}" aria-expanded="${open}"><div class="grow"><div class="t1">${title}</div>${sum ? `<div class="t2">${sum}</div>` : ''}</div><span class="tr-chev">${small(I.right, 18)}</span></button>`}
+      ${open ? `<div class="tr-body">${body}</div>` : ''}</div>`;
+  };
+  const slipCard = avg ? '' : `<div class="panel tr-slip" id="tr-slip">
+      <div class="tr-slip-k">Быстрее всего</div>
+      <div class="tr-slip-t">Заполнить по расчётному листку</div>
+      <div class="hint">CABINA найдёт в листке тарифную ставку, ночные, вредность, районный коэффициент и северную надбавку — вы отметите, что подставить. Файл читается в телефоне и не сохраняется.</div>
+      <label class="btn btn-primary tr-slip-btn">Выбрать PDF или фото листка<input type="file" id="tr-slip-file" accept="application/pdf,.pdf,image/*" multiple hidden></label></div>`;
+  const rateBlock = avg ? '' : `<div class="panel pay-panel tr-rate-panel"><div class="pay-field tr-rate">
+      <div class="tr-rate-row"><label for="pf-rate" class="grow"><span class="t1">Тарифная ставка</span><span class="t2">${cur && curFrom ? `с ${dateText(curFrom)}` : cur ? 'в листке — «Оклад/Тариф» в шапке' : 'нужна для заработка · в листке — «Оклад/Тариф»'}</span></label>
+        <div class="input-unit tr-rate-in"><input class="input" id="pf-rate" inputmode="decimal" autocomplete="off" value="${cur ? esc(rateText(cur)) : ''}" placeholder="0,00"><span>₽/ч</span></div></div>
+      ${rates.length > 1 ? `<div class="rate-hist"><div class="mini-label">История ставки</div>${rates.map((r) => `<div class="rate-row"><span>${r.from ? `с ${dateText(r.from)}` : 'раньше'}</span><b>${fmtRub(r.rate, true)}</b><button class="icon-btn danger sm" data-act="rate-del" data-i="${cfg.rates.indexOf(r)}" aria-label="Удалить ставку ${fmtRub(r.rate, true)}">${small(I.trash, 16)}</button></div>`).join('')}</div>` : ''}
+    </div></div>`;
+  const avgBody = `${fields.filter((f) => f.group === 'avg').map((f) => field(f, '')).join('')}
       <div class="pay-field"><div class="switch-row" id="pay-mode"><div class="grow t1">Считать зарплату по среднему</div>
         <button class="info-btn" data-act="avg-info" aria-label="Что такое средний заработок">${I.excl}</button>
         <button class="switch" role="switch" data-act="pay-mode" aria-checked="${avg}" aria-label="Считать зарплату по среднему"></button></div></div>
       <div class="pay-field switch-row">
         <button class="btn btn-ghost btn-sm" data-act="daily-average">Рассчитать средний за день</button>
-        <button class="info-btn" data-act="daily-formula" aria-label="Формула среднего заработка за день">?</button></div>
-    </div>
-    ${avg ? '' : `<div class="group-title">Тарифная ставка и надбавки</div>
-    <div class="panel pay-panel">
-      <div class="pay-field">
-        <label for="pf-rate">Тарифная ставка, ₽ в час</label>
-        <div class="input-unit"><input class="input" id="pf-rate" inputmode="decimal" autocomplete="off" value="${cur ? esc(numText(cur)) : ''}" placeholder="Например, 250,00"><span>₽/ч</span></div>
-        <div class="hint">В квитке — «Оклад/Тариф» в шапке. Все часы умножаются на неё, от неё считаются все доплаты.</div>
-        ${rates.length > 1 || (rates[0] && rates[0].from) ? `<div class="rate-hist"><div class="mini-label">История ставки</div>${rates.map((r) => `<div class="rate-row"><span>${r.from ? `с ${dateText(r.from)}` : rates.length > 1 ? 'раньше' : 'всегда'}</span><b>${fmtRub(r.rate, true)}</b>${rates.length > 1 ? `<button class="icon-btn danger sm" data-act="rate-del" data-i="${cfg.rates.indexOf(r)}" aria-label="Удалить ставку ${fmtRub(r.rate, true)}">${small(I.trash, 16)}</button>` : ''}</div>`).join('')}</div>` : ''}
-      </div>
-      ${fields.filter((f) => !f.deduct && !f.group).map((f) => field(f)).join('')}
-    </div>
-    <div class="group-title">Проверка другой системы оплаты</div>
-    <div class="panel pay-panel" id="pay-shift"><div class="pay-field">
-      <div class="switch-row"><div class="grow t1">Тестовый режим: оплата по сменам</div>
-        <button class="switch" role="switch" data-act="pay-shift" aria-checked="${cfg.shiftTest}" aria-label="Тестовый режим: оплата по сменам"></button></div>
-      <div class="hint">${esc(SHIFT_INFO)} ${cfg.shiftTest ? (cfg.homeShifts.home ? 'Домашняя станция — ' + esc(cfg.homeShifts.home) + '.' : 'Отметьте домашний отдых три раза подряд на одной станции. До подтверждения действует обычный расчёт.') : ''}</div></div></div>`}
-    ${S.bonusRecords.length ? `<div class="panel pay-panel"><div class="pay-field">
+        <button class="info-btn" data-act="daily-formula" aria-label="Формула среднего заработка за день">?</button></div>`;
+  const avgSec = sec('pay-avg', 'avg', avg ? 'Зарплата считается по среднему' : 'Средний заработок за час',
+    cfg.avgHour > 0 ? `${fmtRub(cfg.avgHour, true)} в час` : avg ? 'впишите средний за час' : 'не указан', avgBody, { forced: avg });
+  const bonusSlips = S.bonusRecords.length ? `<div class="pay-field">
       <div class="t1">Премия по расчётным листкам</div>
       <div class="hint">${cfg.bonusEstimate != null ? 'Средний процент — ' + numText(cfg.bonusEstimate) + '%.' : 'Для оценки нужны строки обычной премии и база за месяц, за который её начислили.'} На устройстве сохранены только месячные итоги для расчёта.</div>
-      <button class="btn btn-ghost btn-sm" data-act="bonus-forget">Удалить данные о премии из листков</button></div></div>` : ''}
-    <div class="group-title">Больничный</div>
-    <div class="panel pay-panel" id="pay-sick">${fields.filter((f) => f.group === 'sick').map((f) => field(f)).join('')}
-      <div class="pay-field"><div class="hint">Тогда в квитке появится строка «Больничный»: число дней больничного в месяце × оплата одного дня. НДФЛ с неё тоже вычитается.</div></div>
-      ${sickHelpHtml()}</div>
-    <div class="group-title">Удержания (необязательно)</div>
-    <div class="panel pay-panel">${fields.filter((f) => f.deduct).map((f) => field(f)).join('')}
-      <div class="pay-field"><div class="hint">НДФЛ 13% вычитается всегда.</div></div></div>
+      <button class="btn btn-ghost btn-sm" data-act="bonus-forget">Удалить данные о премии из листков</button></div>` : '';
+  return `${pageHead('Тарифные ставки и надбавки', { back: true })}
+    ${slipCard}
+    ${avg ? avgSec : ''}
+    ${rateBlock}
+    ${avg ? '' : sec('pay-add', 'add', 'Надбавки и доплаты', sumOf(addFields) || 'не указаны', addFields.map((f) => field(f)).join('') + bonusSlips)}
+    ${sec('pay-ded', 'ded', 'Удержания', sumOf(dedFields) ? `НДФЛ 13 % · ${sumOf(dedFields)}` : 'НДФЛ 13 % · другие не указаны',
+      dedFields.map((f) => field(f)).join('') + '<div class="pay-field"><div class="hint">НДФЛ 13% вычитается всегда.</div></div>')}
+    ${sec('pay-sick', 'sick', 'Больничный', cfg.sickDay > 0 ? `день — ${fmtRub(cfg.sickDay, true)}` : 'оплата дня не указана — больничный не считается',
+      fields.filter((f) => f.group === 'sick').map((f) => field(f)).join('') + '<div class="pay-field"><div class="hint">Тогда в квитке появится строка «Больничный»: число дней больничного в месяце × оплата одного дня. НДФЛ с неё тоже вычитается.</div></div>' + sickHelpHtml())}
+    ${avg ? '' : avgSec}
+    ${avg ? '' : sec('pay-shift', 'shift', 'Проверка: оплата по сменам', cfg.shiftTest ? 'включена — расчёт с пометкой «тест»' : 'выключена', `<div class="pay-field">
+      <div class="switch-row"><div class="grow t1">Тестовый режим: оплата по сменам</div>
+        <button class="switch" role="switch" data-act="pay-shift" aria-checked="${cfg.shiftTest}" aria-label="Тестовый режим: оплата по сменам"></button></div>
+      <div class="hint">${esc(SHIFT_INFO)} ${cfg.shiftTest ? (cfg.homeShifts.home ? 'Домашняя станция — ' + esc(cfg.homeShifts.home) + '.' : 'Отметьте домашний отдых три раза подряд на одной станции. До подтверждения действует обычный расчёт.') : ''}</div></div>`)}
     <div class="notice">${I.info}<div><b>Расчёт ориентировочный, итог — по вашему расчётному листку.</b> Пустые поля и нули в расчёт не попадают. Ставки хранятся только в этом телефоне.</div></div>`;
 }
 
@@ -201,17 +222,17 @@ async function changeRate(input) {
   const cur = currentRate(cfg, todayKey());
   if (v === '' || Number.isNaN(v) || v === 0) {
     if (v !== '' && v !== 0) toast('Ставка — это число, например 250,00', { error: true });
-    input.value = cur ? numText(cur) : '';
+    input.value = cur ? rateText(cur) : '';
     return;
   }
-  if (v > 100000) { toast('Проверьте ставку — слишком большое значение', { error: true }); input.value = cur ? numText(cur) : ''; return; }
+  if (v > 100000) { toast('Проверьте ставку — слишком большое значение', { error: true }); input.value = cur ? rateText(cur) : ''; return; }
   const rate = Math.round(v * 100) / 100;
-  if (rate === cur) { input.value = numText(cur); return; }
+  if (rate === cur) { input.value = rateText(cur); return; }
   let rates = [...cfg.rates];
   if (!rates.length) rates = [{ from: null, rate }];
   else {
     const ans = await askRateDate(rate, cur);
-    if (!ans) { input.value = numText(cur); return; }
+    if (!ans) { input.value = rateText(cur); return; }
     if (ans.fix) {
       // заменить ставку, которая действует сегодня
       const today = todayKey();
@@ -235,7 +256,7 @@ export function renderHouses() {
   const gen = S.settings.minRest;
   return `${pageHead('Дома отдыха', { back: true })}
     <div class="panel" id="rest-panel">
-      <div class="row"><span class="ico" style="--c:var(--ok)">${I.bed2}</span><div class="grow"><div class="t1">Минимальный отдых в пункте оборота</div><div class="t2">Общий для всех домов отдыха без своего значения. Отдых = больше из 50% рабочего времени и этого значения.</div></div></div>
+      <div class="row"><span class="ico" style="--c:var(--ok)">${I.bed2}</span><div class="grow"><div class="t1">Минимальный отдых в пункте оборота</div><div class="t2">Общий для всех домов отдыха без своего значения. Отдых = больше из 50% рабочего времени и этого значения. По приказу Минтранса № 339 — не меньше 3 ч; в депо бывает больше.</div></div></div>
       <div class="row" style="justify-content:center">${stepperHtml('min-rest', gen, { minus: 'rest-minus', plus: 'rest-plus', fmt: fmtDur })}</div>
     </div>
     <div class="group-title">Ваши дома отдыха</div>
@@ -283,6 +304,7 @@ function openHouse(key) {
 // ---------------------------------------------------------------- действия
 export async function workClick(act, b, ctx) {
   switch (act) {
+    case 'tr-sec': { const k = b.dataset.k; if (trOpen.has(k)) trOpen.delete(k); else trOpen.add(k); ctx.rerender(); if (trOpen.has(k)) document.querySelector(`.tr-sec [data-k="${k}"]`)?.closest('.tr-sec')?.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); return true; }
     case 'bonus-auto': await savePaySet({ bonus: null }); return true;
     case 'bonus-forget':
       if (await confirmDialog({ title: 'Удалить данные о премии?', text: 'Месячные итоги из листков будут удалены с устройства. Процент премии вернётся к настройке тарифа.', ok: 'Удалить' })) {
@@ -358,6 +380,7 @@ export async function workChange(e) {
     return true;
   }
   if (t.id === 'pf-rate') { await changeRate(t); return true; }
+  if (t.id === 'tr-slip-file') { const files = [...(t.files || [])]; t.value = ''; if (files.length) await fillFromPayslip(files); return true; }
   if (t.dataset.pf) {
     const v = parseNum(t.value);
     if (Number.isNaN(v)) { toast('Введите число, например 12 или 12,5', { error: true }); return true; }

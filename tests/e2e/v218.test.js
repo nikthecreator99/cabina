@@ -14,6 +14,8 @@ async function tariffs(page) {
   await tab(page, 'home');
   await page.locator('.home-head [data-page=work]').click();
   await page.locator('.screen [data-act=go][data-page=tariffs]').click();
+  const sec = page.locator('#pay-shift:not(.open) [data-act=tr-sec]'); // 2.47: раздел раскрывается строкой
+  if (await sec.count()) await sec.click();
 }
 async function payView(page) {
   await tab(page, 'home');
@@ -88,6 +90,7 @@ test('переход к ставке и калькулятор среднего 
   try {
     await seed(page, { trips: [{ id: 'one', start: '2026-10-19T06:00', end: '2026-10-19T16:00' }] });
     await page.getByRole('button', { name: /Заполните тарифную ставку/ }).click();
+    await page.locator('#pay-avg:not(.open) [data-act=tr-sec]').click(); // 2.47: раздел ставок раскрывается строкой
     await page.getByRole('button', { name: 'Формула среднего заработка за день' }).click();
     assert.match(await text(page, '.dialog'), /12 ÷ 29,3/);
     await page.getByRole('button', { name: 'Понятно' }).click();

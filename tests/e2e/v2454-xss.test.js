@@ -39,6 +39,7 @@ test('свои записи с разметкой: главная, поиск, �
   await seed(page, {
     routes: [{ id: 'r1', from: P, to: `Б${P}`, stations: [`С${P}`], distanceKm: 100 }],
     trips: [{ id: 't1', start: '2026-10-19T08:00', end: '2026-10-19T16:00', routeId: 'r1', routeLabel: P, locoType: P, locoNumber: P, routeNo: P }],
+    absences: [{ id: 'ab1', type: 'other', name: P, norm: false, start: '2026-10-12', end: '2026-10-12' }], // 2.47: «Другое» со своим названием
   });
   await page.evaluate(async (p) => {
     const s = await import('./js/store.js');
@@ -60,6 +61,11 @@ test('свои записи с разметкой: главная, поиск, �
   await page.locator('#notes-q').fill('xp'); await clean(page, 'поиск по заметкам');
   await page.locator('[data-act=extra-back]').click();
   await page.locator('[data-act=extra-phones]').click(); await clean(page, 'телефоны');
+  await tab(page, 'home');
+  await page.locator('[data-act=absences]').click(); await clean(page, 'отвлечения: «Другое» со своим названием');
+  await closeAll(page);
+  await page.locator('.hero[data-act=stats]').first().click(); await clean(page, 'статистика: отвлечения и режим труда и отдыха');
+  await back(page);
     await tab(page, 'profile'); await clean(page, 'профиль');
   assert.deepEqual(errors.filter((e) => !/Failed to load resource/.test(e)), []);
   await context.close();

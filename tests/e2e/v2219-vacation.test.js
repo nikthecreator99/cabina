@@ -39,7 +39,7 @@ test('отпуск: ориентировочные отпускные, пояс�
   assert.match(await page.locator('.dialog').innerText(), /статье 139 ТК РФ[\s\S]*29,3/);
   await page.locator('.dialog [data-act=yes]').click();
   // другой вид отвлечения — блока нет
-  await f.locator('.type-pick button').filter({ hasText: 'Учёба' }).click();
+  await f.locator('.type-pick button[data-type=study]').click();
   assert.equal(await f.locator('#af-vac').isHidden(), true);
   assert.deepEqual(errors, []);
   await context.close();
