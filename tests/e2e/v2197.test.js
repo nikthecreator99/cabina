@@ -51,7 +51,7 @@ test('в пути: «Добавить локомотив» — время «се
   assert.match(await pass.innerText(), /Номер поезда \(необязательно\)/);
   await pass.locator('[data-pf=st]').fill('11:00');
   assert.match(await text(f, '#tf-calc'), /В пути\s+7 ч 00 мин/);
-  assert.match(await f.locator('[data-act=save-trip]').innerText(), /В путь/);
+  assert.match(await f.locator('[data-act=save-trip]').innerText(), /Сохранить/, '2.47: уже «в пути» — просто «Сохранить»');
   await f.locator('[data-act=save-trip]').click();
   await waitNoLayers(page);
   let t = await tripOf(page, 'v');

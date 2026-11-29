@@ -81,7 +81,7 @@ test('поиск (с 2.44 — умный): «копия» — подходящи
   // «Открыть «Резервная копия»» — Настройки, строка копии подсвечена
   await faq(page, 'data-lost').locator('summary').click();
   await faq(page, 'data-lost').locator('.faq-go').click();
-  await page.waitForSelector('.screen[data-page=set-data] [data-act=export].spot-flash', { timeout: 3000 });
+  await page.waitForSelector('.screen[data-page=set-data] #bk-card.spot-flash', { timeout: 3000 });
   assert.deepEqual(errors, []);
   await context.close();
 });

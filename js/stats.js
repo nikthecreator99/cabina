@@ -3,17 +3,19 @@ import { meterTotals, meterLabels } from './meters.js';
 // Показываются только блоки, где есть данные.
 import { I, esc, small, pageHead, MONTHS, MONTHS_SHORT, MONTHS_GEN, MONTHS_PREP, plural, sheet, openLayer, closeLayer, hm } from './ui.js';
 import { S, statsOf, nowLocal, routeOf, locoLabel, normType, normNum, myPay, refreshLive, isPending, overRestByTrip, legRoute, locosOf, legKm } from './store.js';
-import { monthSummary, finishedMonthShortfall, fmtDur, fmtHours, parseLocal, monthKeyOf, dateKeyOf, DAY, MIN, legsOf } from './calc.js';
+import { monthSummary, finishedMonthShortfall, fmtDur, fmtHours, parseLocal, monthKeyOf, dateKeyOf, DAY, MIN, legsOf, absCutsNorm, autoAbsenceHours } from './calc.js';
 import { dayInfo } from './calendar.js';
 import { shiftPayNote, payMonth, payTotal, overRestIntervals, hasRate, isAvg, rateOn, fmtRub, fmtH } from './pay.js';
 import { houseOf, dayOffIntervals } from './rest.js';
-import { ABS_TYPES, openTripForm } from './forms.js';
+import { ABS_TYPES, absLabel, openTripForm } from './forms.js';
 import { exportSlip } from './slip.js';
 import { openDay } from './day.js';
 import { eyeBtn } from './money.js';
 import { openRecap } from './recap.js';
 import { openYear, yearTripCount } from './year.js';
 import { matesStats } from './mates.js';
+import { rtoCheck } from './rto.js';
+import { rtoBlockHtml, openRtoDetails, exportRtoPdf } from './rto-view.js';
 
 const MONTHS_DAT = ['январю', 'февралю', 'марту', 'апрелю', 'маю', 'июню', 'июлю', 'августу', 'сентябрю', 'октябрю', 'ноябрю', 'декабрю'];
 const ROMAN = ['I', 'II', 'III', 'IV'];
@@ -47,6 +49,14 @@ function periodMonths(p = ST) {
   }
   return out.length ? out : [[now.getUTCFullYear(), now.getUTCMonth() + 1]];
 }
+// «за ноябрь 2026», «за IV квартал 2026» — для блока «Режим труда и отдыха» и справки
+function periodWords(p = ST) {
+  if (p.period === 'month') return `за ${MONTHS[p.m - 1].toLowerCase()} ${p.y}`;
+  if (p.period === 'all') return 'за всё время';
+  return `за ${periodTitle(p)}`;
+}
+const periodFile = (p = ST) => (p.period === 'all' ? 'vse' : p.period === 'year' ? `${p.y}` : p.period === 'quarter' ? `${p.y}-q${Math.floor((p.m - 1) / 3) + 1}` : `${p.y}-${p2(p.m)}`);
+const rtoOf = (R) => rtoCheck(S.trips, statsOf, { keys: R.keys, now: nowLocal() });
 function periodTitle(p = ST) {
   if (p.period === 'month') return `${MONTHS[p.m - 1]} ${p.y}`;
   if (p.period === 'quarter') return `${ROMAN[Math.floor((p.m - 1) / 3)]} квартал ${p.y}`;
@@ -92,12 +102,22 @@ function collect(p) {
   const keys = new Set(months.map(([y, m]) => mkOf(y, m)));
   const sums = months.map(([y, m]) => monthSummary(y, m, S.trips, S.absences));
   const currentMonth = monthKeyOf(nowLocal());
-  const R = { months, sums, keys, work: 0, norm: 0, overtime: 0, underwork: 0, night: 0, holiday: 0, wait: 0, abs: { sick: 0, vacation: 0, medical: 0, study: 0, donor: 0 } };
+  const R = { months, sums, keys, work: 0, norm: 0, overtime: 0, underwork: 0, night: 0, holiday: 0, wait: 0, abs: { sick: 0, vacation: 0, medical: 0, study: 0, donor: 0, biz: 0, tech: 0, unpaid: 0, other: 0 }, keep: new Map() };
   for (const s of sums) {
     R.work += s.work; R.norm += s.normMin; R.overtime += s.overtime; R.night += s.night; R.holiday += s.holiday; R.wait += s.wait || 0;
     R.underwork += finishedMonthShortfall(s, currentMonth);
     for (const k of Object.keys(R.abs)) R.abs[k] += s.absByType[k] || 0;
+    // отвлечения, которые норму не уменьшают (2.47: «За свой счёт», «Другое» без вычета) — часы по календарю, справкой
+    for (const { a } of s.monthAbs) {
+      if (absCutsNorm(a)) continue;
+      const h = autoAbsenceHours(a.start, a.end)[s.mk] || 0;
+      const key = absLabel(a);
+      const x = R.keep.get(key) || { type: a.type, hours: 0 };
+      x.hours += h;
+      R.keep.set(key, x);
+    }
   }
+  R.unpaid = [...R.keep.values()].filter((x) => x.type === 'unpaid').reduce((n, x) => n + x.hours, 0);
   const trips = tripsIn(keys).sort((a, b) => statsOf(a).start - statsOf(b).start);
   R.trips = trips;
   const done = trips.filter((t) => !statsOf(t).live);
@@ -310,7 +330,7 @@ function monthCalendar(y, m) {
     const what = { work: 'работа', dayoff: 'выходной', free: 'пусто' }[cls] || ABS_TYPES[abs.get(k)]?.label.toLowerCase() || '';
     cells += `<button class="cal-d ${cls} ${kind === 'holiday' ? 'hol' : ''} ${kind === 'weekend' || kind === 'off' || kind === 'holiday' ? 'we' : ''}" data-act="cal-day" data-d="${k}" aria-label="${d} ${MONTHS_GEN[m - 1]}: ${what}">${d}</button>`;
   }
-  const lg = [['work', 'работа'], ['dayoff', 'выходной'], ['free', 'отдых'], ['abs-sick', 'больничный'], ['abs-vacation', 'отпуск'], ['abs-medical', 'медкомиссия'], ['abs-study', 'учёба'], ['abs-donor', 'донорский день']]
+  const lg = [['work', 'работа'], ['dayoff', 'выходной'], ['free', 'отдых'], ['abs-sick', 'больничный'], ['abs-vacation', 'отпуск'], ['abs-medical', 'медкомиссия'], ['abs-study', 'учёба'], ['abs-donor', 'донорский день'], ['abs-biz', 'командировка'], ['abs-tech', 'техучёба'], ['abs-unpaid', 'за свой счёт'], ['abs-other', 'другое']]
     .filter(([c]) => used.has(c)).map(([c, l]) => `<span><i class="cal-d ${c}"></i>${l}</span>`).join('');
   return `<div class="cal"><div class="hint cal-tip">Нажмите на день: у рабочего — сводка по поездке, у пустого — отвлечение или выходной.</div><div class="cal-wd">${['пн', 'вт', 'ср', 'чт', 'пт', 'сб', 'вс'].map((w) => `<span>${w}</span>`).join('')}</div><div class="cal-grid">${cells}</div><div class="cal-lg">${lg}</div></div>`;
 }
@@ -320,7 +340,7 @@ const block = (title, body, cls = '') => `<section class="st-block ${cls}"><h3>$
 const kv = (label, value, sub = '') => `<div class="kv"><span>${label}</span><b>${value}</b>${sub ? `<small>${sub}</small>` : ''}</div>`;
 
 function tripsView(R) {
-  if (!R.count && !R.work && !Object.values(R.abs).some((v) => v > 0)) {
+  if (!R.count && !R.work && !Object.values(R.abs).some((v) => v > 0) && !R.keep.size) {
     return `<div class="empty"><div class="em-ico">${I.chart}</div><b>За этот период данных нет</b><p>Добавьте поездки — здесь появятся часы, ночные, плечи, дома отдыха и многое другое.</p></div>`;
   }
   let html = '';
@@ -337,12 +357,15 @@ function tripsView(R) {
   html += `<section class="st-hero"><div class="eyebrow">Отработано</div><div class="st-big num">${fmtDur(R.work, { short: true })}</div>
     <div class="st-sub">${R.norm > 0 ? `норма ${fmtDur(R.norm, { short: true })} · ${pct}%` : 'норма покрыта отвлечениями'}</div>${cmp}
     ${R.overtime > 0 ? `<div class="st-pill warn">${small(I.overtime, 15)} Переработка ${fmtDur(R.overtime, { short: true })}</div>` : ''}
-    ${R.underwork > 0 ? `<div class="st-pill">Недоработка ${fmtDur(R.underwork, { short: true })}${ST.period === 'month' ? '' : ' за завершённые месяцы'}</div>` : ''}</section>`;
+    ${R.underwork > 0 ? `<div class="st-pill">Недоработка ${fmtDur(R.underwork, { short: true })}${ST.period === 'month' ? '' : ' за завершённые месяцы'}</div>` : ''}
+    ${R.underwork > 0 && R.unpaid > 0 ? `<div class="hint st-unpaid" id="st-unpaid">В том числе дни за свой счёт — ${fmtHours(Math.min(R.unpaid, R.underwork / 60))}: за них доплаты за недоработку не будет.</div>` : ''}</section>`;
   if (ST.period === 'year' || (ST.period === 'all' && R.months.length > 1 && R.months.length <= 24)) {
     const items = R.months.map(([y, m], i) => ({ v: R.sums[i].work, norm: R.sums[i].normMin, label: R.months.length > 12 ? MONTHS_SHORT[m - 1][0] : MONTHS_SHORT[m - 1], full: `${MONTHS[m - 1]} ${y}` }));
     if (items.some((x) => x.v > 0)) html += block('Часы по месяцам', barChart(items, { fmt: (v) => fmtDur(v, { short: true }), normKey: 'norm', id: 'ch-hours' }));
   }
   if (ST.period === 'month') html += block('Календарь', monthCalendar(ST.y, ST.m));
+  // режим труда и отдыха — сразу под календарём (2.47, просьба Никиты)
+  html += rtoBlockHtml(rtoOf(R), periodWords());
   const totals = meterTotals(R.trips);
   // Пустую статистику не показываем: только те счётчики, которые человек вписывал.
   const readings = Object.entries(totals).filter(([, value]) => value !== null).map(([key, value]) => {
@@ -372,7 +395,12 @@ function tripsView(R) {
     </div>${R.night > 0 ? `<div class="share"><i style="width:${Math.min(100, share)}%"></i></div>` : ''}`);
   }
   const absRows = Object.entries(ABS_TYPES).filter(([k]) => R.abs[k] > 0);
-  if (absRows.length) html += block('Отвлечения', `<div class="rows">${absRows.map(([k, v]) => `<div class="r"><span class="dot" style="--c:${v.color}"></span><span>${v.label}</span><b>−${fmtHours(R.abs[k])}</b></div>`).join('')}</div><div class="hint">Часы, вычтенные из нормы.</div>`);
+  const keepRows = [...R.keep.entries()].filter(([, x]) => x.hours > 0);
+  if (absRows.length || keepRows.length) {
+    html += block('Отвлечения', `${absRows.length ? `<div class="rows">${absRows.map(([k, v]) => `<div class="r"><span class="dot" style="--c:${v.color}"></span><span>${v.label}</span><b>−${fmtHours(R.abs[k])}</b></div>`).join('')}</div><div class="hint">Часы, вычтенные из нормы.</div>` : ''}
+      ${keepRows.length ? `<div class="rows" id="st-keep">${keepRows.map(([label, x]) => `<div class="r"><span class="dot" style="--c:${(ABS_TYPES[x.type] || ABS_TYPES.other).color}"></span><span>${esc(label)}</span><b>${fmtHours(x.hours)}</b></div>`).join('')}</div>
+      <div class="hint">Эти часы из нормы не вычитаются.${R.unpaid > 0 ? ' Дни за свой счёт не оплачиваются, и доплаты за недоработку по ним не будет.' : ''}</div>` : ''}`);
+  }
   if (R.arms.length) {
     const max = R.arms[0][1];
     html += block('Плечи', `<div class="rows">${R.arms.map(([label, n]) => `<div class="r bar-r"><span class="grow">${esc(label)}</span><b>${n}</b><i style="width:${(n / max) * 100}%"></i></div>`).join('')}</div>`);
@@ -558,6 +586,13 @@ export function statsClick(act, b, ctx) {
       return true;
     }
     case 'cal-day': openDay(b.dataset.d); return true;
+    case 'rto-more': openRtoDetails(rtoOf(collect(ST)), periodWords()); return true;
+    case 'rto-pdf': {
+      if (b.disabled) return true;
+      b.disabled = true; b.setAttribute('aria-busy', 'true');
+      exportRtoPdf(rtoOf(collect(ST)), periodWords(), periodFile()).finally(() => { b.disabled = false; b.removeAttribute('aria-busy'); });
+      return true;
+    }
     case 'st-series': { const k = b.dataset.k; if (openSeries.has(k)) openSeries.delete(k); else openSeries.add(k); ctx.rerender(); return true; }
     case 'st-loco': openLoco(b.dataset.k); return true;
     case 'st-mate': openMate(b.dataset.i); return true;

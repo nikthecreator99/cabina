@@ -267,8 +267,8 @@ test('статус отдыха в пункте оборота на главно
   const { context, page } = await openApp(env);
   await seed(page, { trips: [{ id: 'a', start: '2026-10-20T04:00', end: '2026-10-20T10:00' }] });
   const b = await text(page, '.rest-banner');
-  assert.match(b, /Отдых в пункте оборота · до сегодня, 14:00/);
-  assert.match(b, /Осталось 2 ч 00 мин/);
+  assert.match(b, /Отдых в пункте оборота · до сегодня, 13:00/); // 2.47: минимум по умолчанию — 3 ч (п. 45 приказа № 339)
+  assert.match(b, /Осталось 1 ч 00 мин/);
   await context.close();
 });
 
@@ -304,14 +304,14 @@ test('настройки: тема и минимальный отдых сохр
   await page.locator('#layers .sheet button[data-close]').first().click(); // окно стало выше — фон в середине закрыт
   await waitNoLayers(page);
   await workPage(page, 'houses');
-  assert.equal(await text(page, '#min-rest'), '4 ч 00 мин');
+  assert.equal(await text(page, '#min-rest'), '3 ч 00 мин');
   await page.locator('[data-act=rest-plus]').click();
-  await page.waitForFunction(() => document.querySelector('#min-rest')?.textContent === '4 ч 30 мин');
+  await page.waitForFunction(() => document.querySelector('#min-rest')?.textContent === '3 ч 30 мин');
   await page.reload();
   await page.waitForSelector('.screen');
   assert.equal(await page.evaluate(() => document.documentElement.dataset.theme), 'light');
   await workPage(page, 'houses');
-  assert.equal(await text(page, '#min-rest'), '4 ч 30 мин');
+  assert.equal(await text(page, '#min-rest'), '3 ч 30 мин');
   await context.close();
 });
 

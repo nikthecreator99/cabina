@@ -40,6 +40,12 @@ export const I = {
   more: sv('<circle cx="5.5" cy="12" r="1.3" fill="currentColor"/><circle cx="12" cy="12" r="1.3" fill="currentColor"/><circle cx="18.5" cy="12" r="1.3" fill="currentColor"/>'),
   check: sv('<path d="m5 12.5 4.5 4.5L19 7.5"/>'),
   note: sv('<path d="M5 4.5h14v10l-5 5H5z"/><path d="M14 19.5v-5h5M8.5 9h7M8.5 12.5h4"/>'),
+  // «За свой счёт» (2.47): перечёркнутый кошелёк — день без оплаты
+  unpaid: sv('<path d="M4 7.5A2.5 2.5 0 0 1 6.5 5H18v3"/><rect x="4" y="8" width="16.5" height="11" rx="2.5"/><path d="M16 13.5h1.5"/><path d="M3 21L21 3" stroke-width="2.2"/>'),
+  // техучёба (2.47): доска с указкой
+  techStudy: sv('<rect x="3.5" y="4.5" width="17" height="11" rx="1.5"/><path d="M12 15.5v4M8.5 19.5h7M7 8.5h6M7 11.5h4"/>'),
+  // манометр тормозной магистрали — для «ВУ-45» (2.47: раньше был значок «Заметок»)
+  brake: sv('<circle cx="12" cy="12.5" r="8.5"/><path d="M12 12.5l3.6-3.6"/><circle cx="12" cy="12.5" r="1.2" fill="currentColor" stroke="none"/><path d="M6.4 15.8h0M7.1 8.6h0M12 6.2h0M16.9 8.6h0M17.6 15.8h0" stroke-width="2.4"/>'),
   info: sv('<circle cx="12" cy="12" r="8.5"/><path d="M12 11v5.5M12 7.8v.2"/>'),
   help: sv('<circle cx="12" cy="12" r="8.5"/><path d="M9.6 9.6a2.5 2.5 0 0 1 4.9.7c0 1.7-2.5 2.1-2.5 3.8M12 16.9v.2"/>'),
   lock: sv('<rect x="5" y="10.5" width="14" height="10" rx="2.5"/><path d="M8 10.5V8a4 4 0 0 1 8 0v2.5"/><path d="M12 14.5v2"/>'),

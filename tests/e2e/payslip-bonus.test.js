@@ -22,6 +22,7 @@ test('процент из PDF сохраняется на телефоне, ви
     await page.locator('.tab[data-tab=home]').click();
     await page.locator('.home-head [data-page=work]').click();
     await page.locator('[data-page=tariffs]').click();
+    await page.locator('#pay-add:not(.open) [data-act=tr-sec]').click(); // 2.47: раздел ставок раскрывается строкой
     assert.equal(await page.locator('#pf-bonus').inputValue(), '17,5');
     await page.locator('[data-act=bonus-forget]').click();
     await page.getByRole('button', { name: 'Удалить', exact: true }).click();

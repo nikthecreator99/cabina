@@ -24,6 +24,7 @@ test('алименты: поле в удержаниях, не больше 70%,
   // 10 ч × 300 = 3000 ₽; НДФЛ 390; алименты 25% от 2610 = 652,50
   await seed(page, { settings: { pay: PAY }, trips: [{ id: 'a', start: '2026-10-14T08:00', end: '2026-10-14T18:00', restType: 'turnaround' }] });
   await workPage(page, 'tariffs');
+  await page.locator('#pay-ded:not(.open) [data-act=tr-sec]').click(); // 2.47: раздел ставок раскрывается строкой
   const f = page.locator('#pf-alimony');
   assert.equal(await f.count(), 1);
   // поле — в блоке «Удержания», после профсоюза и пенсии
