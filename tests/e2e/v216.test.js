@@ -245,7 +245,8 @@ test('2.16.1: на старом адресе (GitHub) — плашка «CABINA 
   page.on('pageerror', (e) => errors.push(e.message));
   page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
   await page.goto('https://nikthecreator99.github.io/cabina/');
-  await page.getByRole('button', { name: 'Начать' }).click();
+  await page.waitForSelector('#wl'); // 2.48: первый запуск «Свой машинист» — «Назад» с первого шага
+  await page.evaluate(() => history.back());
   await waitNoLayers(page);
   await seed(page, { trips: [{ id: 'a', start: '2026-10-14T08:00', end: '2026-10-14T12:00' }] });
   await page.reload(); await page.waitForSelector('.screen');

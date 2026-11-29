@@ -30,6 +30,7 @@ import { renderPhones, phonesListHtml, openPhoneForm, forgetGroup } from './phon
 import { renderCareer, careerClick, careerChange, loyaltyReminder, reminderHtml } from './career.js';
 import { medReminder, medBannerHtml, medClick } from './med.js';
 import { yearNagHtml, yearClick } from './year.js';
+import { openWelcome, openQuickStart, quickStartDue, startCardHtml, welcomeClick } from './welcome.js';
 import { openRemind, restRemindKind } from './remind.js';
 import { renderAccount, accountClick, accountSubmit, accountEnter, accountRedirect, setAccountVersion, accountRowHtml, startSignup, startAccount } from './account.js';
 import { guestLockHtml } from './guest.js';
@@ -293,6 +294,7 @@ function renderHome() {
     </div>
     ${moveNag()}
     <button class="btn btn-primary" data-act="add-trip">${I.plus} Добавить поездку</button>
+    ${isCurrent ? startCardHtml() : ''}
     ${pend ? `<div class="banner-row"><button class="rest-banner pending" data-act="trip" data-id="${esc(pend.id)}"><span class="pulse"></span><div class="grow" style="flex:1;min-width:0"><div class="t1">До явки осталось ${fmtDur((statsOf(pend).start - now) / MIN)}</div><div class="t2">Явка ${whenShort(statsOf(pend).start, now)}${routeOf(pend) ? ` · ${esc(routeOf(pend))}` : ''}</div>${normsLine(pend)}</div><span class="chev">${small(I.right, 18)}</span></button>${remindBtn('yavka', statsOf(pend).start, 'Напомнить о явке в календаре')}</div>` : ''}
     ${departBanner(lt && !pend ? lt : null, now)}
     ${turn ? turnBanner(turn, now) : rest ? `<div class="banner-row"><button class="rest-banner" data-act="${editableRest(rest) ? 'dayoff-edit' : 'trip'}" data-id="${esc(rest.trip.id)}"${editableRest(rest) ? ` aria-label="${rest.kind === 'dayOff' ? 'Выходной' : 'Полный отдых'} — изменить время окончания"` : ''}><span class="pulse"></span><div class="grow" style="flex:1;min-width:0"><div class="t1">${restText}</div><div class="t2">Осталось ${fmtDur(rest.left)}${rest.house ? ` · ${esc(rest.house)}` : ''}</div></div><span class="chev">${small(I.right, 18)}</span></button>${remindBtn(restRemindKind(rest.kind), rest.until, 'Напомнить о конце отдыха в календаре')}</div>` : ''}
@@ -675,6 +677,8 @@ function render({ still = false } = {}) {
   renderTabbar();
   scheduleTours();
   checkAccountAward();
+  // первый запуск (2.48): вернулись на главную после «Создать аккаунт» / «Войти» — один раз «Быстрый старт»
+  if (!p && V.tab === 'home' && S.onboarded && quickStartDue()) setTimeout(() => { if (!layerCount() && !page() && V.tab === 'home' && quickStartDue()) openQuickStart(wctx); }, 500);
 }
 // «Свой человек»: как только в телефоне появился вход в аккаунт — награда (один раз; поздравление — когда нет окон)
 let accountAwardBusy = false;
@@ -862,6 +866,14 @@ function takeBack() {
 // вернулись «Назад» из магазина без перезагрузки (страница взята из памяти браузера) — отметка больше не нужна
 window.addEventListener('pageshow', (e) => { if (e.persisted) try { sessionStorage.removeItem(BACK_KEY); } catch {} });
 const ctx = { rerender, go, back, leave, closeSwipes: () => swipe.closeAll(), openAbsenceForm, myDataHtml };
+// первый запуск и «Быстрый старт» (welcome.js, 2.48)
+const wctx = {
+  tz: TZ, oldSite: OLD_SITE, rerender: () => render({ still: true }),
+  account: (mode) => { startAccount(mode); V.tab = 'profile'; V.pages = []; go('account'); setTimeout(() => document.getElementById('acc-email')?.focus({ preventScroll: true }), 80); },
+  tariffs: () => openTariffsPage(),
+  afterRestore: () => { applyTheme(); applyMoney(); },
+  done: () => setTimeout(scheduleTours, 250),
+};
 
 async function doExport() {
   const ok = await confirmDialog({
@@ -900,6 +912,7 @@ app.addEventListener('click', async (e) => {
   if (await ideasClick(act, b)) return;
   if (await supportClick(act, b, { q: page() === 'help' ? V.helpQ : '' })) return;
   if (nagClick(act, ctx)) return;
+  if (welcomeClick(act, b, wctx)) return;
   if (statsClick(act, b, ctx)) return;
   if (growthClick(act, b, ctx)) return;
   if (await payslipAction(act, rerender)) return;
@@ -1101,7 +1114,9 @@ function mobileInstall() {
 
 // Keep all steps in one sheet, including when Android returns from its install dialog.
 function showFirstVisit(settingsOnly = false) {
-  let step = settingsOnly ? 'guide' : mobileInstall() ? 'install' : 'account';
+  if (!settingsOnly && !mobileInstall()) { openWelcome(wctx); return; }
+  let step = settingsOnly ? 'guide' : 'install';
+  let toWelcome = false;
   const ios = isIOS();
   const safari = /Version\/.*Safari\//.test(navigator.userAgent);
   const androidChrome = /Android/i.test(navigator.userAgent) && /Chrome\//.test(navigator.userAgent) && !/; wv\)|SamsungBrowser|EdgA|OPR\//.test(navigator.userAgent);
@@ -1109,7 +1124,9 @@ function showFirstVisit(settingsOnly = false) {
   let pointer = ios ? (/OS (?:1\d|[1-9])_/.test(navigator.userAgent) ? 'share' : 'more') : 'top';
   const el = openLayer('', { onClose: () => {
     window.removeEventListener('appinstalled', installed);
-    if (!settingsOnly) { setOnboarded().catch(() => {}); scheduleTours(); }
+    if (settingsOnly) return;
+    if (toWelcome) setTimeout(() => openWelcome(wctx), 250); // дальше — «Свой машинист» (2.48)
+    else { setOnboarded().catch(() => {}); scheduleTours(); }
   } });
   const act = (id, label, primary = false) => `<button type="button" class="btn ${primary ? 'btn-primary' : 'btn-ghost'}" data-first="${id}">${label}</button>`;
   function draw() {
@@ -1127,11 +1144,6 @@ function showFirstVisit(settingsOnly = false) {
       body = `<ol class="install-steps">${inside ? '' : '<li>Откройте cabina-app.ru в '+browser+'.</li>'}<li>${first}</li><li>${second}</li><li>${ios ? 'Если есть переключатель «Открывать как веб-приложение», включите его. Нажмите «Добавить».' : 'Подтвердите установку.'} Откройте CABINA с новой иконки.</li></ol>`;
       if (canPoint) body += act('pointer', ios ? (pointer === 'more' ? 'На панели есть «Поделиться»' : 'На панели есть «⋯»') : (pointer === 'top' ? 'Меню находится внизу' : 'Меню находится вверху'));
       foot = settingsOnly ? act('done','Закрыть') : act('next','Продолжить',true);
-    } else {
-      title = 'Добро пожаловать';
-      const signup = legalReady() && !session() && !OLD_SITE;
-      body = `<div class="onb-hero"><img src="icons/icon-192.png" alt=""><h2>CABINA</h2><p>${signup ? 'Создайте аккаунт, чтобы добавить коллег из бригады и получать награды за поездки.' + (SIGNUP_OPEN ? '' : ' Для регистрации нужен код приглашения от коллеги.') : 'Ведите личный журнал поездок, часов и отдыха.'}</p></div>`;
-      foot = signup ? act('signup','Создать аккаунт',true) + act('done','Начать без регистрации') : act('done','Начать',true);
     }
     el.querySelector('.sheet')?.remove();
     el.querySelector('.install-pointer')?.remove();
@@ -1141,7 +1153,8 @@ function showFirstVisit(settingsOnly = false) {
     }
   }
   function installed() {
-    if (!settingsOnly) { step='account'; draw(); } else closeLayer(el);
+    if (!settingsOnly) toWelcome = true;
+    closeLayer(el);
   }
   window.addEventListener('appinstalled', installed);
   el.onclick = async e => {
@@ -1164,8 +1177,7 @@ function showFirstVisit(settingsOnly = false) {
         step='guide';break;
       }
       case 'pointer': pointer=ios ? (pointer==='more'?'share':'more') : (pointer==='top'?'bottom':'top');break;
-      case 'next': step='account';break;
-      case 'signup': closeLayer(el); startAccount('signup');V.tab='profile';V.pages=[];go('account');return;
+      case 'next': toWelcome = true; closeLayer(el); return;
       case 'done': closeLayer(el);return;
     }
     draw();
@@ -1245,6 +1257,7 @@ function checkInviteHash() {
   if (!legalReady()) return true;
   if (session()) { toast('Вы уже вошли в аккаунт — приглашение нужно только для нового аккаунта', { ms: 5000 }); return true; }
   rememberInvite(code);
+  if (!S.onboarded) return true; // первый запуск сам дойдёт до «Создать аккаунт» с этим кодом
   startSignup(code);
   V.tab = 'profile'; V.pages = [];
   go('account');
@@ -1281,7 +1294,8 @@ async function start() {
   if (lockOn()) await lockScreen();
   takeBack();
   render();
-  if (!S.onboarded && !redirect && !location.hash) showFirstVisit();
+  // первый запуск — и по ссылке-приглашению коллеги: код запомнится, а аккаунт предложим на шаге «Сохраните персонажа» (2.48)
+  if (!S.onboarded && !redirect && (!location.hash || inviteFromHash(location.hash))) showFirstVisit();
   if (accountRedirect(redirect)) { V.tab = 'profile'; V.pages = []; go('account'); }
   // ссылка с поездками от напарника (данные после «#» — сервер их не видел)
   checkShareHash();

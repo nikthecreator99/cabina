@@ -238,6 +238,7 @@ export function openDepotPreview(data) {
         const n = await applyDepot([...pick].sort((x, y) => x - y).map((i) => items[i]));
         closeLayer(el);
         toast(`Добавлено: ${n} ${plural(n, 'пункт', 'пункта', 'пунктов')}`);
+        document.dispatchEvent(new CustomEvent('cabina:depot')); // «Быстрый старт» (welcome.js) идёт дальше
       } catch {
         b.disabled = false;
         toast('Не удалось сохранить. Попробуйте ещё раз.', { error: true });

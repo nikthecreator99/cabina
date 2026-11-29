@@ -1,0 +1,294 @@
+// Первый запуск «Свой машинист» (2.48, решение Никиты 29.11.2026: «нам очень нужны регистрации»).
+// Шаги: «Кто вы» (имя по желанию, должность, депо, часовой пояс) → персонаж (готовые варианты, «Другие варианты») →
+// «Сохраните персонажа — создайте аккаунт» (что даёт аккаунт, «Создать аккаунт» / «Войти» / «Начать без аккаунта»).
+// Аккаунт по-прежнему не обязателен: учёт без него работает как раньше. Пока регистрация по приглашению (SIGNUP_OPEN = false) —
+// честно пишем, что нужен код от коллеги; откроют регистрацию — тот же экран работает без кода.
+// Потом — «Быстрый старт» (и с аккаунтом, и без): настройки депо по QR коллеги, перенос поездок (копия CABINA, таблица, «Блокнот
+// машиниста»), тарифная ставка. Пропущенное остаётся карточкой на главной, пока человек не сделает или не скроет её.
+// Всё введённое здесь — только в телефоне (профиль и настройки). Ничего не отправляется; состояние «Быстрого старта» — в localStorage.
+import { I, esc, small, openLayer, closeLayer, toast } from './ui.js';
+import { S, saveProfile, saveSettings, setOnboarded, myPay } from './store.js';
+import { hasRate } from './pay.js';
+import { normDepot } from './profile.js';
+import { avatarSvg, randomAvatar, normalizeAvatar } from './avatar.js';
+import { legalReady, SIGNUP_OPEN } from './legal.js';
+import { session, savedInvite } from './auth.js';
+import { openDepotReceive } from './depot.js';
+import { importBackup } from './backup.js';
+import { importTableFile } from './table.js';
+import { importBlocknotFile } from './blocknot.js';
+
+// ---------------------------------------------------------------- «Быстрый старт»: что сделано
+const QS_KEY = 'cabina-start';
+export const QS_STEPS = ['depot', 'trips', 'rate'];
+function qsState() {
+  try { const x = JSON.parse(localStorage.getItem(QS_KEY) || 'null'); return x && typeof x === 'object' ? x : null; } catch { return null; }
+}
+function saveQs(x) { try { localStorage.setItem(QS_KEY, JSON.stringify(x)); } catch {} }
+const patchQs = (p) => saveQs({ ...(qsState() || {}), ...p });
+// Сделано — по самим данным: участки или дома отдыха есть, поездки есть, ставка заполнена
+export function qsDone(step, st = S) {
+  if (step === 'depot') return (st.routes?.length || 0) > 0 || Object.keys(st.settings?.houses || {}).length > 0;
+  if (step === 'trips') return (st.trips?.length || 0) > 0;
+  if (step === 'rate') return hasRate(myPay());
+  return true;
+}
+const qsLeft = () => QS_STEPS.filter((s) => !qsDone(s));
+
+// ---------------------------------------------------------------- первый запуск
+// ctx (из app.js, без круговых импортов): tz — список часовых поясов, account(mode) — экран аккаунта,
+// oldSite — старый адрес (там аккаунт не предлагаем), tariffs() — тарифные ставки, afterRestore() — тема и скрытие сумм после копии, done() — подсказки, rerender()
+export function openWelcome(ctx) {
+  const withAccount = legalReady() && !session() && !ctx.oldSite;
+  const steps = withAccount ? ['me', 'avatar', 'account'] : ['me', 'avatar'];
+  let i = 0;
+  let picks = [];
+  let cur = S.profile.avatar ? normalizeAvatar(S.profile.avatar) : null;
+  const reroll = () => { picks = Array.from({ length: 6 }, () => randomAvatar()); if (!cur) cur = picks[0]; };
+  reroll();
+  let finished = false;
+  if (!qsState()) saveQs({ auto: true });
+
+  const el = openLayer('<section class="wl" role="dialog" aria-modal="true" aria-label="Добро пожаловать в CABINA" id="wl"></section>', {
+    kind: 'full',
+    // «Назад» телефона — на шаг назад; с первого шага — как «Начать без аккаунта»
+    onBack: () => { if (i > 0) { i--; draw(); return false; } return true; },
+    onClose: () => { if (!finished) finish('later'); },
+  });
+  const box = el.querySelector('#wl');
+
+  function meHtml() {
+    const p = S.profile;
+    const tz = S.settings.tz;
+    return `<div class="wl-hero"><img src="icons/icon-192.png" alt="" width="72" height="72"><h2>CABINA</h2>
+        <p>Часы, ночные, отдых и заработок локомотивной бригады — по ТК и норме вашего депо.</p></div>
+      <div class="pay-field"><label for="wl-name">Как вас зовут <span class="hint">· по желанию</span></label>
+        <input class="input" id="wl-name" maxlength="60" autocomplete="given-name" placeholder="Например, Иван" value="${esc(p.name || '')}"></div>
+      <div class="pay-field"><div class="label" id="wl-role-l">Должность</div>
+        <div class="seg accent" id="wl-role" role="group" aria-labelledby="wl-role-l">${[['assistant', 'Помощник машиниста'], ['driver', 'Машинист']].map(([k, v]) => `<button type="button" data-wl-role="${k}" aria-pressed="${(p.role || 'assistant') === k}">${v}</button>`).join('')}</div></div>
+      <div class="pay-field"><label for="wl-depot">Депо</label>
+        <input class="input" id="wl-depot" maxlength="60" autocomplete="off" placeholder="Например, ТЧЭ-12" value="${esc(p.depot || '')}"></div>
+      <div class="pay-field"><label for="wl-tz">Часовой пояс</label>
+        <select class="input" id="wl-tz">${ctx.tz.map(([v, l]) => `<option value="${esc(v)}"${v === tz ? ' selected' : ''}>${esc(l)}</option>`).join('')}</select>
+        <div class="hint">По нему — «сейчас», поездка «в пути» и конец отдыха.</div></div>
+      <div class="notice ok wl-local">${I.shield}<div>Записи — только в этом телефоне. Поездки и заработок никуда не уходят.</div></div>`;
+  }
+
+  function avatarHtml() {
+    return `<h2 class="wl-title">Соберите своего машиниста</h2>
+      <div class="wl-ava" id="wl-ava">${avatarSvg(cur, { size: 168 })}</div>
+      <div class="wl-picks" id="wl-picks" role="radiogroup" aria-label="Готовые персонажи">${picks.map((a, n) => `<button type="button" class="wl-pick" role="radio" data-wl-pick="${n}" aria-checked="${JSON.stringify(a) === JSON.stringify(cur)}" aria-label="Персонаж ${n + 1}">${avatarSvg(a, { size: 64, crop: 'bust' })}</button>`).join('')}</div>
+      <button type="button" class="btn btn-ghost wl-more" data-wl="more">${small(I.dice, 18)} Другие варианты</button>
+      <p class="hint wl-c">Лицо, причёску, форму и фон можно настроить подробно в Профиле.</p>`;
+  }
+
+  function accountHtml() {
+    const code = savedInvite();
+    const plus = [
+      [I.medal, 'warn', 'Персонаж и награды', 'За поездки, ночные, километры. «Свой человек» — сразу'],
+      [I.users, 'ok', 'Коллеги', 'Кто в пути или на отдыхе — если коллеги сами вам показывают'],
+      [I.train, 'night', 'Заметки коллег о локомотивах', 'Что важно знать о машине перед поездкой'],
+      [I.gift, 'accent', 'Вещи для персонажа', 'Ушанка, кожанка, фуражка — за приглашённых коллег'],
+      [I.chat, 'night', 'Поддержка', 'Вопрос разработчику — ответ прямо в приложении'],
+    ];
+    return `<div class="wl-award"><div class="wl-award-ava">${avatarSvg(cur, { size: 96 })}</div><img src="icons/awards/account.webp" alt="" width="64" height="64" class="wl-award-img"></div>
+      <h2 class="wl-title">Сохраните персонажа — создайте аккаунт</h2>
+      <p class="wl-sub">И получите награду «Свой человек». Это бесплатно.</p>
+      <div class="panel wl-plus">${plus.map(([ico, c, t1, t2]) => `<div class="row"><span class="ico" style="--c:var(--${c})">${ico}</span><div class="grow"><div class="t1">${t1}</div><div class="t2">${t2}</div></div></div>`).join('')}</div>
+      <div class="notice ok wl-local">${I.shield}<div>Поездки, заработок и отвлечения остаются в телефоне — с аккаунтом тоже.</div></div>
+      ${SIGNUP_OPEN ? '' : `<div class="hint wl-c" id="wl-code">${code ? 'Код приглашения от коллеги уже подставлен.' : 'Сейчас аккаунт создаётся по коду приглашения от коллеги, у которого есть CABINA.'}</div>`}`;
+  }
+
+  function draw() {
+    const step = steps[i];
+    const body = step === 'me' ? meHtml() : step === 'avatar' ? avatarHtml() : accountHtml();
+    const foot = step === 'account'
+      ? `<button type="button" class="btn btn-primary" data-wl="signup">Создать аккаунт</button>
+         <button type="button" class="btn btn-ghost" data-wl="login">У меня уже есть аккаунт</button>
+         <button type="button" class="link-btn wl-skip" data-wl="guest">Начать без аккаунта</button>`
+      : `<button type="button" class="btn btn-primary" data-wl="next">${step === 'avatar' ? 'Готово' : 'Дальше'}</button>`;
+    box.dataset.step = step;
+    box.innerHTML = `<header class="wl-head">${i ? `<button type="button" class="icon-btn" data-wl="back" aria-label="Назад">${I.left}</button>` : '<span class="wl-sp"></span>'}
+        <div class="wl-dots" aria-label="Шаг ${i + 1} из ${steps.length}">${steps.map((_, n) => `<i class="${n === i ? 'on' : n < i ? 'done' : ''}"></i>`).join('')}</div><span class="wl-sp"></span></header>
+      <div class="wl-main" id="wl-main">${body}</div>
+      <footer class="wl-foot">${foot}</footer>`;
+    box.querySelector('#wl-main').scrollTop = 0;
+  }
+
+  async function saveMe() {
+    const name = (box.querySelector('#wl-name')?.value || '').trim().slice(0, 60);
+    const depot = normDepot(box.querySelector('#wl-depot')?.value || '');
+    const role = box.querySelector('[data-wl-role][aria-pressed="true"]')?.dataset.wlRole === 'driver' ? 'driver' : 'assistant';
+    const tz = box.querySelector('#wl-tz')?.value;
+    const patch = { role };
+    if (name) patch.name = name;
+    if (depot) patch.depot = depot;
+    await saveProfile(patch);
+    if (tz && ctx.tz.some(([v]) => v === tz) && tz !== S.settings.tz) await saveSettings({ tz });
+  }
+  const saveAvatar = () => saveProfile({ avatar: normalizeAvatar(cur) });
+
+  async function finish(how) {
+    if (finished) return;
+    finished = true;
+    await setOnboarded().catch(() => {});
+    if (el.isConnected) closeLayer(el);
+    if (how === 'signup' || how === 'login') { ctx.account(how); return; } // «Быстрый старт» откроется, когда человек вернётся на главную
+    ctx.rerender();
+    if (how === 'later') { ctx.done(); return; } // закрыли крестиком «Назад» с первого шага — без «Быстрого старта» сразу, карточка на главной есть
+    setTimeout(() => openQuickStart(ctx), 280);
+  }
+
+  box.addEventListener('click', async (e) => {
+    const r = e.target.closest('[data-wl-role]');
+    if (r) { box.querySelectorAll('[data-wl-role]').forEach((b) => b.setAttribute('aria-pressed', String(b === r))); return; }
+    const p = e.target.closest('[data-wl-pick]');
+    if (p) {
+      cur = picks[+p.dataset.wlPick] || cur;
+      box.querySelector('#wl-ava').innerHTML = avatarSvg(cur, { size: 168 });
+      box.querySelectorAll('[data-wl-pick]').forEach((b) => b.setAttribute('aria-checked', String(b === p)));
+      return;
+    }
+    const b = e.target.closest('[data-wl]');
+    if (!b || b.disabled) return;
+    const step = steps[i];
+    switch (b.dataset.wl) {
+      case 'back': if (i > 0) { i--; draw(); } return;
+      case 'more': reroll(); draw(); return;
+      case 'next':
+        b.disabled = true;
+        try {
+          if (step === 'me') await saveMe();
+          if (step === 'avatar') await saveAvatar();
+        } finally { b.disabled = false; }
+        if (i < steps.length - 1) { i++; draw(); } else finish('guest');
+        return;
+      case 'signup': finish('signup'); return;
+      case 'login': finish('login'); return;
+      case 'guest': finish('guest'); return;
+    }
+  });
+  draw();
+  return el;
+}
+
+// Только что вошли или создали аккаунт из первого запуска — открыть «Быстрый старт» один раз (app.js зовёт, когда на главной нет окон)
+export function quickStartDue() {
+  const st = qsState();
+  return !!(st && st.auto && !st.shown && !st.off && qsLeft().length);
+}
+
+// ---------------------------------------------------------------- «Быстрый старт»
+const QS = {
+  depot: () => ({
+    title: 'Настройки депо от коллеги',
+    body: `<div class="wl-qs-ico" style="--c:var(--accent)">${I.qr}</div>
+      <p>Участки со станциями и километрами, нормы и дома отдыха заполнятся сами — если у коллеги уже есть CABINA.</p>
+      <ol class="install-steps wl-how">
+        <li>Коллега открывает CABINA и на главной нажимает <b>☰</b> слева вверху — «Настройки работы».</li>
+        <li>Внизу нажимает <b>«Поделиться настройками депо»</b>. На его экране появится QR-код.</li>
+        <li>Вы нажимаете <b>«Сканировать QR-код»</b> и наводите камеру на его экран. Потом выбираете, что добавить.</li>
+      </ol>`,
+    go: `<button type="button" class="btn btn-primary" data-qs="depot-scan">${small(I.camera, 18)} Сканировать QR-код</button>`,
+  }),
+  trips: () => ({
+    title: 'Перенести поездки',
+    body: `<p>Уже записывали поездки? Перенесите их — часы, ночные и награды посчитаются сразу. Файл читается только в телефоне.</p>
+      <div class="wl-imp">
+        ${impRow('bk', 'qs-bk', '.json,application/json', I.database, 'ok', 'Из резервной копии CABINA', 'Файл .json из прошлого телефона',
+          'На старом телефоне: Профиль → ⚙ Настройки → «Данные и резервная копия» → <b>«Создать резервную копию»</b>. Отправьте файл себе (в почту или мессенджер «себе») и выберите его здесь.')}
+        ${impRow('tbl', 'qs-tbl', '.csv,text/csv,.txt,text/plain', I.grid, 'warn', 'Из таблицы Excel', 'Файл CSV',
+          'В Excel: «Файл» → «Сохранить как» → тип <b>«CSV UTF-8»</b>. Нужны столбцы <b>«Явка»</b> и <b>«Окончание»</b> — дата и время. Файл .xlsx не подойдёт: сначала сохраните как CSV.')}
+        ${impRow('bn', 'qs-bn', '', I.book, 'accent', 'Из «Блокнота машиниста»', 'Файл выгрузки .sqlite',
+          'В «Блокноте машиниста» сохраните выгрузку базы — файл, который заканчивается на <b>.sqlite</b>. Выберите его здесь. Перед добавлением покажем все поездки по месяцам.')}
+      </div>`,
+    go: '',
+  }),
+  rate: () => ({
+    title: 'Тарифная ставка',
+    body: `<div class="wl-qs-ico" style="--c:var(--warn)">${I.wallet}</div>
+      <p>Без ставки CABINA считает часы, ночные и отдых, но не заработок. Ставка — в расчётном листке, строка «Часовая тарифная ставка».</p>`,
+    go: '<button type="button" class="btn btn-primary" data-qs="rate-open">Заполнить ставку</button>',
+  }),
+};
+function impRow(k, id, accept, ico, c, t1, t2, how) {
+  return `<div class="wl-imp-item"><label class="row" style="cursor:pointer"><span class="ico" style="--c:var(--${c})">${ico}</span><div class="grow"><div class="t1">${t1}</div><div class="t2">${t2}</div></div>${small(I.right, 18)}
+      <input type="file" id="${id}" data-qs-file="${k}"${accept ? ` accept="${accept}"` : ''} hidden></label>
+    <details class="wl-det"><summary>Как это сделать</summary><p>${how}</p></details></div>`;
+}
+
+// from — с какого шага (карточка на главной открывает нужный); пропущенные и сделанные шаги — мимо
+export function openQuickStart(ctx, from) {
+  patchQs({ shown: true });
+  const order = from && QS_STEPS.includes(from) ? [from, ...QS_STEPS.filter((s) => s !== from && !qsDone(s))] : qsLeft();
+  if (!order.length) { ctx.done(); return null; }
+  let i = 0;
+  const el = openLayer('<section class="sheet tall wl-qs" role="dialog" aria-modal="true" aria-label="Быстрый старт" id="wl-qs"></section>', {
+    onClose: () => { ctx.rerender(); ctx.done(); },
+  });
+  const box = el.querySelector('#wl-qs');
+  function draw() {
+    const step = order[i];
+    const s = QS[step]();
+    box.dataset.step = step;
+    box.innerHTML = `<header class="sheet-head"><button class="icon-btn" data-close aria-label="Закрыть">${I.x}</button>
+        <h2>${esc(s.title)}</h2><span class="wl-count">${i + 1} из ${order.length}</span></header>
+      <div class="sheet-body wl-qs-body">${s.body}</div>
+      <footer class="sheet-foot">${s.go}<button type="button" class="btn ${s.go ? 'btn-ghost' : 'btn-primary'}" data-qs="skip">${i < order.length - 1 ? (s.go ? 'Пропустить' : 'Дальше') : 'Готово'}</button></footer>`;
+  }
+  function next() {
+    i++;
+    while (i < order.length && qsDone(order[i])) i++;
+    if (i < order.length) { draw(); return; }
+    closeLayer(el);
+    toast(qsLeft().length ? 'Готово. Что осталось — в «Быстром старте» на главной' : 'Готово! CABINA настроена', { ms: 3500 });
+  }
+  box.addEventListener('click', (e) => {
+    const b = e.target.closest('[data-qs]');
+    if (!b) return;
+    if (b.dataset.qs === 'skip') next();
+    else if (b.dataset.qs === 'depot-scan') openDepotReceive();
+    else if (b.dataset.qs === 'rate-open') { closeLayer(el); ctx.tariffs(); }
+  });
+  box.addEventListener('change', async (e) => {
+    const t = e.target;
+    const k = t.dataset?.qsFile;
+    if (!k || !t.files?.[0]) return;
+    const f = t.files[0];
+    t.value = '';
+    if (k === 'bk') { if (await importBackup(f)) { ctx.afterRestore(); ctx.rerender(); next(); } }
+    else if (k === 'tbl') await importTableFile(f);
+    else if (k === 'bn') await importBlocknotFile(f);
+  });
+  // добавили поездки из таблицы или Блокнота (окно выбора — share.js) или получили настройки депо — дальше
+  const onImported = () => { if (el.isConnected && qsDone(order[i])) next(); };
+  document.addEventListener('cabina:imported', onImported);
+  document.addEventListener('cabina:depot', onImported);
+  const stop = () => { document.removeEventListener('cabina:imported', onImported); document.removeEventListener('cabina:depot', onImported); };
+  new MutationObserver((_, o) => { if (!el.isConnected) { stop(); o.disconnect(); } }).observe(el.parentNode, { childList: true });
+  draw();
+  return el;
+}
+
+// ---------------------------------------------------------------- карточка на главной
+export function startCardHtml() {
+  const st = qsState();
+  if (!st || !st.auto || st.off) return '';
+  const left = qsLeft();
+  if (!left.length) return '';
+  const row = {
+    depot: [I.qr, 'accent', 'Настройки депо по QR коллеги'],
+    trips: [I.upload, 'ok', 'Перенести поездки'],
+    rate: [I.wallet, 'warn', 'Тарифная ставка'],
+  };
+  return `<section class="glass wl-card" id="wl-card" aria-label="Быстрый старт"><div class="wl-card-head"><b>Быстрый старт</b>
+      <button type="button" class="link-btn" data-act="qs-off">Скрыть</button></div>
+    ${left.map((k) => `<button type="button" class="row" data-act="qs-open" data-step="${k}"><span class="ico" style="--c:var(--${row[k][1]})">${row[k][0]}</span><div class="grow"><div class="t1">${row[k][2]}</div></div>${small(I.right, 18)}</button>`).join('')}
+  </section>`;
+}
+
+export function welcomeClick(act, b, ctx) {
+  if (act === 'qs-open') { openQuickStart(ctx, b.dataset.step); return true; }
+  if (act === 'qs-off') { patchQs({ off: true }); toast('Скрыто. Всё это есть в ☰ и в Настройках → «Данные»'); ctx.rerender(); return true; }
+  return false;
+}

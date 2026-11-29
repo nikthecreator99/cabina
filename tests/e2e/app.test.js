@@ -23,8 +23,9 @@ const settingsPage = (page, section = 'set-data') => openSettings(page, section)
 
 test('первый запуск: приветствие, затем пустой октябрь с нормой 179 ч (шестидневка, 2.24.9)', async () => {
   const { context, page, errors } = await openApp(env, { onboard: false });
-  assert.match(await sheet(page).innerText(), /Добро пожаловать/);
-  await page.getByRole('button', { name: 'Начать' }).click();
+  // 2.48: первый запуск «Свой машинист»; «Назад» с первого шага — сразу к учёту
+  await page.waitForSelector('#wl[data-step=me]');
+  await page.evaluate(() => history.back());
   await waitNoLayers(page);
   assert.equal(await text(page, '.month-title'), 'Октябрь');
   // 2.24.9: вверху — «Норма: 179 ч (на 20 октября — 113 ч)»: месяц по шестидневке и норма с 1-го по сегодня (20 октября)

@@ -1,0 +1,207 @@
+// Браузерные проверки CABINA 2.48 (решение Никиты 29.11.2026): первый запуск «Свой машинист» и «Быстрый старт».
+// «Сейчас» — 20.10.2026 12:00 МСК (helpers.js). Снимки экранов — если задать CABINA_SHOTS=папка.
+import { test, before, after } from 'node:test';
+import assert from 'node:assert/strict';
+import { fileURLToPath } from 'node:url';
+import { startEnv, openApp, waitNoLayers, text } from './helpers.js';
+
+let env;
+before(async () => { env = await startEnv(); });
+after(async () => { await env?.stop(); });
+
+const FILE = fileURLToPath(new URL('../fixtures/blocknot-sample.sqlite', import.meta.url));
+const SHOTS = process.env.CABINA_SHOTS;
+const top = (page) => page.locator('#layers .layer:not(.closing)').last();
+const fits = (page) => page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth && [...document.querySelectorAll('#layers .layer:not(.closing) *')].every((el) => el.getBoundingClientRect().right <= window.innerWidth + 1));
+const shot = async (page, name) => { if (SHOTS) await page.screenshot({ path: `${SHOTS}/${name}.png` }); };
+const profile = (page) => page.evaluate(async () => { const s = await import('./js/store.js'); return { p: s.S.profile, tz: s.S.settings.tz, onb: s.S.onboarded }; });
+
+test('гость: «Кто вы» → персонаж → аккаунт с плюсами → «Начать без аккаунта» → «Быстрый старт» → карточка на главной', async () => {
+  const { context, page, errors } = await openApp(env, { onboard: false, guest: true });
+  await page.waitForSelector('#wl[data-step=me]');
+  assert.match(await text(page, '#wl'), /Часы, ночные, отдых и заработок[\s\S]*Как вас зовут · по желанию[\s\S]*Должность[\s\S]*Депо[\s\S]*Часовой пояс/);
+  assert.doesNotMatch(await text(page, '#wl'), /Шестидневка|Пятидневка/);
+  await shot(page, '1-kto-vy');
+  await page.fill('#wl-name', 'Иван');
+  await page.locator('[data-wl-role=driver]').click();
+  await page.fill('#wl-depot', 'тчэ12');
+  await page.selectOption('#wl-tz', 'Europe/Samara');
+  await page.locator('[data-wl=next]').click();
+
+  await page.waitForSelector('#wl[data-step=avatar]');
+  assert.equal(await page.locator('.wl-pick').count(), 6);
+  await page.locator('.wl-pick').nth(2).click();
+  assert.equal(await page.locator('.wl-pick[aria-checked=true]').count(), 1);
+  const before = await page.locator('#wl-ava').innerHTML();
+  await page.locator('.wl-pick').nth(4).click();
+  assert.notEqual(await page.locator('#wl-ava').innerHTML(), before);
+  await page.locator('[data-wl=more]').click();
+  assert.equal(await page.locator('.wl-pick').count(), 6);
+  await page.locator('.wl-pick').nth(1).click();
+  await shot(page, '2-personazh');
+  // «Назад» — на шаг назад, введённое на месте
+  await page.locator('[data-wl=back]').click();
+  assert.equal(await page.inputValue('#wl-name'), 'Иван');
+  await page.locator('[data-wl=next]').click();
+  await page.waitForSelector('#wl[data-step=avatar]');
+  await page.locator('[data-wl=next]').click();
+  await page.waitForSelector('#wl[data-step=account]');
+
+  await page.waitForSelector('#wl[data-step=account]');
+  const acc = await text(page, '#wl');
+  assert.match(acc, /Сохраните персонажа — создайте аккаунт[\s\S]*«Свой человек»[\s\S]*бесплатно/i);
+  assert.match(acc, /Коллеги[\s\S]*Заметки коллег о локомотивах[\s\S]*Вещи для персонажа[\s\S]*Поддержка/);
+  assert.match(acc, /остаются в телефоне/);
+  assert.match(acc, /по коду приглашения от коллеги/); // регистрация пока по приглашению (SIGNUP_OPEN = false)
+  assert.ok(await page.locator('.wl-award-img').evaluate((i) => i.complete && i.naturalWidth > 0));
+  await shot(page, '3-akkaunt');
+
+  const saved = await profile(page);
+  assert.equal(saved.p.name, 'Иван');
+  assert.equal(saved.p.role, 'driver');
+  assert.equal(saved.p.depot, 'ТЧЭ-12');
+  assert.equal(saved.tz, 'Europe/Samara');
+  assert.ok(saved.p.avatar && saved.p.avatar.sex);
+
+  await page.getByRole('button', { name: 'Начать без аккаунта' }).click();
+  await page.waitForSelector('#wl-qs[data-step=depot]');
+  assert.match(await text(page, '#wl-qs'), /Настройки депо от коллеги[\s\S]*1 из 3[\s\S]*«Настройки работы»[\s\S]*«Поделиться настройками депо»[\s\S]*«Сканировать QR-код»/);
+  await shot(page, '4-qr-depo');
+  await page.locator('[data-qs=skip]').click();
+  await page.waitForSelector('#wl-qs[data-step=trips]');
+  const tr = await text(page, '#wl-qs');
+  assert.match(tr, /Из резервной копии CABINA[\s\S]*Из таблицы Excel[\s\S]*Из «Блокнота машиниста»/);
+  await page.locator('.wl-det summary').nth(1).click();
+  assert.match(await text(page, '#wl-qs'), /CSV UTF-8[\s\S]*«Явка»[\s\S]*«Окончание»/);
+  await shot(page, '5-poezdki');
+  await page.locator('[data-qs=skip]').click();
+  await page.waitForSelector('#wl-qs[data-step=rate]');
+  await shot(page, '6-stavka');
+  await page.locator('[data-qs=skip]').click();
+  await waitNoLayers(page);
+  await page.waitForTimeout(400);
+
+  assert.match(await text(page, '#wl-card'), /Быстрый старт[\s\S]*Настройки депо по QR коллеги[\s\S]*Перенести поездки[\s\S]*Тарифная ставка/);
+  await shot(page, '7-glavnaya');
+  // перезапуск: первого запуска больше нет, карточка на месте; «Скрыть» убирает её
+  await page.reload();
+  await page.waitForSelector('#wl-card');
+  assert.equal(await page.locator('#layers .layer').count(), 0);
+  assert.equal((await profile(page)).onb, true);
+  // строка карточки открывает нужный шаг
+  await page.locator('#wl-card [data-step=rate]').click();
+  await page.waitForSelector('#wl-qs[data-step=rate]');
+  await page.locator('[data-qs=rate-open]').click();
+  await page.waitForSelector('.screen[data-page=tariffs]');
+  await page.locator('.tab[data-tab=home]').click();
+  await page.locator('#wl-card [data-act=qs-off]').click();
+  await page.waitForFunction(() => !document.querySelector('#wl-card'));
+  assert.deepEqual(errors, []);
+  await context.close();
+});
+
+test('«Создать аккаунт» → форма регистрации; вернулся на главную — «Быстрый старт» один раз', async () => {
+  const { context, page, errors } = await openApp(env, { onboard: false, guest: true });
+  await page.waitForSelector('#wl[data-step=me]');
+  await page.locator('[data-wl=next]').click();
+  await page.waitForSelector('#wl[data-step=avatar]');
+  await page.locator('[data-wl=next]').click();
+  await page.waitForSelector('#wl[data-step=account]');
+  await page.locator('[data-wl=signup]').click();
+  await page.waitForSelector('.screen[data-page=account] #acc-email');
+  assert.equal(await page.locator('#acc-invite').count(), 1);
+  // передумал — назад на главную: «Быстрый старт» открывается сам, один раз
+  await page.locator('.tab[data-tab=home]').click();
+  await page.waitForSelector('#wl-qs[data-step=depot]');
+  await page.locator('#wl-qs [data-close]').click();
+  await waitNoLayers(page);
+  await page.reload();
+  await page.waitForSelector('#wl-card');
+  await page.waitForTimeout(900);
+  assert.equal(await page.locator('#layers .layer').count(), 0);
+  assert.deepEqual(errors, []);
+  await context.close();
+});
+
+test('ссылка-приглашение при первом запуске: сначала «Свой машинист», код уже подставлен', async () => {
+  const { context, page, errors } = await openApp(env, { onboard: false, guest: true });
+  await page.goto('about:blank');
+  await page.goto(env.url + '#invite=7F3A9C21B4');
+  await page.waitForSelector('#wl[data-step=me]');
+  assert.equal(new URL(page.url()).hash, '');
+  await page.locator('[data-wl=next]').click();
+  await page.waitForSelector('#wl[data-step=avatar]');
+  await page.locator('[data-wl=next]').click();
+  await page.waitForSelector('#wl[data-step=account]');
+  assert.match(await text(page, '#wl'), /Код приглашения от коллеги уже подставлен/);
+  await page.locator('[data-wl=signup]').click();
+  await page.waitForSelector('#acc-invite');
+  assert.equal(await page.inputValue('#acc-invite'), '7F3A9C21B4');
+  assert.deepEqual(errors, []);
+  await context.close();
+});
+
+test('«Быстрый старт»: поездки из «Блокнота машиниста» — шаг засчитан, дальше ставка', async () => {
+  const { context, page, errors } = await openApp(env, { onboard: false, guest: true });
+  await page.waitForSelector('#wl[data-step=me]');
+  await page.locator('[data-wl=next]').click();
+  await page.waitForSelector('#wl[data-step=avatar]');
+  await page.locator('[data-wl=next]').click();
+  await page.waitForSelector('#wl[data-step=account]');
+  await page.locator('[data-wl=guest]').click();
+  await page.waitForSelector('#wl-qs[data-step=depot]');
+  await page.locator('[data-qs=skip]').click();
+  await page.waitForSelector('#wl-qs[data-step=trips]');
+  await page.locator('#qs-bn').setInputFiles(FILE);
+  await page.waitForSelector('.imp-list');
+  await top(page).locator('.sheet-foot .btn-primary').click();
+  await page.waitForSelector('#wl-qs[data-step=rate]');
+  await page.locator('[data-qs=skip]').click();
+  await waitNoLayers(page);
+  const card = await text(page, '#wl-card');
+  assert.doesNotMatch(card, /Перенести поездки/);
+  assert.match(card, /Тарифная ставка/);
+  assert.deepEqual(errors, []);
+  await context.close();
+});
+
+test('320 px, очень крупный текст, обе темы: все шаги без вылезания за экран', async () => {
+  for (const theme of ['dark', 'light']) {
+    const { context, page, errors } = await openApp(env, { onboard: false, guest: true });
+    await page.setViewportSize({ width: 320, height: 640 });
+    await page.evaluate(async (theme) => {
+      const s = await import('./js/store.js');
+      await s.saveSettings({ theme, textSize: 'xl' });
+      localStorage.setItem('cabina-text', 'xl');
+    }, theme);
+    await page.reload();
+    await page.waitForSelector('#wl[data-step=me]');
+    assert.ok(await fits(page), `${theme}: «Кто вы»`);
+    await shot(page, `320-${theme}-1`);
+    await page.locator('[data-wl=next]').click();
+    await page.waitForSelector('#wl[data-step=avatar]');
+    assert.ok(await fits(page), `${theme}: персонаж`);
+    await shot(page, `320-${theme}-2`);
+    await page.locator('[data-wl=next]').click();
+    await page.waitForSelector('#wl[data-step=account]');
+    assert.ok(await fits(page), `${theme}: аккаунт`);
+    // кнопки внизу видны целиком
+    for (const sel of ['[data-wl=signup]', '[data-wl=login]', '[data-wl=guest]']) {
+      const b = await page.locator(sel).boundingBox();
+      assert.ok(b && b.y + b.height <= 640 + 1, `${theme}: ${sel} внизу видна`);
+    }
+    await shot(page, `320-${theme}-3`);
+    await page.locator('[data-wl=guest]').click();
+    for (const step of ['depot', 'trips', 'rate']) {
+      await page.waitForSelector(`#wl-qs[data-step=${step}]`);
+      assert.ok(await fits(page), `${theme}: ${step}`);
+      await shot(page, `320-${theme}-qs-${step}`);
+      await page.locator('[data-qs=skip]').click();
+    }
+    await waitNoLayers(page);
+    assert.ok(await fits(page), `${theme}: главная с карточкой`);
+    await shot(page, `320-${theme}-home`);
+    assert.deepEqual(errors, []);
+    await context.close();
+  }
+});

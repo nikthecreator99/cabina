@@ -14,15 +14,24 @@ test('Safari: подсказка по панели и начало работы 
   await page.getByRole('button',{name:'На панели есть «Поделиться»'}).click();
   assert.equal(await page.locator('.point-share').count(),1);
   await page.getByRole('button',{name:'Продолжить',exact:true}).click();
-  await page.getByRole('button',{name:'Начать без регистрации'}).click();
+  // 2.48: дальше — «Свой машинист»
+  await page.waitForSelector('#wl[data-step=me]');
+  await page.locator('[data-wl=next]').click();
+  await page.waitForSelector('#wl[data-step=avatar]');
+  await page.locator('[data-wl=next]').click();
+  await page.waitForSelector('#wl[data-step=account]');
+  await page.getByRole('button',{name:'Начать без аккаунта'}).click();
+  await page.waitForSelector('#wl-qs');
+  await page.locator('#wl-qs [data-close]').click();
   await waitNoLayers(page);
   await page.reload();
   await page.waitForSelector('.home-screen');
   assert.equal(await page.locator('[data-first]').count(),0);
+  assert.equal(await page.locator('#wl').count(),0);
   await context.close();
 });
 
-test('Android: системная установка открывает следующий шаг с регистрацией', async () => {
+test('Android: после системной установки — «Свой машинист» и регистрация', async () => {
   const { context, page } = await openApp(env,{onboard:false,guest:true,userAgent:'Android Chrome/143.0 Mobile Safari/537.36'});
   await page.evaluate(() => {
     const event=new Event('beforeinstallprompt',{cancelable:true});
@@ -32,6 +41,11 @@ test('Android: системная установка открывает след
   });
   await page.getByRole('button',{name:'Установить на телефон'}).click();
   assert.equal(await page.locator('body').getAttribute('data-install-requested'),'yes');
+  await page.waitForSelector('#wl[data-step=me]');
+  await page.locator('[data-wl=next]').click();
+  await page.waitForSelector('#wl[data-step=avatar]');
+  await page.locator('[data-wl=next]').click();
+  await page.waitForSelector('#wl[data-step=account]');
   await page.getByRole('button',{name:'Создать аккаунт'}).click();
   await page.waitForSelector('[data-page="account"] input[type=email]');
   await context.close();
