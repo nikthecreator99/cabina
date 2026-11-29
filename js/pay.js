@@ -233,7 +233,8 @@ export function tripPay(trip, st, cfg, { overRestMin = 0 } = {}) {
     const rate = rateOn(cfg, dateKeyOf(st.start));
     const p = hoursPay(st, rate, cfg, reserveMinutes(trip, st), heavyMin(trip, st, cfg), sectionMinutes(trip, st, cfg));
     const work = sumObj(p) + (overRestMin / 60) * rate * 2 / 3;
-    gross = work * (1 + cfg.bonus / 100) * (1 + regionalPct(cfg) / 100);
+    // ожидание следования — голый тариф: без премии, районные и северные — как на всё
+    gross = ((work - p.wait) * (1 + cfg.bonus / 100) + p.wait) * (1 + regionalPct(cfg) / 100);
   }
   const ded = gross * (NDFL + cfg.union + cfg.pension) / 100 + alimonyOf(gross, gross * NDFL / 100, cfg);
   return { gross: round2(gross), net: round2(gross - ded + (st.live ? 0 : cfg.trip)) };
@@ -328,7 +329,8 @@ export function payMonth(y, m, trips, absences, cfg, statsOf, { overRest } = {})
   L('shift2', 'Переработка сверх 1,5 ч на явку', noAvg(shift.pay2), { pct: 100, hours: h(shift.rest) });
   L('overRest', 'Отдых сверх нормы в пункте оборота', noAvg(orPay), { hours: h(orMin) });
   const workPay = avg ? avgPay : sumObj(acc) + overOther + overOther2 + overWeekend + shift.pay1 + shift.pay2 + orPay;
-  const bonus = avg ? 0 : workPay * cfg.bonus / 100;
+  // премия — без ожидания следования (голый тариф, решение Никиты 29.11.2026)
+  const bonus = avg ? 0 : (workPay - acc.wait) * cfg.bonus / 100;
   L('bonus', 'Премия', bonus, { pct: cfg.bonus });
   const withBonus = workPay + bonus;
   const regional = avg ? 0 : regionalPct(cfg);

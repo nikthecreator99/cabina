@@ -80,6 +80,26 @@ function cutOut(s, e, off) {
 }
 // Работа на каждом локомотиве (плече) без следования и ожидания пассажиром, по месяцам.
 // Нужна для доплаты за тяжёлый поезд: у каждого локомотива свой поезд и своя норма.
+// 2.45.5 (Никита 29.11.2026): приехали пассажиром и на другой локомотив не пересели — время от прибытия пассажиром
+// до окончания работы (дошли до депо, сдались) — тоже ожидание следования (018M), а не работа на локомотиве.
+// Следование — в конце поездки: до него работы на локомотиве больше, чем после него (иначе ехали пассажиром
+// на явку и потом работали — тогда хвост и есть работа). Смена локомотива после начала следования — хвоста нет.
+export function afterPassWait(t) {
+  const s = parseLocal(t?.start || ''); const e = parseLocal(t?.end || '');
+  if (!Number.isFinite(s) || !Number.isFinite(e) || e <= s) return null;
+  const pass = closePass(t.passenger, t.end).map((p) => [parseLocal(p.start), parseLocal(p.end)])
+    .filter(([a, b]) => Number.isFinite(a) && Number.isFinite(b) && b > a);
+  if (!pass.length) return null;
+  const [ps, pe] = pass.reduce((m, x) => (x[1] > m[1] ? x : m));
+  if (pe >= e || pe <= s || ps < s) return null;
+  if ((t.legs || []).some((l) => parseLocal(l.start) >= ps)) return null;
+  const off = mergeIntervals([...pass, ...(t.waiting || []).map((w) => [parseLocal(w.start), parseLocal(w.end)])]);
+  const before = cutOut(s, ps, off).reduce((n, [a, b]) => n + b - a, 0);
+  const after = cutOut(pe, e, off).reduce((n, [a, b]) => n + b - a, 0);
+  if (!after || before <= after) return null;
+  return { id: 'after-pass', start: fmtLocal(pe), end: t.end };
+}
+
 function legsDrive(t) {
   const s = parseLocal(t.start); const e = parseLocal(t.end);
   if (!Number.isFinite(s) || !Number.isFinite(e) || e <= s) return t.legs.map(() => ({ work: 0, byMonth: {} })).concat({ work: 0, byMonth: {} });
@@ -166,6 +186,8 @@ function nextMonthStart(ms) {
 export function tripStats(trip, liveEnd) {
   const t0 = !trip.end && Number.isFinite(liveEnd) && liveEnd > parseLocal(trip.start) ? { ...trip, end: fmtLocal(liveEnd) } : trip;
   const t = { ...t0, passenger: closePass(t0.passenger, t0.end) };
+  const tail = afterPassWait(t);
+  if (tail) t.waiting = [...(t.waiting || []), tail];
   const iv = tripIntervals(t);
   const res = { work: 0, night: 0, holiday: 0, restDay: 0, wait: 0, pass: 0, byMonth: {}, start: NaN, end: NaN, intervals: iv, live: !trip.end };
   if (!iv.length) { res.start = parseLocal(trip.start); return res; }

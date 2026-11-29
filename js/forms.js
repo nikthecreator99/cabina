@@ -11,6 +11,7 @@ import {
 import {
   tripStats, validateTrip, parseLocal, fmtLocal, fmtDur, fmtHours, turnaroundRest,
   autoAbsenceHours, absenceBreakdown, absenceMonths, validateAbsence, monthSummary, DAY, MIN, LEGS_MAX, LEG_NAMES, legsOf,
+  afterPassWait,
 } from './calc.js';
 import { normDay } from './calendar.js';
 import { routeEnds, sameSt, houseOf, houseMinRest, computeHomeRest, queueUntil, dayOffMin, dayOffUntil, restEndOf, HOME_PICKS } from './rest.js';
@@ -701,6 +702,7 @@ export function openTripForm(tripId) {
       <div class="calc-row"><span>${ico(I.moon, 17)} Ночные (22:00–06:00)</span><b>${fmtDur(st.night)}</b></div>
       ${st.holiday > 0 ? `<div class="calc-row"><span>${ico(I.calStar, 17)} Праздничные</span><b>${fmtDur(st.holiday)}</b></div>` : ''}
       ${st.wait > 0 ? `<div class="calc-row"><span>${ico(I.clock, 17)} В том числе ожидание следования</span><b>${fmtDur(st.wait)}</b></div>` : ''}
+      ${st.wait > 0 && afterPassWait(d) ? `<div class="calc-row" id="tf-after-pass"><span>С прибытия пассажиром до окончания работы — тоже ожидание: на другой локомотив не пересаживались.</span></div>` : ''}
       ${pay ? `<div class="calc-row"><span>${ico(I.wallet, 17)} ${live ? 'Заработано на руки' : 'Заработок на руки'}</span><b class="money">≈ ${fmtRub(pay.net)}</b></div>` : ''}`;
     const norms = live ? startNormsHtml(d, st.start, nowMs, calcRow) : endNormsHtml(d, calcRow);
     if (norms) html += `<div class="calc-head">${live ? 'По нормативу' : 'Положено по нормативу'}</div>${norms}`;
