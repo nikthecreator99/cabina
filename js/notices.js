@@ -6,12 +6,13 @@
 import { I, esc, small, pageHead } from './ui.js';
 import { session } from './auth.js';
 import { legalReady } from './legal.js';
-import { colAsks, colSnap, answerAsk, openColleague, avaBox, cardSub } from './colleagues.js';
+import { colAsks, colSnap, answerAsk, openColleague, avaBox, cardSub, tripNotices, tripUnseen, markTripSeen, laterInvite, tzOffset, loadColleagues } from './colleagues.js';
+import { tnWhen } from './trip-notices.js';
 import { picSvg } from './grp-pic.js';
 import { ideasUnseen, markIdeasSeen, adminNewIdeas, openAdminIdeas, loadIdeas } from './ideas.js';
 import { supportUnseen, markSupportSeen, loadSupport, adminNewSupport, openAdminSupport } from './support.js';
 
-const N = { shown: null, sup: null };   // sup — ответы поддержки (2.44), так же   // ответы на идеи, которые человек видит на экране (после открытия они «прочитаны», но с экрана не пропадают)
+const N = { shown: null, sup: null, fresh: new Set() };   // sup — ответы поддержки (2.44), так же   // ответы на идеи, которые человек видит на экране (после открытия они «прочитаны», но с экрана не пропадают)
 let admin = () => false;
 let rerender = () => {};
 export function initNotices(h) { admin = h.isAdmin || admin; rerender = h.rerender || rerender; }
@@ -22,7 +23,7 @@ const groupReqs = () => (colSnap()?.groups || []).filter((g) => g.admin && g.req
 // Сколько всего новых: просьбы мне + ответы на мои идеи + ответы поддержки + заявки в мои группы + (админу) новые идеи и вопросы в поддержку
 export function noticeCount() {
   if (!session() || !legalReady()) return 0;
-  return colAsks().length + ideasUnseen().length + supportUnseen().length + groupReqs().reduce((n, g) => n + g.requests.length, 0)
+  return colAsks().length + tripUnseen() + ideasUnseen().length + supportUnseen().length + groupReqs().reduce((n, g) => n + g.requests.length, 0)
     + (isAdmin() ? adminNewIdeas() + adminNewSupport() : 0);
 }
 export const noticesOn = () => !!session() && legalReady();
@@ -43,6 +44,24 @@ function askRow(a) {
       <div class="t2">${esc(cardSub(a.card) || 'Ваш коллега')}. Ничего не включится, пока вы сами не включите.</div></div></div>
     <div class="col-btns"><button class="btn btn-plain btn-sm" data-act="ntc-later" data-id="${esc(a.id)}">Не сейчас</button><button class="btn btn-primary btn-sm" data-act="ntc-on" data-id="${esc(a.id)}">Включить</button></div>
     <button class="link-btn ntc-mute" data-act="ntc-mute" data-id="${esc(a.id)}">Больше не просить от него</button>
+  </div>`;
+}
+// Коллега в поездке / поездка закончилась (2.47.x): без времени, станция — только если он показывает мне «где я».
+// Пол не знаем, поэтому «поездка закончилась», а не «вернулся».
+function tripRow(x) {
+  const when = tnWhen(x.at, Date.now(), tzOffset());
+  const title = x.k === 'go' ? `${x.card.name} в поездке` : `${x.card.name}: поездка закончилась`;
+  const sub = [when, x.k === 'go' && x.dest ? `→ ${x.dest}` : ''].filter(Boolean).join(' · ');
+  return `<button class="row ntc-trip${x.seen ? '' : ' is-new'}" data-act="ntc-col" data-id="${esc(x.id)}">${avaBox(x.card)}
+    <div class="grow"><div class="t1">${esc(title)}</div>${sub ? `<div class="t2">${esc(sub)}</div>` : ''}</div>${x.seen ? '' : '<span class="ntc-new" aria-label="новое"></span>'}${small(I.right, 18)}</button>`;
+}
+// Коллега показывает мне статус, а я ему — нет: предложить показать свой (включает человек сам, в окне коллеги)
+function offerRow(a) {
+  return `<div class="col-offer ntc-ask ntc-offer" data-id="${esc(a.id)}">
+    <div class="col-who">${avaBox(a.card)}<div class="grow"><div class="t1">${esc(a.card.name)} показывает вам свой статус</div>
+      <div class="t2">Покажите ему свой — и сможете получать отметку, когда он в поездке.</div></div></div>
+    <div class="col-btns"><button class="btn btn-plain btn-sm" data-act="ntc-inv-later" data-id="${esc(a.id)}">Не сейчас</button><button class="btn btn-primary btn-sm" data-act="ntc-inv-on" data-id="${esc(a.id)}">Показать свой</button></div>
+    <button class="link-btn ntc-mute" data-act="ntc-inv-mute" data-id="${esc(a.id)}">Больше не предлагать</button>
   </div>`;
 }
 function ideaRow(x) {
@@ -70,6 +89,12 @@ export function renderNotices() {
   const admSup = isAdmin() ? adminNewSupport() : 0;
   const parts = [];
   if (asks.length) parts.push(`<div class="group-title">Просят показать статус</div><div class="panel ntc-list" id="ntc-asks">${asks.map(askRow).join('')}</div>`);
+  const trips = tripNotices();
+  for (const i of trips.items) if (!i.seen) N.fresh.add(`${i.id}:${i.at}`);
+  markTripSeen();                // новые видны выделенными, пока человек на экране; прочитанными становятся сразу
+  trips.items = trips.items.map((i) => ({ ...i, seen: !N.fresh.has(`${i.id}:${i.at}`) }));
+  if (trips.items.length) parts.push(`<div class="group-title">Коллеги в поездке</div><div class="panel" id="ntc-trips">${trips.items.map(tripRow).join('')}</div>`);
+  if (trips.invites.length) parts.push(`<div class="group-title">Показать свой статус?</div><div class="panel ntc-list" id="ntc-offers">${trips.invites.map(offerRow).join('')}</div>`);
   const reqs = groupReqs();
   if (reqs.length) {
     parts.push(`<div class="group-title">Заявки в ваши группы</div><div class="panel" id="ntc-groups">${reqs.map((g) => `<button class="row" data-act="grp-open" data-id="${esc(g.id)}">
@@ -84,18 +109,23 @@ export function renderNotices() {
       <button class="row" data-act="ntc-sup-admin" id="ntc-sup-admin"><span class="ico" style="--c:var(--accent)">${I.chat}</span>
       <div class="grow"><div class="t1">Вопросы в поддержку</div><div class="t2">${admSup ? `Новых: ${admSup}` : 'Новых нет'}</div></div>${small(I.right, 18)}</button></div>`);
   }
-  if (!asks.length && !ideas.length && !sup.length && !reqs.length) parts.unshift(`<div class="empty ntc-empty"><div class="em-ico">${I.bell}</div><b>Пока уведомлений нет</b><p>Здесь появятся просьбы коллег показать статус, ответы на ваши идеи и ответы поддержки.</p></div>`);
+  if (!asks.length && !ideas.length && !sup.length && !reqs.length && !trips.items.length && !trips.invites.length) parts.unshift(`<div class="empty ntc-empty"><div class="em-ico">${I.bell}</div><b>Пока уведомлений нет</b><p>Здесь появятся просьбы коллег показать статус, отметки «коллега в поездке», ответы на ваши идеи и ответы поддержки.</p></div>`);
   parts.push('<p class="hint ntc-hint">Телефон не звонит: уведомления видны, когда вы открываете CABINA.</p>');
   return `${head}<div id="ntc-page">${parts.join('')}</div>`;
 }
 
 // Открыли «Уведомления»: ответы на идеи запоминаем для показа и сразу отмечаем прочитанными
 export function noticesEnter() {
+  N.fresh = new Set();
+  // свежий снимок «Коллег»: появилась новая отметка или приглашение — перерисовать, если человек ещё здесь
+  const key = () => JSON.stringify(tripNotices());
+  const was = key();
+  loadColleagues({ force: true }).then(() => { if (document.getElementById('ntc-page') && key() !== was) rerender(); });
   N.shown = ideasUnseen();
   const mine = N.shown;
   loadIdeas({ force: true }).then(async () => {
     if (N.shown !== mine) return;                      // за это время ушли с экрана и вернулись
-    const fresh = ideasUnseen();
+    const fresh = ideasUnseen().filter((x) => !mine.some((m) => m.id === x.id)); // уже отмеченные ниже — второй раз не отмечаем
     if (!fresh.length) return;
     N.shown = [...new Map([...mine, ...fresh].map((x) => [x.id, x])).values()];
     await markIdeasSeen();
@@ -119,6 +149,12 @@ export function noticesEnter() {
 export async function noticesClick(act, b) {
   if (!act.startsWith('ntc-')) return false;
   const id = String(b.dataset.id || '').toLowerCase();
+  if (act === 'ntc-col') { openColleague(id); return true; }
+  if (act === 'ntc-inv-on') { openColleague(id, { offer: true }); return true; }
+  if (act === 'ntc-inv-later' || act === 'ntc-inv-mute') {
+    laterInvite(id, act === 'ntc-inv-mute');
+    return true;
+  }
   if (act === 'ntc-on') { openColleague(id, { ask: true }); return true; }
   if (act === 'ntc-later') { await answerAsk(id, false); return true; }
   if (act === 'ntc-mute') { await answerAsk(id, true); return true; }

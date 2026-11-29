@@ -18,6 +18,7 @@ import { routeEnds } from './rest.js';
 import { avatarSvg, normalizeAvatar } from './avatar.js';
 import { hasAvatar, avatarRights } from './avatar-edit.js';
 import { normPic } from './grp-pic.js';
+import { readTn, writeTn, tnStep, tnInvites, TN_LATER } from './trip-notices.js';
 
 export const ROLE_NAMES = { assistant: 'Помощник машиниста', driver: 'Машинист', other: 'Другая должность' };
 const KINDS = ['soon', 'trip', 'rest', 'wait', 'dayoff', 'between', 'abs'];
@@ -464,6 +465,7 @@ export function loadColleagues({ force = false } = {}) {
       asks: ar?.ok && Array.isArray(ar.data) ? ar.data : null, hours: hr?.ok && Array.isArray(hr.data) ? hr.data : null,
       notes: notesOk ? nr.data : null, votes: notesOk && vr?.ok && Array.isArray(vr.data) ? vr.data : [] });
     if (notesOk) { saveNotesCache(sub, C.snap); noteUsefulCount(C.snap.useful); }
+    writeTn(tnStep(readTn(sub), tnColleagues(C.snap), { mutual: tnMutual(C.snap) }));
     C.at = Date.now(); C.err = '';
     return C.snap;
   })().finally(() => { C.loading = null; });
@@ -742,6 +744,17 @@ function colAccessRows(id) {
     + (C.snap.hoursOn ? row('hours', 'Мои часы', 'Отработано за месяц, без нормы и заработка', sees(C.snap, 'hours', id)) : '');
 }
 
+// «Сообщать, когда поедет» (отметки в колокольчике): взаимно — только пока я показываю ему свой статус
+function watchRow(c) {
+  const mine = sees(C.snap, 'status', c.id);
+  const on = mine && watching(c.id);
+  const sub = !mine ? 'Сначала покажите ему свой статус: это взаимно'
+    : !c.status ? 'Отметки появятся, когда коллега покажет вам свой статус'
+    : 'В колокольчике: «в поездке» и «поездка закончилась», без времени';
+  return `<div class="row"><div class="grow"><div class="t1">Сообщать, когда поедет</div><div class="t2">${sub}</div></div>
+    <button class="switch" role="switch" id="col-watch" aria-checked="${on}" aria-label="Сообщать, когда поедет" ${mine ? '' : 'disabled'}></button></div>`;
+}
+
 // «Попросить показать статус» (2.28): отметка в телефоне, кого и когда просили, — чтобы не звать чаще раза в 7 дней
 const ASK_KEY = 'cabina-asked';
 const ASK_DAYS = 7;
@@ -793,11 +806,12 @@ export const colAsks = () => C.snap?.asks || [];
 
 // Окно коллеги: персонаж, имя, статус, что он видит, «Удалить из коллег». С просьбой (из колокольчика) — сверху пояснение:
 // ничего не включено, пока человек сам не включит ниже.
-export function openColleague(id, { ask = false } = {}) {
+export function openColleague(id, { ask = false, offer = false } = {}) {
   const c = C.snap?.colleagues.find((x) => x.id === id);
   if (!c) return;
   const line = colleagueLine(c.status);
   const el = openLayer(sheet({ title: 'Коллега', body: `
+    ${offer ? `<div class="notice col-ask-note col-offer-note">${I.bell}<div><b>${esc(c.card.name)} показывает вам свой статус.</b> Покажите ему свой — и сможете получать отметку, когда он в поездке. Пока вы сами не включите «Мой статус» ниже, он ничего не увидит.</div></div>` : ''}
     ${ask ? `<div class="notice col-ask-note">${I.bell}<div><b>${esc(c.card.name)} просит показать ему ваш статус.</b> Пока вы сами не включите переключатель ниже, он ничего не увидит. Решаете вы.</div></div>` : ''}
     <section class="profile-card col-card">
       <span class="avatar view big">${cardAvatar(c.card, 132)}</span>
@@ -808,9 +822,20 @@ export function openColleague(id, { ask = false } = {}) {
     ${hoursBox(c)}
     <div class="group-title">Что видит ${esc(c.card.name)}</div>
     <div class="panel" id="col-acc">${colAccessRows(c.id)}</div>
+    <div class="group-title">Отметки в колокольчике</div>
+    <div class="panel" id="col-watch-box">${watchRow(c)}</div>
     <div class="notice ok">${I.shield}<div>Номер поезда и локомотива, точное время явки и причину отвлечения CABINA коллегам не показывает.</div></div>`,
   foot: `<button class="btn btn-danger" data-act="col-drop">${small(I.trash, 18)} Удалить из коллег</button>` }),
-  { onClose: ask ? () => hooks.rerender() : undefined });
+  { onClose: ask || offer ? () => hooks.rerender() : undefined });
+  const redrawWatch = () => { const w = el.querySelector('#col-watch-box'); if (w) w.innerHTML = watchRow(c); };
+  el.querySelector('#col-watch-box').addEventListener('click', (e) => {
+    const b = e.target.closest('#col-watch');
+    if (!b || b.disabled) return;
+    const on = b.getAttribute('aria-checked') !== 'true';
+    setWatch(c.id, on);
+    redrawWatch();
+    toast(on ? 'Отметка появится в колокольчике, когда коллега поедет и вернётся' : 'Отметки о коллеге выключены');
+  });
   el.querySelector('#col-acc').addEventListener('click', async (e) => {
     const b = e.target.closest('[data-item]');
     if (!b || C.busy) return;
@@ -818,6 +843,7 @@ export function openColleague(id, { ask = false } = {}) {
     try { await setAccessFor(b.dataset.item, c.id, b.getAttribute('aria-checked') !== 'true'); } finally { C.busy = false; }
     const box = el.querySelector('#col-acc');
     if (box) box.innerHTML = colAccessRows(c.id);
+    redrawWatch();
     if (ask) loadColleagues({ force: true }); // включил — просьба выполнена и на сервере стёрта
   });
   el.querySelector('#col-ask-box')?.addEventListener('click', async (e) => {
@@ -857,6 +883,46 @@ function cardAvatar(card, size = 44) {
   return ini ? `<span class="ava-txt">${esc(ini)}</span>` : I.user;
 }
 export const colSnap = () => C.snap;
+
+// ---------------------------------------------------------------- отметки «в поездке» (trip-notices.js)
+
+const tnColleagues = (snap) => (snap?.colleagues || []).map((c) => ({ id: c.id, kind: colleagueLine(c.status)?.kind || '', dest: c.status?.dest || '' }));
+const tnMutual = (snap) => (id) => sees(snap, 'status', id);
+const tnSub = () => (C.snap ? C.sub : null);
+const tnState = () => (tnSub() ? readTn(tnSub()) : null);
+// Для колокольчика: отметки за сутки (с карточкой коллеги) и приглашения показать свой статус
+export function tripNotices() {
+  const st = tnState();
+  if (!st) return { items: [], invites: [] };
+  const cardOf = new Map(C.snap.colleagues.map((c) => [c.id, c.card]));
+  const now = Date.now();
+  const items = st.items.filter((i) => now - i.at < 24 * 3600e3 && cardOf.has(i.id)).map((i) => ({ ...i, card: cardOf.get(i.id) }));
+  const invites = tnInvites(st, tnColleagues(C.snap), { mutual: tnMutual(C.snap) }).map((c) => ({ id: c.id, card: cardOf.get(c.id) }));
+  return { items, invites };
+}
+export const tripUnseen = () => { const t = tripNotices(); return t.items.filter((i) => !i.seen).length + t.invites.length; };
+export function markTripSeen() {
+  const st = tnState();
+  if (!st || !st.items.some((i) => !i.seen)) return;
+  st.items = st.items.map((i) => ({ ...i, seen: true }));
+  writeTn(st);
+}
+// «Не сейчас» — 30 дней, «Больше не предлагать» — навсегда
+export function laterInvite(id, forever) {
+  const st = tnState();
+  if (!st) return;
+  st.inv[id] = forever ? -1 : Date.now() + TN_LATER;
+  writeTn(st);
+  toast(forever ? 'Больше не будем предлагать' : 'Хорошо, напомним через месяц');
+  hooks.rerender();
+}
+const watching = (id) => !!tnState()?.watch[id];
+function setWatch(id, on) {
+  const st = tnState();
+  if (!st) return;
+  if (on) st.watch[id] = true; else { delete st.watch[id]; st.items = st.items.filter((i) => i.id !== id); }
+  writeTn(st);
+}
 export const colSub = () => C.sub;
 export const colMarkStatusCleared = () => { const last = readSync(C.sub); last.status = ''; last.statusAt = 0; writeSync(last); if (C.snap) C.snap.myStatus = null; };
 export const colSync = () => scheduleSync(0);
