@@ -356,7 +356,7 @@ export function monthSummary(y, m, trips, absences) {
       monthTrips.push(t);
     } else if (st.live && monthKeyOf(st.start) === mk) monthTrips.push(t); // только что начатая поездка «в пути»
   }
-  const absByType = { sick: 0, vacation: 0, medical: 0, study: 0 };
+  const absByType = { sick: 0, vacation: 0, medical: 0, study: 0, donor: 0 };
   const monthAbs = [];
   for (const a of absences) {
     const h = absenceHoursByMonth(a)[mk];

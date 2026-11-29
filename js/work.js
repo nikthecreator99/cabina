@@ -4,8 +4,9 @@ import { S, nowLocal, saveSettings, deleteRoute, myPay, forgetPayslipBonuses, us
 import { fmtDur, fmtLocal, legsOf } from './calc.js';
 import { openRouteForm } from './forms.js';
 import { restHouses, dayOffMin } from './rest.js';
-import { averageDailyPay, PAY_FIELDS, ROLES, payCfg, paySet, currentRate, hasRate, fmtRub } from './pay.js';
+import { averageDailyPay, sickPct, PAY_FIELDS, ROLES, payCfg, paySet, currentRate, hasRate, fmtRub } from './pay.js';
 import { openDepotShare, openDepotReceive } from './depot.js';
+import { careerOf, totalTenure, tenureText } from './career.js';
 
 
 export const fmtKm = (v) => `${String(Math.round(v * 10) / 10).replace('.', ',')} км`;
@@ -140,11 +141,26 @@ export function renderTariffs() {
       <button class="btn btn-ghost btn-sm" data-act="bonus-forget">Удалить данные о премии из листков</button></div></div>` : ''}
     <div class="group-title">Больничный</div>
     <div class="panel pay-panel" id="pay-sick">${fields.filter((f) => f.group === 'sick').map((f) => field(f)).join('')}
-      <div class="pay-field"><div class="hint">Тогда в квитке появится строка «Больничный»: число дней больничного в месяце × оплата одного дня. НДФЛ с неё тоже вычитается.</div></div></div>
+      <div class="pay-field"><div class="hint">Тогда в квитке появится строка «Больничный»: число дней больничного в месяце × оплата одного дня. НДФЛ с неё тоже вычитается.</div></div>
+      ${sickHelpHtml()}</div>
     <div class="group-title">Удержания (необязательно)</div>
     <div class="panel pay-panel">${fields.filter((f) => f.deduct).map((f) => field(f)).join('')}
       <div class="pay-field"><div class="hint">НДФЛ 13% вычитается всегда.</div></div></div>
     <div class="notice">${I.info}<div><b>Расчёт ориентировочный, итог — по вашему расчётному листку.</b> Пустые поля и нули в расчёт не попадают. Ставки хранятся только в этом телефоне.</div></div>`;
+}
+
+// Подсказка «как узнать оплату дня» (2.45.5, просьба Никиты): проценты по стажу, кто платит, уход за ребёнком
+function sickHelpHtml() {
+  let t = null;
+  try { t = totalTenure(careerOf()); } catch { t = null; }
+  const pct = sickPct(t);
+  return `<div class="pay-field sick-help" id="pay-sick-help"><div class="t1">Как посчитать оплату дня</div>
+    <div class="hint">День больничного — это средний заработок за день × процент по страховому стажу: <b>8 лет и больше — 100 %</b>, 5–8 лет — 80 %, меньше 5 лет — 60 %.
+    Средний за день — заработок за два прошлых года ÷ 730 (не больше предела, который устанавливает государство).
+    Первые 3 дня своей болезни платит работодатель, остальные — Социальный фонд.
+    Уход за ребёнком до 8 лет — 100 % при любом стаже; за ребёнком старше 8 лет дома — первые 10 дней по стажу, дальше 50 %.</div>
+    ${pct ? `<div class="hint">По стажу из «Карьеры» (${esc(tenureText(t))}) — <b>${pct} %</b>. Страховой стаж считается по всей работе, не только на железной дороге, — проверьте в Госуслугах.</div>` : ''}
+    <div class="hint">Точную сумму смотрите в расчётном листке или в уведомлении Социального фонда.</div></div>`;
 }
 
 // всё пишется в один набор main; прежние наборы по должностям не трогаем

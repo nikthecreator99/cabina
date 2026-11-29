@@ -15,6 +15,7 @@ export const I = {
   sick: sv('<path d="M3 18v-8M3 15h18v3M21 15v-2a3 3 0 0 0-3-3h-7v5"/><circle cx="7" cy="12" r="1.8"/><path d="M15 3.5v4M13 5.5h4"/>'),
   vacation: sv('<path d="M12.6 10.2c-.2 3.6-.9 7.3-2.4 10.6" stroke-width="2.2"/><path d="M12.6 10.2C11.4 7 8.2 5.4 4.6 6.4c3 .1 5.5 1.5 8 3.8z" fill="currentColor"/><path d="M12.6 10.2c-2.9-.6-6 .9-7.3 4.1 2.2-1.9 4.6-2.8 7.3-4.1z" fill="currentColor"/><path d="M12.6 10.2c1.5-3.2 4.7-4.6 8.2-3.4-3 0-5.5 1.3-8.2 3.4z" fill="currentColor"/><path d="M12.6 10.2c2.9-.4 5.8 1.4 6.9 4.6-2.1-2-4.4-3.1-6.9-4.6z" fill="currentColor"/><circle cx="12" cy="11.6" r="1" fill="currentColor" stroke="none"/><path d="M4 21h16" stroke-width="1.8"/>'),
   medical: sv('<path d="M6 3v5a4 4 0 0 0 8 0V3"/><path d="M10 12v2a5 5 0 0 0 10 0v-2"/><circle cx="20" cy="10" r="2"/><path d="M5 3h2M13 3h2"/>'),
+  donor: sv('<path d="M12 3.5c3 4 5.5 7 5.5 10.5a5.5 5.5 0 0 1-11 0C6.5 10.5 9 7.5 12 3.5z"/><path d="M9.5 14.5a2.5 2.5 0 0 0 2.5 2.5"/>'),
   overtime: sv('<path d="M20 12.5A8 8 0 1 1 12 4.5"/><path d="M12 8.5V12l2.5 1.6"/><path d="M18 3v6M15 6h6"/>'),
   clock: sv('<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/>'),
   bell: sv('<path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15z"/><path d="M10 20.5a2 2 0 0 0 4 0"/>'),

@@ -23,7 +23,7 @@
   --holiday: #ff4d5e;
   --sick: #ff5a7a;
   --vacation: #2fd08a;
-  --medical: #b18cff;
+  --medical: #b18cff; --donor: #f0605a;
   --study: #35b8d8;
   --ok: #2fd08a;
   --warn: #ffb547;
@@ -52,7 +52,7 @@
   --bg: #eef1f7; --bg-elev: #ffffff; --card: rgba(255, 255, 255, 0.86); --card-solid: #ffffff; --card-2: #f3f5fa; --field: #f5f7fb;
   --line: rgba(20, 32, 64, 0.1); --line-2: rgba(20, 32, 64, 0.2); --text: #0d1220; --text-2: #3c465c; --muted: #687289;
   --accent: #e0282e; --accent-2: #f2582a; --accent-soft: rgba(224, 40, 46, 0.1);
-  --night: #2f6beb; --holiday: #e23347; --sick: #e0365c; --vacation: #0f9a64; --medical: #7653df; --study: #0b7fa0; --ok: #0f9a64; --warn: #c27a00;
+  --night: #2f6beb; --holiday: #e23347; --sick: #e0365c; --vacation: #0f9a64; --medical: #7653df; --study: #0b7fa0; --donor: #c2331f; --ok: #0f9a64; --warn: #c27a00;
   --tab-bg: rgba(255, 255, 255, 0.9); --scrim: rgba(10, 16, 30, 0.38); --shadow: 0 10px 28px rgba(20, 32, 64, 0.12); --glow: 0 8px 24px rgba(224, 40, 46, 0.28);
   --sky-1: #c9d6ee; --sky-2: #e9d3d6; --sky-3: #f6b08f; --sky-4: #ffd2a8; --silhouette: #8e9ab3; --rail: #e0282e; --star: transparent;
   color-scheme: light;
@@ -201,7 +201,7 @@ button.hero-pay.set { display: inline-flex; flex-direction: row; align-items: ce
 .hero-lines { display: flex; flex-wrap: wrap; gap: 2px 14px; font-size: calc(13px * var(--fs)); color: var(--muted); line-height: 1.35; }
 .hero-lines b { color: var(--text-2); font-weight: 700; font-variant-numeric: tabular-nums; }
 .hl-night span { color: var(--night); } .hl-holiday span { color: var(--holiday); } .hl-over span { color: var(--warn); }
-.hl-sick span { color: var(--sick); } .hl-vacation span { color: var(--vacation); } .hl-medical span { color: var(--medical); } .hl-study span { color: var(--study); }
+.hl-sick span { color: var(--sick); } .hl-vacation span { color: var(--vacation); } .hl-medical span { color: var(--medical); } .hl-study span { color: var(--study); } .hl-donor span { color: var(--donor); }
 .btn .count { min-width: 24px; height: 24px; padding: 0 7px; border-radius: 99px; background: var(--accent); color: #fff; font-size: calc(13px * var(--fs)); font-weight: 800; display: inline-grid; place-items: center; margin-left: 2px; }
 /* Месячная норма и норма на текущую дату вверху карточки месяца */
 .hero-norm { grid-area: norm; font-size: calc(15px * var(--fs)); color: var(--text-2); font-weight: 600; min-width: 0; }
@@ -272,7 +272,7 @@ button.stat:active { transform: scale(.98); }
 .stat .lbl { font-size: calc(13px * var(--fs)); color: var(--text-2); line-height: 1.2; }
 .stat .val { font-size: calc(clamp(15px, 4.4vw, 19px) * var(--fs)); font-weight: 800; font-variant-numeric: tabular-nums; white-space: nowrap; letter-spacing: -.01em; margin-top: 2px; }
 .stat > div { min-width: 0; }
-.c-night { --c: var(--night); } .c-holiday { --c: var(--holiday); } .c-sick { --c: var(--sick); } .c-vacation { --c: var(--vacation); } .c-medical { --c: var(--medical); } .c-study { --c: var(--study); } .c-over { --c: var(--warn); }
+.c-night { --c: var(--night); } .c-holiday { --c: var(--holiday); } .c-sick { --c: var(--sick); } .c-vacation { --c: var(--vacation); } .c-medical { --c: var(--medical); } .c-study { --c: var(--study); } .c-donor { --c: var(--donor); } .c-over { --c: var(--warn); }
 
 /* Отдых-статус */
 .rest-banner { display: flex; align-items: center; gap: 12px; padding: 12px 14px; border-radius: var(--r-md); background: var(--card-solid); border: 1px solid var(--line-2); text-align: left; width: 100%; }
@@ -615,6 +615,9 @@ input[type="date"]::-webkit-date-and-time-value, input[type="time"]::-webkit-dat
 .switch[aria-checked="true"] { background: var(--ok); }
 .switch[aria-checked="true"]::after { transform: translateX(20px); }
 .type-pick { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.type-pick button { min-width: 0; }
+:root[data-text="xl"] .type-pick { grid-template-columns: repeat(2, 1fr); }
+.vac-aid .calc-row b { white-space: nowrap; }
 .type-pick button { --c: var(--muted); display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 12px 4px; border-radius: 14px; background: var(--field); border: 1px solid var(--line-2); font-size: calc(13px * var(--fs)); font-weight: 700; color: var(--text-2); }
 .type-pick button .tile { width: 40px; height: 40px; border-radius: 12px; display: grid; place-items: center; color: var(--c); background: color-mix(in srgb, var(--c) 15%, transparent); }
 .type-pick button[aria-pressed="true"] { border-color: var(--c); color: var(--text); background: color-mix(in srgb, var(--c) 12%, var(--field)); box-shadow: 0 0 0 1px var(--c); }
@@ -922,6 +925,7 @@ mark { background: color-mix(in srgb, var(--warn) 45%, transparent); color: var(
 .cal-d.abs-sick { background: color-mix(in srgb, var(--sick) 75%, transparent); color: #fff; }
 .cal-d.abs-vacation { background: color-mix(in srgb, var(--vacation) 75%, transparent); color: #fff; }
 .cal-d.abs-medical { background: color-mix(in srgb, var(--medical) 75%, transparent); color: #fff; }
+.cal-d.abs-donor { background: color-mix(in srgb, var(--donor) 75%, transparent); color: #fff; }
 .cal-d.abs-study { background: color-mix(in srgb, var(--study) 75%, transparent); color: #fff; }
 .cal-d.dayoff { background: color-mix(in srgb, var(--night) 75%, transparent); color: #fff; }
 .cal-lg { display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: calc(12px * var(--fs)); color: var(--text-2); margin-top: 10px; }

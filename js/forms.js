@@ -15,7 +15,8 @@ import {
 } from './calc.js';
 import { normDay } from './calendar.js';
 import { routeEnds, sameSt, houseOf, houseMinRest, computeHomeRest, queueUntil, dayOffMin, dayOffUntil, restEndOf, HOME_PICKS } from './rest.js';
-import { tripPay, overRestIntervals, hasRate, sectionPct, fmtRub, vacationPay, VAC_MIN_MONTHS } from './pay.js';
+import { tripPay, overRestIntervals, hasRate, sectionPct, fmtRub, vacationPay, VAC_MIN_MONTHS, vacationAid, VAC_AID_PCT, VAC_AID_MONTHS } from './pay.js';
+import { careerOf, myOklad } from './career.js';
 import { offerMedReminder, lastMedical, medFormHtml, medClick, medChange } from './med.js';
 import { openReceive, sectionFor } from './share.js';
 import { openRemind } from './remind.js';
@@ -33,7 +34,7 @@ const $ = (root, sel) => root.querySelector(sel);
 const setHTML = (node, html) => { if (node && node.__html !== html) { node.innerHTML = html; node.__html = html; } };
 const addDays = (key, n) => fmtLocal(parseLocal(`${key}T00:00`) + n * DAY).slice(0, 10);
 // Отвлечения, на которые поездка попадать не должна (медкомиссия — с 2.21.7: Никита — «в день медкомиссии поездки быть не может»)
-const ABS_CLASH = { sick: 'больничный', vacation: 'отпуск', study: 'учёбу', medical: 'медкомиссию' };
+const ABS_CLASH = { sick: 'больничный', vacation: 'отпуск', study: 'учёбу', medical: 'медкомиссию', donor: 'донорский день' };
 const timesKey = (t) => JSON.stringify([t?.start || '', t?.end || '', (t?.passenger || []).map((p) => [p.start, p.end]), (t?.waiting || []).map((p) => [p.start, p.end])]);
 const daysIn = (a, b) => Math.round((Date.parse(`${b}T00:00Z`) - Date.parse(`${a}T00:00Z`)) / DAY) + 1;
 const monthName = (mk) => `${MONTHS[+mk.slice(5, 7) - 1]} ${mk.slice(0, 4)}`;
@@ -48,6 +49,8 @@ export const ABS_TYPES = {
   vacation: { label: 'Отпуск', icon: I.vacation, cls: 'c-vacation', color: 'var(--vacation)' },
   medical: { label: 'Медкомиссия', icon: I.medical, cls: 'c-medical', color: 'var(--medical)' },
   study: { label: 'Учёба', icon: I.learn, cls: 'c-study', color: 'var(--study)' },
+  // 2.45.5 (просьба Никиты 29.11.2026): день отдыха за сдачу крови, ст. 186 ТК — оплачивается по среднему, как учёба
+  donor: { label: 'Донорский день', icon: I.donor, cls: 'c-donor', color: 'var(--donor)' },
 };
 
 function errorBox(msg) { return msg ? `<div class="error-box" role="alert">${I.alert}<span>${esc(msg)}</span></div>` : ''; }
@@ -1259,7 +1262,20 @@ export function openAbsenceForm(id, { defaultDate, stay = false, type = 'sick' }
       <div class="calc-row"><span>До НДФЛ</span><b class="money">${fmtRub(v.gross)}</b></div>
       <div class="calc-row"><span>Дней отпуска${v.days !== daysIn(A.start, A.end) ? ' (без праздников)' : ''}</span><b>${v.days}</b></div>
       <div class="calc-row"><span>Средний за день</span><b class="money">${fmtRub(v.perDay)}</b></div>
-      <div class="calc-note">Ориентировочно, по поездкам за ${v.months} ${v.months === 1 ? 'месяц' : v.months < 5 ? 'месяца' : 'месяцев'}. Итог — по расчёту бухгалтерии.</div></div>`;
+      <div class="calc-note">Ориентировочно, по поездкам за ${v.months} ${v.months === 1 ? 'месяц' : v.months < 5 ? 'месяца' : 'месяцев'}. Итог — по расчёту бухгалтерии.</div>
+      ${vacAidHtml()}</div>`;
+  }
+  // материальная помощь к отпуску — справкой, в отпускные не входит
+  function vacAidHtml() {
+    let c = null; try { c = careerOf(); } catch { c = null; }
+    const aid = vacationAid({ oklad: myOklad(), hired: c?.hired, start: A.start, absences: S.absences, id: A.id });
+    if (!aid) return '';
+    const cond = aid.enough === false ? `Пока не положена: непрерывный стаж к отпуску — ${aid.months} мес., нужно ${VAC_AID_MONTHS}.`
+      : aid.earlier ? 'Скорее всего, в этом году её уже выплатили к прошлому отпуску: она — раз в год.'
+      : aid.enough == null ? `Положена, если к отпуску непрерывно проработано ${VAC_AID_MONTHS} месяца — укажите дату устройства в «Карьере».`
+      : 'Стаж для неё есть.';
+    return `<div class="vac-aid" id="af-vac-aid"><div class="calc-row"><span>Материальная помощь к отпуску</span><b class="money">${aid.amount ? `≈ ${fmtRub(aid.amount)}` : `${VAC_AID_PCT} % оклада`}</b></div>
+      <div class="calc-note">Не меньше ${VAC_AID_PCT} % оклада, раз в год, отдельно от отпускных, до НДФЛ. ${esc(cond)}${aid.amount ? '' : ' Чтобы посчитать сумму, укажите оклад в «Карьере».'} Размер и условия уточните в депо.</div></div>`;
   }
   function render() {
     el.querySelectorAll('[data-type]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.type === A.type)));
@@ -1357,6 +1373,7 @@ export function openAbsenceForm(id, { defaultDate, stay = false, type = 'sick' }
       if (obj.type === 'sick' && existing?.type !== 'sick' && !myPay().sickDay) setTimeout(offerSickPay, 350);
       // учёба без среднего за день — подсказать, где его указать
       if (obj.type === 'study' && existing?.type !== 'study' && !studyPayable(myPay())) setTimeout(offerStudyPay, 350);
+      if (obj.type === 'donor' && existing?.type !== 'donor' && !studyPayable(myPay())) setTimeout(() => offerStudyPay('donor'), 350);
     }
   });
 }
@@ -1373,8 +1390,12 @@ async function offerSickPay() {
 // Учёба считается по среднему заработку за час (в обоих режимах)
 const studyPayable = (cfg) => cfg.avgHour > 0;
 
-async function offerStudyPay() {
-  const ok = await confirmDialog({
+async function offerStudyPay(kind) {
+  const ok = await confirmDialog(kind === 'donor' ? {
+    title: 'Посчитать оплату донорского дня?',
+    text: 'Донорский день оплачивается по среднему заработку (ст. 186 ТК): средний за час × часы этого дня по производственному календарю. Укажите средний за час в ☰ → «Тарифные ставки и надбавки».',
+    ok: 'Указать', cancel: 'Позже',
+  } : {
     title: 'Посчитать оплату учёбы?',
     text: 'Учёба (сессия) оплачивается по среднему заработку за час × часы дней учёбы по производственному календарю. Укажите средний за час в ☰ → «Тарифные ставки и надбавки» — тогда учёба появится в расчёте заработка.',
     ok: 'Указать', cancel: 'Позже',
