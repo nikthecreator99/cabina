@@ -78,3 +78,45 @@ test('выгрузка: предупреждение, период, зарабо
   assert.deepEqual(B.errors, []);
   await A.context.close(); await B.context.close();
 });
+
+test('2.45.x: любой месяц и год стрелками — от первой поездки до сегодня, файл с этим месяцем', async () => {
+  const A = await openApp(env);
+  await A.page.setViewportSize({ width: 320, height: 700 });
+  await seed(A.page, { trips: TRIPS });
+  await A.page.reload(); await A.page.waitForSelector('.screen');
+  await openSettings(A.page, 'set-data');
+  await A.page.locator('#table-export').click();
+  const f = top(A.page);
+  await f.locator('#tx-per').waitFor();
+  assert.equal(await f.locator('#tx-title').innerText(), '2026 год');
+  assert.ok(await f.locator('#tx-next').isDisabled());
+  await f.locator('#tx-prev').click();
+  assert.equal(await f.locator('#tx-title').innerText(), '2025 год');
+  assert.match(await f.locator('#tx-count').innerText(), /1 поездка/);
+  assert.ok(await f.locator('#tx-prev').isDisabled(), 'раньше первой поездки не листается');
+  await f.locator('#tx-next').click();
+  await f.locator('[data-per=month]').click();
+  assert.equal(await f.locator('#tx-title').innerText(), 'Октябрь 2026');
+  assert.ok(await f.locator('#tx-next').isDisabled(), 'дальше сегодняшнего месяца не листается');
+  await f.locator('#tx-prev').click();
+  assert.equal(await f.locator('#tx-title').innerText(), 'Сентябрь 2026');
+  assert.match(await f.locator('#tx-count').innerText(), /законченных поездок нет/);
+  assert.ok(await f.locator('#tx-save').isDisabled());
+  for (let i = 0; i < 8; i++) await f.locator('#tx-prev').click();
+  assert.equal(await f.locator('#tx-title').innerText(), 'Январь 2026');
+  await f.locator('#tx-prev').click();
+  assert.equal(await f.locator('#tx-title').innerText(), 'Декабрь 2025');
+  assert.ok(await f.locator('#tx-prev').isDisabled());
+  assert.match(await f.locator('#tx-count').innerText(), /1 поездка/);
+  assert.ok(await fits(A.page));
+  const [dl] = await Promise.all([A.page.waitForEvent('download'), f.locator('#tx-save').click()]);
+  assert.equal(dl.suggestedFilename(), 'cabina-poezdki-2025-12.csv');
+  assert.equal(readFileSync(await dl.path(), 'utf8').trim().split('\r\n').length, 2);
+  await waitNoLayers(A.page);
+  // «Всё время» — без стрелок
+  await A.page.locator('#table-export').click();
+  await top(A.page).locator('[data-per=all]').click();
+  assert.ok(!(await top(A.page).locator('#tx-nav').isVisible()));
+  assert.deepEqual(A.errors, []);
+  await A.context.close();
+});
