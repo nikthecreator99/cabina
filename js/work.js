@@ -133,7 +133,7 @@ export function renderTariffs() {
   const slipCard = avg ? '' : `<div class="panel tr-slip" id="tr-slip">
       <div class="tr-slip-k">Быстрее всего</div>
       <div class="tr-slip-t">Заполнить по расчётному листку</div>
-      <div class="hint">CABINA найдёт в листке тарифную ставку, ночные, вредность, районный коэффициент и северную надбавку — вы отметите, что подставить. Файл читается в телефоне и не сохраняется.</div>
+      <div class="hint">CABINA найдёт в листке ставку, доплаты (ночные, вредность, районный, северная) и удержания (профсоюз, корп. пенсия, алименты) — вы отметите, что подставить. Файл читается в телефоне и не сохраняется.</div>
       <label class="btn btn-primary tr-slip-btn">Выбрать PDF или фото листка<input type="file" id="tr-slip-file" accept="application/pdf,.pdf,image/*" multiple hidden></label></div>`;
   const rateBlock = avg ? '' : `<div class="panel pay-panel tr-rate-panel"><div class="pay-field tr-rate">
       <div class="tr-rate-row"><label for="pf-rate" class="grow"><span class="t1">Тарифная ставка</span><span class="t2">${cur && curFrom ? `с ${dateText(curFrom)}` : cur ? 'в листке — «Оклад/Тариф» в шапке' : 'нужна для заработка · в листке — «Оклад/Тариф»'}</span></label>
@@ -155,6 +155,7 @@ export function renderTariffs() {
       <button class="btn btn-ghost btn-sm" data-act="bonus-forget">Удалить данные о премии из листков</button></div>` : '';
   return `${pageHead('Тарифные ставки и надбавки', { back: true })}
     ${slipCard}
+    <div class="tr-group">
     ${avg ? avgSec : ''}
     ${rateBlock}
     ${avg ? '' : sec('pay-add', 'add', 'Надбавки и доплаты', sumOf(addFields) || 'не указаны', addFields.map((f) => field(f)).join('') + bonusSlips)}
@@ -167,6 +168,7 @@ export function renderTariffs() {
       <div class="switch-row"><div class="grow t1">Тестовый режим: оплата по сменам</div>
         <button class="switch" role="switch" data-act="pay-shift" aria-checked="${cfg.shiftTest}" aria-label="Тестовый режим: оплата по сменам"></button></div>
       <div class="hint">${esc(SHIFT_INFO)} ${cfg.shiftTest ? (cfg.homeShifts.home ? 'Домашняя станция — ' + esc(cfg.homeShifts.home) + '.' : 'Отметьте домашний отдых три раза подряд на одной станции. До подтверждения действует обычный расчёт.') : ''}</div></div>`)}
+    </div>
     <div class="notice">${I.info}<div><b>Расчёт ориентировочный, итог — по вашему расчётному листку.</b> Пустые поля и нули в расчёт не попадают. Ставки хранятся только в этом телефоне.</div></div>`;
 }
 

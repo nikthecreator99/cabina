@@ -32,7 +32,7 @@ async function prep(page, { theme = 'dark', size = 'm', wd = 390, trips = TRIPS,
   await page.setViewportSize({ width: wd, height: 820 });
 }
 
-test('новая поездка: «Обратно?», «Сейчас», отдых после конца работы, «Ещё», недавние номера', async () => {
+test('новая поездка: «Обратно?», отдых после конца работы, «Ещё»', async () => {
   const { context, page, errors } = await openApp(env);
   await prep(page);
   await page.locator('[data-act=add-trip]').first().click();
@@ -48,20 +48,19 @@ test('новая поездка: «Обратно?», «Сейчас», отды
   assert.equal(await f.locator('#tf-back-yes').getAttribute('aria-pressed'), 'false');
   await f.locator('#tf-back-yes').click();
   assert.equal(await f.locator('#tf-back-yes').getAttribute('aria-pressed'), 'true');
-  // «Сейчас» у явки — дата и время по часовому поясу
-  await f.locator('[data-act=tf-now][data-k=s]').click();
-  assert.equal(await f.locator('#tf-sd').inputValue(), '2026-10-20');
-  assert.equal(await f.locator('#tf-st').inputValue(), '12:00');
+  // явка вписывается руками (кнопки «Сейчас» убраны в 2.49)
+  assert.equal(await f.locator('[data-act=tf-now]').count(), 0);
+  await f.locator('#tf-st').fill('12:00');
+  await f.locator('#tf-st').dispatchEvent('change');
+  assert.equal(await f.locator('#tf-back-yes').getAttribute('aria-pressed'), 'true', 'явка после отдыха — «обратно» остаётся');
   assert.match(await f.locator('[data-act=save-trip]').innerText(), /В путь/);
   // пометки «для чего»
   assert.match(await f.innerText(), /для километров, доплат и дома отдыха/);
   // «Ещё» — редкое кнопками
   for (const sel of ['[data-act=add-pass]', '#tf-add-leg', '#tf-add-routeno', '#tf-add-meter']) assert.equal(await f.locator(`#tf-more ${sel}`).count(), 1, sel);
-  // недавние номера по типу
-  await f.locator('#tf-lt').fill('2ЭС5К');
-  await f.locator('#tf-lt').dispatchEvent('input');
-  await f.locator('#tf-num-quick [data-lnum="355"]').click();
-  assert.equal(await f.locator('#tf-ln').inputValue(), '355');
+  // номеров локомотивов не предлагаем (2.49)
+  await f.locator('#tf-type-quick [data-type="2ЭС5К"]').click();
+  assert.equal(await f.locator('[data-lnum]').count(), 0);
   // конец работы — появляется выбор отдыха
   await f.locator('#tf-ed').fill('2026-10-20'); await f.locator('#tf-et').fill('18:00');
   await f.locator('#tf-et').dispatchEvent('change');

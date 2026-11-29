@@ -16,6 +16,14 @@ export const SLIP_PCT = [
   ['rk', /^026A$/],     // районный коэффициент на заработок
   ['sn', /^027A$/],     // северная надбавка на заработок
 ];
+// Удержания (2.48.1, просьба Никиты): строки удержаний листка (коды 8xx и 9xx) по названию, процент — от «Всего начислено»,
+// как CABINA их и считает (алименты — от начисленного за вычетом НДФЛ). Удержаний «за прошлые месяцы» листок не различает,
+// поэтому человек видит сумму и процент и сам отмечает, что подставить (по умолчанию не отмечено, если процент странный)
+export const SLIP_DED = [
+  ['union', (r) => r.code === '902A' || /профсо/i.test(r.name), 10],
+  ['pension', (r) => /пенс/i.test(r.name), 30],
+  ['alimony', (r) => /алим/i.test(r.name), 70],
+];
 const r2 = (v) => Math.round(v * 100) / 100;
 
 // Что нашлось в разобранном листке: { period, from: 'YYYY-MM-01' | null, items: [{k, value}] }
@@ -29,6 +37,18 @@ export function slipValues(sheet) {
   for (const [k, re] of SLIP_PCT) {
     const r = rows.find((x) => re.test(x.code) && Number.isFinite(x.pct) && x.pct > 0 && x.pct <= 300);
     if (r) items.push({ k, value: r2(r.pct) });
+  }
+  const gross = Number(sheet?.gross);
+  const ndfl = (sheet?.taxes || []).filter((t) => t.kind === 'main').reduce((a, t) => a + (Number(t.withheld) || Number(t.calculated) || 0), 0);
+  const ded = (sheet?.rows || []).filter((r) => r.kind === 'deductions' && (!mon || r.month === mon));
+  for (const [k, test, max] of SLIP_DED) {
+    const list = ded.filter(test);
+    if (!list.length) continue;
+    const sum = list.reduce((a, r) => a + (Number(r.amount) || 0), 0);
+    const own = list.find((r) => Number.isFinite(r.pct) && r.pct > 0 && r.pct <= max)?.pct;
+    const base = k === 'alimony' ? gross - ndfl : gross;
+    const pct = own ?? (Number.isFinite(base) && base > 0 && sum > 0 ? sum / base * 100 : null);
+    if (pct > 0 && pct <= max) items.push({ k, value: r2(pct), sum: r2(sum), ded: true });
   }
   return { period: sheet?.period || '', from, items };
 }
@@ -56,17 +76,20 @@ function nowValue(k) {
 }
 
 function previewHtml(found) {
-  const rows = found.items.map((it) => {
+  const row = (it) => {
     const f = fieldOf(it.k);
     const label = it.k === 'rate' ? 'Тарифная ставка' : f.label;
     const unit = it.k === 'rate' ? ' ₽/ч' : ' %';
     const was = nowValue(it.k);
     const same = was != null && Math.abs(Number(was) - it.value) < 0.005;
-    const sub = it.k === 'rate' && found.from ? `с ${fromText(found.from)} · ` : '';
+    const sub = it.k === 'rate' && found.from ? `с ${fromText(found.from)} · ` : it.ded ? `${esc(fmtRub(it.sum, true))} за месяц · ` : '';
     return `<label class="slip-row"><input type="checkbox" data-k="${it.k}" ${same ? '' : 'checked'}>
       <span class="grow"><span class="t1">${esc(label)}</span><span class="t2">${sub}${same ? 'так и есть' : was != null ? `сейчас ${esc(num(was, it.k))}${unit}` : 'сейчас не указано'}</span></span>
       <b>${esc(num(it.value, it.k))}${unit}</b></label>`;
-  }).join('');
+  };
+  const pay = found.items.filter((it) => !it.ded);
+  const ded = found.items.filter((it) => it.ded);
+  const rows = `${pay.map(row).join('')}${ded.length ? `<div class="slip-sub">Удержания</div>${ded.map(row).join('')}` : ''}`;
   return `<div class="dialog slip-dlg" role="dialog" aria-modal="true" aria-labelledby="slip-title">
     <h3 id="slip-title">Нашлось в листке${found.period ? ` за ${esc(found.period)}` : ''}</h3>
     <div class="slip-list">${rows}</div>
@@ -111,7 +134,7 @@ export async function fillFromPayslip(files) {
   closeLayer(el);
   const found = slipValues(sheet);
   if (!found.items.length) {
-    toast('В листке не нашлось ставки и доплат. Попробуйте исходный PDF или впишите их сами.', { error: true });
+    toast('В листке не нашлось ставки, доплат и удержаний. Попробуйте исходный PDF или впишите их сами.', { error: true });
     return;
   }
   try { await rememberPayslipBonus(sheet); } catch {}
@@ -122,6 +145,9 @@ export async function fillFromPayslip(files) {
     closeLayer(dlg);
     if (!keys.size) return;
     await apply(found, keys);
-    toast(keys.has('rate') ? `Ставка ${fmtRub(found.items.find((x) => x.k === 'rate').value, true)}${keys.size > 1 ? ' и доплаты подставлены' : ' подставлена'}` : 'Доплаты подставлены');
+    const what = [keys.has('rate') ? `ставка ${fmtRub(found.items.find((x) => x.k === 'rate').value, true)}` : '',
+      found.items.some((x) => !x.ded && x.k !== 'rate' && keys.has(x.k)) ? 'доплаты' : '',
+      found.items.some((x) => x.ded && keys.has(x.k)) ? 'удержания' : ''].filter(Boolean).join(', ');
+    toast(`Подставлено: ${what}`);
   };
 }

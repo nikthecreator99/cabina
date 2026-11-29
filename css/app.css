@@ -556,7 +556,8 @@ input[type="date"]::-webkit-date-and-time-value, input[type="time"]::-webkit-dat
 .interval.short .iv-t b { font-size: calc(15px * var(--fs)); font-weight: 700; font-variant-numeric: tabular-nums; }
 .interval.short .iv-t .nw { white-space: nowrap; }
 .interval.short .iv-t small { font-size: calc(12px * var(--fs)); color: var(--muted); }
-.interval .iv-fold { align-self: flex-start; display: inline-flex; align-items: center; gap: 4px; }
+.interval .iv-fold { align-self: stretch; display: inline-flex; align-items: center; justify-content: center; gap: 6px; margin-top: 4px; }
+.interval .iv-whole { align-self: flex-start; display: inline-flex; align-items: center; gap: 6px; }
 .interval .iv-fold svg { width: 16px; height: 16px; }
 .interval .mini-label small { font-weight: 500; color: var(--muted); }
 .interval .iv-wait { display: flex; flex-direction: column; gap: 8px; padding: 10px; border-radius: 12px; background: color-mix(in srgb, var(--warn) 8%, var(--card)); border: 1px dashed color-mix(in srgb, var(--warn) 45%, var(--line)); }
@@ -2841,11 +2842,6 @@ button.av-order { width: 100%; font: inherit; font-weight: 700; text-align: left
 .label-row { display: flex; align-items: baseline; justify-content: space-between; gap: 4px 10px; flex-wrap: wrap; margin-bottom: 8px; }
 .label-row > label, .label-row > .label { margin: 0; }
 .label-row .why { font-size: calc(13px * var(--fs)); color: var(--muted); font-weight: 500; text-align: right; }
-.dt.with-now { grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr) auto; }
-.now-btn { min-height: 48px; padding: 0 12px; border-radius: 14px; font-size: calc(14px * var(--fs)); white-space: nowrap; }
-@media (max-width: 360px) { .now-btn { padding: 0 9px; } }
-:root[data-text="xl"] .dt.with-now { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
-:root[data-text="xl"] .dt.with-now .now-btn { grid-column: 1 / -1; }
 .tf-back { padding: 14px; border-radius: var(--r-md); background: color-mix(in srgb, var(--ok) 10%, var(--card-solid)); border: 1px solid color-mix(in srgb, var(--ok) 40%, transparent); display: flex; flex-direction: column; gap: 10px; }
 .tf-back-t { font-size: calc(15px * var(--fs)); color: var(--text-2); line-height: 1.35; }
 .tf-back-t b { color: var(--text); }
@@ -2910,3 +2906,12 @@ button.av-order { width: 100%; font: inherit; font-weight: 700; text-align: left
 .bk-card .btn svg { vertical-align: -4px; margin-right: 4px; }
 #bk-every + .hint { margin: 6px 4px 14px; }
 .type-pick button { text-align: center; line-height: 1.2; }
+
+/* 2.48.1: быстрые типы локомотива — не больше 4 в одну строку; при вводе — совпадения, переносятся */
+.type-quick:not([hidden]) { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
+.type-quick .qchip { min-width: 0; padding-left: 6px; padding-right: 6px; justify-content: center; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.slip-dlg .slip-sub { padding: 10px 12px 4px; font-size: calc(12px * var(--fs)); font-weight: 700; letter-spacing: .02em; text-transform: uppercase; color: var(--muted); border-bottom: 1px solid var(--line); background: var(--card-2); }
+/* 2.48.1 (Никита: «кнопки в тарифной ставке соединить, сильный разрыв»): ставка и разделы — одна карточка с линиями */
+.tr-group { margin-top: 12px; background: var(--card-solid); border: 1px solid var(--line); border-radius: var(--r-md); overflow: hidden; }
+.tr-group > .panel { margin: 0; border: 0; border-radius: 0; background: none; }
+.tr-group > .panel + .panel { border-top: 1px solid var(--line); }

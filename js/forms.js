@@ -4,7 +4,7 @@ import { newMeters, meterLabels, meterModes, meterDelta, meterIssues, seriesKey 
 // Формы: поездка, отвлечение, маршрут, заметки о локомотивах.
 import { I, esc, openLayer, closeLayer, sheet, confirmDialog, infoDialog, toast, uid, MONTHS, MONTHS_SHORT, MONTHS_PREP, hm, whenShort, dayMonth, dateRange, attachSwipe, plural, small } from './ui.js';
 import {
-  S, statsOf, nowLocal, routeText, routeOf, knownTypes, notesFor, locoKey, locoLabel, normNum, isLive, isPending, myPay, onChange, offChange,
+  S, statsOf, nowLocal, normType, routeText, routeOf, knownTypes, notesFor, locoKey, locoLabel, normNum, isLive, isPending, myPay, onChange, offChange,
   saveTrip, deleteTrip, saveAbsence, deleteAbsence, saveRoute, deleteRoute, saveNote, deleteNote, timeNorms, legEnds, stationsOf, locosOf, usesRoute,
   legRoute, segOf, isWhole, stationsList, sectionText, saveSection, legKm, STATIONS_MAX,
 } from './store.js';
@@ -221,7 +221,10 @@ export function openTripForm(tripId) {
   const wasLive = existing ? isLive(existing) : false;
   const linkedNote = existing ? S.notes.find((n) => n.tripId === existing.id) : null;
   // 2.47 (разбор экранов, решение Никиты): новая поездка после отдыха в пункте оборота — сразу «обратно»
-  const back = existing ? null : backSuggestion(now);
+  // 2.48.1: и у поездки «в пути» / «ждёт явки» без участка; у законченной без участка — только карточка, без выбора
+  const noRoute = existing && !legEnds(existing);
+  let back = !existing ? backSuggestion(now) : noRoute ? backSuggestion(parseLocal(existing.start), { strict: true, excludeId: existing.id }) : null;
+  let backAuto = !existing || (noRoute && isLive(existing)); // можно ли подставить «обратно» самим
   const F = {
     routeId: base.routeId && S.routes.some((r) => r.id === base.routeId) ? base.routeId : null,
     backOn: false, // выбран ли участок из подсказки «обратно»
@@ -334,16 +337,15 @@ export function openTripForm(tripId) {
   const why = (t) => `<span class="why">${t}</span>`;
   const body = `
     ${existing ? '<div class="summary-top" id="tf-summary"></div>' : `<div class="trip-imports"><button class="btn btn-ghost" type="button" data-act="tf-receive">${I.qr}<span>От напарника</span></button><button class="btn btn-ghost" type="button" data-act="tf-scan">${I.camera}<span>По фото</span><small class="scan-demo">демо</small></button></div>`}
-    ${back ? `<div class="tf-back" id="tf-back"><div class="tf-back-t">После отдыха в ${esc(back.from)} — <b>обратно в ${esc(back.to)}?</b></div>
-      <div class="quick"><button type="button" class="qchip tf-back-yes" data-act="tf-back" id="tf-back-yes">${esc(back.from)} → ${esc(back.to)}<span class="tick">${small(I.check, 15)}</span></button><button type="button" class="qchip" data-act="tf-back-other" id="tf-back-other">Другой участок</button></div></div>` : ''}
+    <div id="tf-back-box"></div>
     <div class="field" id="tf-mates-field"><div id="tf-mates"></div></div>
     <div class="field">
       <div class="label-row"><label for="tf-sd">Явка</label>${why('когда пришли на работу')}</div>
-      <div class="dt with-now"><input type="date" id="tf-sd" class="input" aria-label="Дата явки"><input type="time" id="tf-st" class="input" aria-label="Время явки"><button type="button" class="btn btn-ghost now-btn" data-act="tf-now" data-k="s" aria-label="Явка — сейчас">Сейчас</button></div>
+      <div class="dt"><input type="date" id="tf-sd" class="input" aria-label="Дата явки"><input type="time" id="tf-st" class="input" aria-label="Время явки"></div>
     </div>
     <div class="field">
       <div class="label-row"><label for="tf-ed">Конец работы</label>${why('пусто — поездка «в пути»')}</div>
-      <div class="dt with-now"><input type="date" id="tf-ed" class="input" aria-label="Дата окончания работы"><input type="time" id="tf-et" class="input" aria-label="Время окончания работы"><button type="button" class="btn btn-ghost now-btn" data-act="tf-now" data-k="e" aria-label="Конец работы — сейчас">Сейчас</button></div>
+      <div class="dt"><input type="date" id="tf-ed" class="input" aria-label="Дата окончания работы"><input type="time" id="tf-et" class="input" aria-label="Время окончания работы"></div>
       <div class="hint" id="tf-end-hint"></div>
     </div>
     <div class="field">
@@ -359,13 +361,11 @@ export function openTripForm(tripId) {
       <div class="label-row"><div class="label">Локомотив</div>${why('для заметок, наград и статистики')}</div>
       <div class="two loco-row">
         <div><label for="tf-lt" id="tf-lt-cap" class="mini-label">Тип локомотива</label>
-        <input id="tf-lt" class="input" list="tf-types" placeholder="тип, 2ЭС5К" autocomplete="off" autocapitalize="characters" maxlength="30"></div>
+        <input id="tf-lt" class="input" placeholder="тип, 2ЭС5К" autocomplete="off" autocapitalize="characters" maxlength="30"></div>
         <div><label for="tf-ln" id="tf-ln-cap" class="mini-label">Номер локомотива</label>
         <input id="tf-ln" class="input" inputmode="numeric" placeholder="номер" autocomplete="off" maxlength="12"></div>
       </div>
-      <datalist id="tf-types">${types.map((t) => `<option value="${esc(t)}">`).join('')}</datalist>
-      ${types.length ? `<div class="quick" id="tf-type-quick">${types.slice(0, 10).map((t) => `<button type="button" class="qchip" data-type="${esc(t)}">${esc(t)}</button>`).join('')}</div>` : ''}
-      <div class="quick" id="tf-num-quick" hidden></div>
+      <div class="quick type-quick" id="tf-type-quick" hidden></div>
       <div id="tf-loco-notes"></div>
       <div id="tf-note-box" hidden>
         <button type="button" class="add-btn" data-act="add-note" id="tf-add-note">${I.note} Заметка о локомотиве</button>
@@ -383,6 +383,13 @@ export function openTripForm(tripId) {
       <div id="tf-train"></div>
     </div>
     <div class="field tf-more-field">
+      <div class="list" id="tf-legs"></div>
+      <div class="list" id="tf-pass"></div>
+      <div id="tf-routeno-field" hidden>
+        <label for="tf-rn" class="mini-label">Номер маршрута</label>
+        <input id="tf-rn" class="input" inputmode="numeric" placeholder="номер маршрутного листа" autocomplete="off" maxlength="20">
+      </div>
+      <div data-meter-box id="tf-meter-box"></div>
       <div class="label">Ещё</div>
       <div class="tf-more" id="tf-more">
         <button type="button" class="qchip more-chip" data-act="add-pass">${small(I.passenger, 16)} Пассажиром</button>
@@ -391,13 +398,6 @@ export function openTripForm(tripId) {
         <button type="button" class="qchip more-chip" data-act="tf-meter" id="tf-add-meter">${small(I.bolt, 16)} Энергия, топливо</button>
         <button type="button" class="qchip more-chip" data-photo-add>${small(I.camera, 16)} Фото</button>
       </div>
-      <div class="list" id="tf-legs"></div>
-      <div class="list" id="tf-pass"></div>
-      <div id="tf-routeno-field" hidden>
-        <label for="tf-rn" class="mini-label">Номер маршрута</label>
-        <input id="tf-rn" class="input" inputmode="numeric" placeholder="номер маршрутного листа" autocomplete="off" maxlength="20">
-      </div>
-      <div data-meter-box id="tf-meter-box"></div>
       <div class="trip-photos tf-photos"><input type="file" data-photo-files accept="image/*" multiple hidden>
         <div class="trip-photo-strip" aria-label="Фотографии поездки"></div>
         <div class="hint">Фото — только на этом устройстве: не входят в передачу коллеге и резервную копию.</div></div>
@@ -436,9 +436,27 @@ export function openTripForm(tripId) {
     if (back) {
       const e = legEnds(F);
       F.backOn = !!e && sameSt(e.from, back.from) && sameSt(e.to, back.to);
-      $(el, '#tf-back-yes').setAttribute('aria-pressed', String(F.backOn));
+      $(el, '#tf-back-yes')?.setAttribute('aria-pressed', String(F.backOn));
     }
     renderLegsParts(); // подсказки маршрута второго локомотива зависят от первого
+  }
+  function renderBack() {
+    setHTML($(el, '#tf-back-box'), back ? `<div class="tf-back" id="tf-back"><div class="tf-back-t">После отдыха в ${esc(back.from)} — <b>обратно в ${esc(back.to)}?</b></div>
+      <div class="quick"><button type="button" class="qchip tf-back-yes" data-act="tf-back" id="tf-back-yes">${esc(back.from)} → ${esc(back.to)}<span class="tick">${small(I.check, 15)}</span></button><button type="button" class="qchip" data-act="tf-back-other" id="tf-back-other">Другой участок</button></div></div>` : '');
+  }
+  // вписали явку — «обратно» считаем от неё (поездки задним числом): участок, подставленный подсказкой, меняется вместе с ней,
+  // выбранный руками — нет
+  function backFromStart() {
+    if (!F.sd || !F.st || (existing && !noRoute)) return;
+    const was = back;
+    const next = backSuggestion(parseLocal(`${F.sd}T${F.st}`), { strict: true, excludeId: base.id });
+    if (was && next && was.tripId === next.tripId) return;
+    const routeEmpty = !F.routeId && !F.routeLabel;
+    if (!F.backOn && !routeEmpty) { back = next; renderBack(); renderRoute(); return; }
+    back = next; renderBack();
+    if (F.backOn) setSec(F, null);
+    if (back?.sec && backAuto) setSec(F, back.sec);
+    renderRoute();
   }
   function renderEndHint() {
     const h = $(el, '#tf-end-hint');
@@ -447,14 +465,14 @@ export function openTripForm(tripId) {
     else if (F.sd && F.ed && F.ed > F.sd) h.textContent = F.ed === addDays(F.sd, 1) ? 'Окончание на следующий день' : `Окончание через ${Math.round((parseLocal(`${F.ed}T00:00`) - parseLocal(`${F.sd}T00:00`)) / DAY)} дн.`;
     else h.textContent = '';
   }
-  function renderTypeChips() {
-    el.querySelectorAll('[data-type]').forEach((b) => b.setAttribute('aria-pressed', String(locoKey(b.dataset.type, '') === locoKey(F.locoType, ''))));
-    // недавние номера этого типа — нажатием (2.47): на одних и тех же машинах ездят часто
-    const nums = recentNumbers(F.locoType, base.id).filter((n) => n !== normNum(F.locoNumber)).slice(0, 4);
-    const q = $(el, '#tf-num-quick');
-    q.hidden = !nums.length || !!normNum(F.locoNumber);
-    setHTML(q, nums.map((n) => `<button type="button" class="qchip" data-lnum="${esc(n)}">№${esc(n)}</button>`).join(''));
+  // готовые типы (2.48.1, Никита): в одну строку — 4 самых частых; остальные — когда начали вписывать тип (по совпадению).
+  // Номеров не предлагаем: номер человек вписывает сам
+  function typeChips(box, value, attr) {
+    const list = typesFor(types, value);
+    box.hidden = !list.length;
+    setHTML(box, list.map((t) => `<button type="button" class="qchip" data-${attr}="${esc(t)}" aria-pressed="${locoKey(t, '') === locoKey(value, '')}">${esc(t)}</button>`).join(''));
   }
+  function renderTypeChips() { typeChips($(el, '#tf-type-quick'), F.locoType, 'type'); }
   // заметка — только когда введён номер локомотива: кнопка «+», по нажатию — поле
   function renderNoteBox() {
     const show = !!normNum(F.locoNumber) || !!F.note.trim();
@@ -494,7 +512,6 @@ export function openTripForm(tripId) {
     if (cur && sameSt(cur.from, prev.to) && sameSt(cur.to, prev.from)) return [];
     return [{ rev: true, label: `Обратно: ${prev.to} → ${prev.from}` }];
   }
-  const legTypes = types.slice(0, 6);
   const trainField = (k, label, ph, max, i, v) => `<div><label for="tf-${k}-${i}" class="mini-label">${label}</label><input class="input" id="tf-${k}-${i}" data-lf="${k}" inputmode="numeric" maxlength="${max}" autocomplete="off" placeholder="${ph}" value="${esc(v)}"></div>`;
   const legHtml = (l, i) => `
     <div class="interval leg" data-lid="${esc(l.id)}">
@@ -509,11 +526,11 @@ export function openTripForm(tripId) {
       <select class="input" id="tf-kind-${i}" data-lf="kind">${Object.entries(TRIP_KINDS).map(([k, v]) => `<option value="${k}" ${k === l.kind ? 'selected' : ''}>${v.label}</option>`).join('')}</select>
       <div class="two leg-loco">
         <div><label class="mini-label" for="tf-lt-${i}">Тип локомотива</label>
-        <input id="tf-lt-${i}" class="input" data-lf="locoType" list="tf-types" placeholder="тип" autocomplete="off" autocapitalize="characters" maxlength="30" value="${esc(l.locoType)}"></div>
+        <input id="tf-lt-${i}" class="input" data-lf="locoType" placeholder="тип" autocomplete="off" autocapitalize="characters" maxlength="30" value="${esc(l.locoType)}"></div>
         <div><label class="mini-label" for="tf-ln-${i}">Номер</label>
         <input id="tf-ln-${i}" class="input" data-lf="locoNumber" inputmode="numeric" placeholder="номер" autocomplete="off" maxlength="12" value="${esc(l.locoNumber)}"></div>
       </div>
-      ${legTypes.length ? `<div class="quick">${legTypes.map((t) => `<button type="button" class="qchip" data-ltype="${esc(t)}">${esc(t)}</button>`).join('')}</div>` : ''}
+      <div class="quick type-quick" data-leg-types hidden></div>
       <div data-leg-notes></div>
       <div data-meter-box></div>
       <div data-leg-train></div>
@@ -527,7 +544,7 @@ export function openTripForm(tripId) {
     const qb = card.querySelector('[data-leg-quick]');
     setHTML(qb, q.map((x) => `<button type="button" class="qchip" data-lrev="1">${esc(x.label)}</button>`).join(''));
     qb.hidden = !q.length;
-    card.querySelectorAll('[data-ltype]').forEach((b) => b.setAttribute('aria-pressed', String(locoKey(b.dataset.ltype, '') === locoKey(l.locoType, ''))));
+    typeChips(card.querySelector('[data-leg-types]'), l.locoType, 'ltype');
     renderMeters(card.querySelector('[data-meter-box]'), l);
     const notes = l.locoType.trim() && normNum(l.locoNumber) ? notesFor(l.locoType, l.locoNumber).filter((n) => n.tripId !== base.id) : [];
     setHTML(card.querySelector('[data-leg-notes]'), l.locoType.trim() && normNum(l.locoNumber) ? locoNotesButton(l.locoType, l.locoNumber, notes.length, 'leg-notes') : '');
@@ -651,7 +668,8 @@ export function openTripForm(tripId) {
         ${timesHtml(p)}
         ${kind === 'pass' ? `<label class="mini-label" for="pf-train-${esc(p.id)}">Номер поезда <small>(необязательно)</small></label>
         <input class="input" id="pf-train-${esc(p.id)}" data-pf="train" value="${esc(p.train || '')}" maxlength="8" autocomplete="off" autocapitalize="characters" inputmode="text" placeholder="Например, 6501">` : ''}
-        ${cardDone(p, i, kind) ? `<button type="button" class="link-btn iv-fold" data-act="pass-fold" data-pid="${esc(p.id)}">${I.up} Свернуть</button>` : ''}
+        ${kind === 'pass' && F.sd && F.st ? `<button type="button" class="qchip iv-whole" data-act="pass-whole" data-pid="${esc(p.id)}">${small(I.passenger, 15)} Вся поездка — пассажиром</button>` : ''}
+        <button type="button" class="btn btn-primary btn-sm iv-fold" data-act="pass-fold" data-pid="${esc(p.id)}"${cardDone(p, i, kind) ? '' : ' hidden'}>${small(I.check, 16)} Готово</button>
       </div>`;
   };
   function renderPass() {
@@ -875,8 +893,8 @@ export function openTripForm(tripId) {
   }
   function refreshAll() { renderMeters($(el, '#tf-meter-box'), F); renderEndHint(); renderLocoNotes(); renderTypeChips(); renderRest(); renderCalc(); }
 
-  if (back?.sec) setSec(F, back.sec); // участок в эту сторону уже есть — выбираем сразу, «Другой участок» рядом
-  renderRoute(); renderKind(); renderTrain(); renderRouteNo(); renderMates(); renderPass(); renderLegs(); refreshAll();
+  if (back?.sec && backAuto) setSec(F, back.sec); // участок в эту сторону уже есть — выбираем сразу, «Другой участок» рядом
+  renderBack(); renderRoute(); renderKind(); renderTrain(); renderRouteNo(); renderMates(); renderPass(); renderLegs(); refreshAll();
   setTimeout(() => tripFormTour(el), 450);
 
   // автодата окончания
@@ -913,28 +931,23 @@ export function openTripForm(tripId) {
     if (!key && t.dataset.pf) { const pid = t.closest('[data-pid]')?.dataset.pid; obj = [...F.passenger, ...F.waiting].find((x) => x.id === pid); key = t.dataset.pf; }
     if (!key || !obj || obj[key] === t.value) return; // значение не изменилось — ничего не перерисовываем
     obj[key] = t.value;
+    if (t.dataset.pf && key !== 'train') { // «Готово» — когда у карточки есть начало и окончание
+      const card = t.closest('#tf-pass div.interval[data-pid]');
+      const list = card?.dataset.kind === 'wait' ? F.waiting : F.passenger;
+      const i = card ? list.findIndex((x) => x.id === card.dataset.pid) : -1;
+      const fold = card?.querySelector(':scope > .iv-fold');
+      if (fold && i >= 0) fold.hidden = !cardDone(list[i], i, card.dataset.kind);
+    }
     if (key === 'note' || key === 'routeNo' || key === 'train' || t.dataset.tf) return;
     if (obj === F && key === 'ed') F.endTouched = true;
     if (obj === F && (key === 'sd' || key === 'st' || key === 'et')) autoEnd();
+    if (obj === F && (key === 'sd' || key === 'st')) backFromStart();
     $(el, '[data-error]').innerHTML = '';
     refreshAll();
   };
   el.addEventListener('input', onTripField);
   el.addEventListener('change', onTripField);
-  // заполнили начало и окончание и ушли из карточки следования / ожидания — она сворачивается в строку (2.21.2)
-  el.addEventListener('focusout', (e) => {
-    const box = e.target.closest?.('#tf-pass div.interval[data-pid]');
-    if (!box || (e.relatedTarget && box.contains(e.relatedTarget))) return;
-    setTimeout(() => {
-      if (!box.isConnected || box.contains(document.activeElement)) return;
-      const list = box.dataset.kind === 'wait' ? F.waiting : F.passenger;
-      const i = list.findIndex((x) => x.id === box.dataset.pid);
-      const p = list[i];
-      if (!p || !cardDone(p, i, box.dataset.kind)) return;
-      p.open = false;
-      box.outerHTML = intervalHtml(p, i, box.dataset.kind);
-    }, 0);
-  });
+  // 2.48.1 (Никита: «само закрывается и не даёт ввести номер поезда»): карточка следования сворачивается только кнопкой «Готово»
 
   el.addEventListener('click', async (e) => {
     const b = e.target.closest('button');
@@ -954,7 +967,6 @@ export function openTripForm(tripId) {
     const legEl = b.closest('#tf-legs [data-lid]');
     if (legEl) { await onLegClick(b, legEl); return; }
     if (b.dataset.type) { F.locoType = b.dataset.type; $(el, '#tf-lt').value = b.dataset.type; refreshAll(); return; }
-    if (b.dataset.lnum) { F.locoNumber = b.dataset.lnum; $(el, '#tf-ln').value = F.locoNumber; refreshAll(); return; }
     if (b.dataset.rest) { if (!F.et) return; F.restType = b.dataset.rest; refreshAll(); return; }
     if (b.dataset.kind) { F.kind = b.dataset.kind; F.kindOpen = false; renderKind(); renderTrain(); renderLegsParts(); refreshAll(); return; }
     if (b.dataset.choice) { F.homeChoice = F.homeChoice === b.dataset.choice ? null : b.dataset.choice; refreshAll(); return; }
@@ -1008,16 +1020,6 @@ export function openTripForm(tripId) {
       }
       setSec(F, res); renderRoute(); refreshAll(); return;
     }
-    if (act === 'tf-now') {
-      // «Сейчас» у явки и у конца работы (2.47): время — эта минута, поправить можно руками
-      const n = fmtLocal(nowLocal());
-      if (b.dataset.k === 's') { F.sd = n.slice(0, 10); F.st = n.slice(11, 16); $(el, '#tf-sd').value = F.sd; $(el, '#tf-st').value = F.st; autoEnd(); }
-      else { F.ed = n.slice(0, 10); F.et = n.slice(11, 16); F.endTouched = true; $(el, '#tf-ed').value = F.ed; $(el, '#tf-et').value = F.et; }
-      $(el, '[data-error]').innerHTML = '';
-      refreshAll();
-      if (b.dataset.k === 'e') setTimeout(() => $(el, '#tf-rest-field')?.scrollIntoView({ behavior: 'smooth', block: 'center' }), 60);
-      return;
-    }
     if (act === 'tf-meter') { F.meterOpen = true; renderMeters($(el, '#tf-meter-box'), F); $(el, '#tf-meter-box').scrollIntoView({ behavior: 'smooth', block: 'nearest' }); return; }
     if (act === 'pick-kind') { F.kindOpen = !F.kindOpen; renderKind(); return; }
     if (act === 'pick-route' || act === 'tf-back-other') {
@@ -1058,7 +1060,7 @@ export function openTripForm(tripId) {
       const nowMs = nowLocal();
       const n = fmtLocal(nowMs);
       const going = !F.et && F.sd && F.st && parseLocal(`${F.sd}T${F.st}`) < nowMs;
-      F.passenger.push(going ? { id: uid(), sd: n.slice(0, 10), st: n.slice(11, 16), ed: n.slice(0, 10), et: '' } : { id: uid(), sd: F.sd || today, st: '', ed: F.sd || today, et: '' });
+      F.passenger.push(going ? { id: uid(), sd: n.slice(0, 10), st: n.slice(11, 16), ed: n.slice(0, 10), et: '', open: true } : { id: uid(), sd: F.sd || today, st: '', ed: F.sd || today, et: '', open: true });
       renderPass(); refreshAll();
       const np = F.passenger[F.passenger.length - 1];
       el.querySelector(`#tf-pass [data-pid="${CSS.escape(np.id)}"]`)?.scrollIntoView({ behavior: 'smooth', block: 'center' });
@@ -1076,6 +1078,13 @@ export function openTripForm(tripId) {
       box?.querySelector('input[data-pf=st]')?.focus({ preventScroll: true });
     } else if (act === 'del-wait') {
       F.waiting = F.waiting.filter((p) => p.id !== b.dataset.pid);
+      renderPass(); refreshAll();
+    } else if (act === 'pass-whole') {
+      // вся поездка — пассажиром: от явки до конца работы (поездка идёт — до её конца, 2.19.7)
+      const p = F.passenger.find((x) => x.id === b.dataset.pid);
+      if (!p || !F.sd || !F.st) return;
+      Object.assign(p, { sd: F.sd, st: F.st, ed: F.et ? F.ed : F.sd, et: F.et || '', open: true });
+      if (!F.et) F.passenger.forEach((x) => { if (x !== p && !x.et) x.et = x.st; }); // без окончания — только одно
       renderPass(); refreshAll();
     } else if (act === 'pass-open' || act === 'pass-fold') {
       const p = [...F.passenger, ...F.waiting].find((x) => x.id === b.dataset.pid);
@@ -1156,30 +1165,46 @@ export function openTripForm(tripId) {
 // «Обратно?» в новой поездке (2.47): последняя законченная поездка — с отдыхом в пункте оборота, не дольше 48 ч назад,
 // и известно, откуда и куда ехал последний локомотив. Участок в обратную сторону: тот же (часть в обратную сторону),
 // иначе свой участок с этими станциями; если нет и его — sec: null (создадим по нажатию, заранее ничего не пишем)
-export function backSuggestion(now = nowLocal()) {
-  const last = lastFinished(now);
+// at — явка новой поездки (strict: перерыв до неё ≤ 48 ч) или «сейчас», пока явка не вписана (тогда без срока: человек
+// часто записывает поездки задним числом — 2.48.1, Никита: «после отдыха в пункте оборота участок пустой»)
+export function backSuggestion(at = nowLocal(), { strict = false, excludeId = null } = {}) {
+  let last = null; let lastEnd = -Infinity;
+  if (strict) {
+    for (const t of S.trips) {
+      if (t.id === excludeId) continue;
+      const st = statsOf(t);
+      if (Number.isFinite(st.end) && !st.live && st.end <= at && st.end > lastEnd) { last = t; lastEnd = st.end; }
+    }
+  } else {
+    last = lastFinished(at);
+    if (last?.id === excludeId) last = null;
+  }
   if (!last || last.restType !== 'turnaround') return null;
   const st = statsOf(last);
-  if (!Number.isFinite(st.end) || now - st.end > 48 * 60 * MIN) return null;
+  if (!Number.isFinite(st.end) || (strict && at - st.end > 48 * 60 * MIN)) return null;
   const leg = legsOf(last).at(-1);
   const e = leg && legEnds(leg);
   if (!e || !e.from || !e.to || sameSt(e.from, e.to)) return null;
   const sec = leg.routeId && S.routes.some((r) => r.id === leg.routeId) ? { routeId: leg.routeId, stFrom: e.to, stTo: e.from } : sectionFor(e.to, e.from);
-  return { from: e.to, to: e.from, sec };
+  return { from: e.to, to: e.from, sec, tripId: last.id };
 }
-// недавние номера локомотивов этого типа — для быстрых кнопок под номером (2.47)
-function recentNumbers(type, excludeId) {
-  if (!String(type || '').trim()) return [];
-  const key = locoKey(type, '');
-  const seen = new Map();
-  for (const t of S.trips) {
-    if (t.id === excludeId) continue;
-    for (const l of locosOf(t)) {
-      const n = normNum(l.number);
-      if (n && locoKey(l.type, '') === key) seen.set(n, Math.max(seen.get(n) || 0, parseLocal(t.start) || 0));
-    }
+// Типы локомотивов для быстрых кнопок (2.48.1): без ввода — 4 самых частых по поездкам (выбранный — среди них),
+// с вводом — все известные, где есть вписанное (сначала — начинающиеся с него), до 8
+export const TYPE_CHIPS = 4;
+export function typesFor(types, value, trips = S.trips) {
+  const k = normType;
+  const n = new Map();
+  for (const t of trips) for (const l of locosOf(t)) if (l.type) n.set(k(l.type), (n.get(k(l.type)) || 0) + 1);
+  const pop = types.map((t, i) => ({ t, n: n.get(k(t)) || 0, i })).sort((a, b) => b.n - a.n || a.i - b.i).map((x) => x.t);
+  const v = k(value);
+  const exact = v ? types.find((t) => k(t) === v) : null;
+  if (!v || exact) {
+    const top = pop.slice(0, TYPE_CHIPS);
+    if (exact && !top.includes(exact)) top[top.length - 1] = exact;
+    return top;
   }
-  return [...seen.entries()].sort((a, b) => b[1] - a[1]).map(([n]) => n);
+  const hit = pop.filter((t) => k(t).includes(v));
+  return [...hit.filter((t) => k(t).startsWith(v)), ...hit.filter((t) => !k(t).startsWith(v))].slice(0, 8);
 }
 
 function recentRoutes(n) {
