@@ -23,7 +23,7 @@ const settingsPage = (page, section = 'set-data') => openSettings(page, section)
 
 test('первый запуск: приветствие, затем пустой октябрь с нормой 179 ч (шестидневка, 2.24.9)', async () => {
   const { context, page, errors } = await openApp(env, { onboard: false });
-  // 2.48: первый запуск «Свой машинист»; «Назад» с первого шага — сразу к учёту
+  // 2.49: первый запуск «Свой машинист»; «Назад» с первого шага — сразу к учёту
   await page.waitForSelector('#wl[data-step=me]');
   await page.evaluate(() => history.back());
   await waitNoLayers(page);

@@ -1,4 +1,4 @@
-/* Первый запуск «Свой машинист» и «Быстрый старт» (2.48, js/welcome.js). Отдельным файлом, чтобы не мешать правкам app.css. */
+/* Первый запуск «Свой машинист» и «Быстрый старт» (2.49, js/welcome.js). Отдельным файлом, чтобы не мешать правкам app.css. */
 .wl { position: relative; width: 100%; max-width: 560px; margin: 0 auto; height: 100%; display: flex; flex-direction: column; background: var(--bg); }
 .wl::before { content: ""; position: absolute; inset: 0 0 auto; height: 210px; pointer-events: none;
   background: linear-gradient(180deg, #1b1446 0%, #4a1d4f 42%, #b83c3a 76%, color-mix(in srgb, #ff8c3a 60%, var(--bg)) 92%, var(--bg) 100%); opacity: .85; }

@@ -14,7 +14,7 @@ test('Safari: подсказка по панели и начало работы 
   await page.getByRole('button',{name:'На панели есть «Поделиться»'}).click();
   assert.equal(await page.locator('.point-share').count(),1);
   await page.getByRole('button',{name:'Продолжить',exact:true}).click();
-  // 2.48: дальше — «Свой машинист»
+  // 2.49: дальше — «Свой машинист»
   await page.waitForSelector('#wl[data-step=me]');
   await page.locator('[data-wl=next]').click();
   await page.waitForSelector('#wl[data-step=avatar]');

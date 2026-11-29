@@ -23,7 +23,7 @@ export async function openApp(env, { onboard = true, tours = false, awards = fal
   if (!tours) await context.addInitScript(() => { try { localStorage.setItem('cabina-tours-off', '1'); } catch {} });
   if (!guest) await context.addInitScript(() => { try { localStorage.setItem('cabina-test-member', '1'); } catch {} });
   if (!awards) await context.addInitScript(() => { try { localStorage.setItem('cabina-awards-quiet', '1'); } catch {} });
-  // 2.48: первый запуск проходим «Назад» с первого шага, «Быстрый старт» на главной скрыт (его проверяет v248-welcome.test.js)
+  // 2.49: первый запуск проходим «Назад» с первого шага, «Быстрый старт» на главной скрыт (его проверяет v249-welcome.test.js)
   if (onboard) await context.addInitScript(() => { try { if (!localStorage.getItem('cabina-start')) localStorage.setItem('cabina-start', '{"off":true}'); } catch {} });
   const page = await context.newPage();
   await page.clock.setFixedTime(new Date(now));

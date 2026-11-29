@@ -52,7 +52,7 @@ import { initNotices, bellHtml, renderNotices, noticesEnter, noticesClick, notic
 import { initSupport, renderSupport, supportEnter, supportClick, supportRowHtml, loadSupport, checkAdminSupport } from './support.js';
 import { initLearn, renderLearn, renderLearnRoad, renderLearnModules, renderLearnMe, learnClick, learnAfter, learnResume, streakNagHtml, streakNudgeNow, streakClick } from './learn.js';
 
-export const VERSION = '2.47.0';
+export const VERSION = '2.49.0';
 const app = document.getElementById('app');
 // tab — вкладка нижнего меню; pages — открытые поверх неё экраны (последний — текущий)
 const V = { tab: 'home', pages: [], y: 2026, m: 10, extra: null, notesQ: '', tripQ: '', phonesQ: '', phonesGroup: null, sel: null, helpQ: '', helpOpen: new Set() };
@@ -700,7 +700,7 @@ function render({ still = false } = {}) {
   renderTabbar();
   scheduleTours();
   checkAccountAward();
-  // первый запуск (2.48): вернулись на главную после «Создать аккаунт» / «Войти» — один раз «Быстрый старт»
+  // первый запуск (2.49): вернулись на главную после «Создать аккаунт» / «Войти» — один раз «Быстрый старт»
   if (!p && V.tab === 'home' && S.onboarded && quickStartDue()) setTimeout(() => { if (!layerCount() && !page() && V.tab === 'home' && quickStartDue()) openQuickStart(wctx); }, 500);
 }
 // «Свой человек»: как только в телефоне появился вход в аккаунт — награда (один раз; поздравление — когда нет окон)
@@ -889,7 +889,7 @@ function takeBack() {
 // вернулись «Назад» из магазина без перезагрузки (страница взята из памяти браузера) — отметка больше не нужна
 window.addEventListener('pageshow', (e) => { if (e.persisted) try { sessionStorage.removeItem(BACK_KEY); } catch {} });
 const ctx = { rerender, go, back, leave, closeSwipes: () => swipe.closeAll(), openAbsenceForm, myDataHtml };
-// первый запуск и «Быстрый старт» (welcome.js, 2.48)
+// первый запуск и «Быстрый старт» (welcome.js, 2.49)
 const wctx = {
   tz: TZ, oldSite: OLD_SITE, rerender: () => render({ still: true }),
   account: (mode) => { startAccount(mode); V.tab = 'profile'; V.pages = []; go('account'); setTimeout(() => document.getElementById('acc-email')?.focus({ preventScroll: true }), 80); },
@@ -1150,7 +1150,7 @@ function showFirstVisit(settingsOnly = false) {
   const el = openLayer('', { onClose: () => {
     window.removeEventListener('appinstalled', installed);
     if (settingsOnly) return;
-    if (toWelcome) setTimeout(() => openWelcome(wctx), 250); // дальше — «Свой машинист» (2.48)
+    if (toWelcome) setTimeout(() => openWelcome(wctx), 250); // дальше — «Свой машинист» (2.49)
     else { setOnboarded().catch(() => {}); scheduleTours(); }
   } });
   const act = (id, label, primary = false) => `<button type="button" class="btn ${primary ? 'btn-primary' : 'btn-ghost'}" data-first="${id}">${label}</button>`;
@@ -1319,7 +1319,7 @@ async function start() {
   if (lockOn()) await lockScreen();
   takeBack();
   render();
-  // первый запуск — и по ссылке-приглашению коллеги: код запомнится, а аккаунт предложим на шаге «Сохраните персонажа» (2.48)
+  // первый запуск — и по ссылке-приглашению коллеги: код запомнится, а аккаунт предложим на шаге «Сохраните персонажа» (2.49)
   if (!S.onboarded && !redirect && (!location.hash || inviteFromHash(location.hash))) showFirstVisit();
   if (accountRedirect(redirect)) { V.tab = 'profile'; V.pages = []; go('account'); }
   // ссылка с поездками от напарника (данные после «#» — сервер их не видел)
