@@ -6,11 +6,11 @@ import { bonusRecordId, isBonusRecord, meanBonus, summarizeBonus } from './paysl
 import { emptyLearn, normalizeLearn } from './learn-state.js';
 import { setNormWeek, normWeekOf } from './calendar.js';
 
-// minRest — общий минимальный отдых в пункте оборота, minShiftRest — минимальный междусменный отдых (мин).
+// minRest — общий минимальный отдых в пункте оборота (с 2.47 по умолчанию 3 ч — приказ № 339, п. 45; просьба Никиты), minShiftRest — минимальный междусменный отдых (мин).
 // houses — свой минимум для домов отдыха: { [ключ станции]: { name, minRest } }.
 // pay — наборы тарифных ставок: { assistant: {...}, driver: {...} } (см. pay.js).
 // normWeek — по какой неделе считать норму и отвлечения (2.24.9): 6 — шестидневка, как на листке в депо; 5 — пятидневка.
-export const DEFAULT_SETTINGS = { id: 'settings', theme: 'dark', minRest: 240, minShiftRest: 16 * 60, dayOffMin: 60 * 60, tz: 'Europe/Moscow', houses: {}, pay: {}, normWeek: 6 };
+export const DEFAULT_SETTINGS = { id: 'settings', theme: 'dark', minRest: 180, minShiftRest: 16 * 60, dayOffMin: 60 * 60, tz: 'Europe/Moscow', houses: {}, pay: {}, normWeek: 6 };
 export const DEFAULT_PROFILE = { id: 'profile', name: '', role: 'assistant', depot: '', klass: '', photo: '', phone: '' };
 
 export const S = {

@@ -34,7 +34,7 @@ test('кнопки «Открыть» ведут на существующие �
       const m = focus.match(/^#([\w-]+)$/) || focus.match(/^\[data-act=([\w-]+)\]$/);
       assert.ok(m, `${it.id}: простой селектор ${focus}`);
       const needle = focus.startsWith('#') ? `id="${m[1]}"` : `data-act="${m[1]}"`;
-      assert.ok(code.includes(needle), `${it.id}: ${needle} есть в коде`);
+      assert.ok(code.includes(needle) || code.includes(`sec('${m[1]}'`), `${it.id}: ${needle} есть в коде`); // 2.47: разделы ставок — через sec('pay-…')
     }
   }
 });

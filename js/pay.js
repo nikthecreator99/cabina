@@ -380,10 +380,14 @@ export function payMonth(y, m, trips, absences, cfg, statsOf, { overRest } = {})
   const donorPay = donorHours * cfg.avgHour;
   L('donor', 'Донорские дни', donorPay, { hours: donorHours });
   res.donorDays = donorDays;
+  // командировка (2.47, ст. 167 ТК): средний заработок за дни командировки — средний за час × часы этих дней по календарю
+  const bizHours = sum.absByType?.biz || 0;
+  const bizPay = bizHours * cfg.avgHour;
+  L('biz', 'Командировка (по среднему)', bizPay, { hours: bizHours });
   res.sickDays = sickDays;
   res.studyDays = studyDays;
   res.rate = avg ? 0 : rateEnd;
-  const gross = withBonus + regBase * regional / 100 + sickPay + studyPay + donorPay;
+  const gross = withBonus + regBase * regional / 100 + sickPay + studyPay + donorPay + bizPay;
   if (!avg) res.law = lawCheck({ acc, bonusPct: cfg.bonus, workMin: sum.work, holidayMin: sum.holiday, O, Ow, hOw, depotOver: overOther + overOther2 + overWeekend,
     shifts: sum.monthTrips.filter((t) => { const st = statsOf(t); return !st.live && monthKeyOf(st.start) === mk; }).length, mk, regional, useShifts });
   res.workPay = round2(workPay);
@@ -445,7 +449,7 @@ export function payTotal(months) {
     for (const d of r.deductions) add(out.deductions, d);
     out.gross += r.gross; out.net += r.net; out.comp += r.comp || 0;
   }
-  const order = ['avg', 'base', 'pass', 'wait', 'reserve', 'night', 'harm', 'klass', 'holiday', 'heavy', ...sectionRates.map((pct) => `section${pct}`), 'overOther', 'overOther2', 'overWeekend', 'shift1', 'shift2', 'overRest', 'bonus', 'rk', 'sn', 'zone', 'bam', 'sick', 'study', 'donor', 'ndfl', 'union', 'pension', 'alimony'];
+  const order = ['avg', 'base', 'pass', 'wait', 'reserve', 'night', 'harm', 'klass', 'holiday', 'heavy', ...sectionRates.map((pct) => `section${pct}`), 'overOther', 'overOther2', 'overWeekend', 'shift1', 'shift2', 'overRest', 'bonus', 'rk', 'sn', 'zone', 'bam', 'sick', 'study', 'donor', 'biz', 'ndfl', 'union', 'pension', 'alimony'];
   const byOrder = (a, b) => order.indexOf(a.key) - order.indexOf(b.key);
   out.lines = [...out.lines.values()].sort(byOrder).map((l) => ({ ...l, amount: round2(l.amount) }));
   out.deductions = [...out.deductions.values()].sort(byOrder).map((d) => ({ ...d, amount: round2(d.amount) }));
@@ -473,7 +477,7 @@ export const parseDateKey = (k) => parseLocal(`${k}T00:00`);
 // средний за день × дни отпуска; нерабочие праздничные дни внутри отпуска в дни отпуска не входят (ст. 120).
 // Учитываем только месяцы, где есть поездки (до CABINA записей нет); считаем, если таких месяцев хотя бы 6.
 export const VAC_MIN_MONTHS = 6;
-const EXCLUDED = ['sick', 'vacation', 'study', 'medical', 'donor'];
+const EXCLUDED = ['sick', 'vacation', 'study', 'medical', 'donor', 'biz', 'tech', 'unpaid', 'other'];
 export function vacationDays(startKey, endKey) {
   let n = 0;
   for (let t = Date.parse(`${startKey}T00:00Z`), e = Date.parse(`${endKey}T00:00Z`), g = 0; t <= e && g < 400; t += 86400000, g++) {
@@ -513,7 +517,7 @@ export function vacationPay(startKey, endKey, trips, absences, cfg, statsOf, { o
     const mk = `${y}-${String(m).padStart(2, '0')}`;
     if (!tripMonths.has(mk)) continue;
     const r = payMonth(y, m, trips, others, cfg, statsOf, { overRest });
-    const paid = ['sick', 'study', 'donor'].reduce((n, k) => n + (r.lines.find((l) => l.key === k)?.amount || 0), 0);
+    const paid = ['sick', 'study', 'donor', 'biz'].reduce((n, k) => n + (r.lines.find((l) => l.key === k)?.amount || 0), 0);
     const cal = new Date(Date.UTC(y, m, 0)).getUTCDate();
     const off = Math.min(cal, EXCLUDED.reduce((s, type) => s + absDaysInMonth(others, y, m, type), 0));
     if (off >= cal) continue;

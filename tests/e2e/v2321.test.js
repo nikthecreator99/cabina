@@ -17,8 +17,9 @@ test('напарник — самым первым полем формы, над
   const { context, page, errors } = await openApp(env);
   await page.locator('[data-act=add-trip]').click();
   const f = sheet(page);
-  const order = await f.locator('.field').evaluateAll((els) => els.slice(0, 2).map((e) => (e.querySelector('#tf-mates') ? 'mates' : e.querySelector('#tf-route-cap') ? 'route' : '?')));
-  assert.deepEqual(order, ['mates', 'route']);
+  // 2.47: напарник, потом явка и конец работы, потом участок
+  const order = await f.locator('.field').evaluateAll((els) => els.slice(0, 4).map((e) => (e.querySelector('#tf-mates') ? 'mates' : e.querySelector('#tf-route-cap') ? 'route' : e.querySelector('#tf-sd') ? 'start' : e.querySelector('#tf-ed') ? 'end' : '?')));
+  assert.deepEqual(order, ['mates', 'start', 'end', 'route']);
   const yM = (await f.locator('#tf-add-mate').boundingBox()).y;
   const yR = (await f.locator('[data-act=pick-route]').boundingBox()).y;
   assert.ok(yM < yR, 'кнопка «Напарник» выше участка');
