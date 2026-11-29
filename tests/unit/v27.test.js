@@ -77,7 +77,8 @@ test('тяжёлый поезд: вес больше нормы маршрута
   assert.deepEqual({ hours: h.hours, pct: h.pct, amount: h.amount, label: h.label }, { hours: 10, pct: 15, amount: 450, label: 'Тяжёлые и длинносоставные поезда' });
   // премия и районный начисляются и на эту доплату
   const rb = payMonth(2026, 10, [both], [], cfgOf({ bonus: 10, rk: 20 }), st);
-  assert.equal(line(rb, 'bonus').amount, Math.round((13 * 300 + 450) * 0.1 * 100) / 100);
+  // (ожидание следования — голый тариф, без премии: 2.45.5)
+  assert.equal(line(rb, 'bonus').amount, Math.round((12 * 300 + 450) * 0.1 * 100) / 100);
   // за поездку — тоже
   assert.equal(tripPay(both, st(both), cfg).gross, 13 * 300 + 450);
   // свой процент

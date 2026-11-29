@@ -92,7 +92,7 @@ function collect(p) {
   const keys = new Set(months.map(([y, m]) => mkOf(y, m)));
   const sums = months.map(([y, m]) => monthSummary(y, m, S.trips, S.absences));
   const currentMonth = monthKeyOf(nowLocal());
-  const R = { months, sums, keys, work: 0, norm: 0, overtime: 0, underwork: 0, night: 0, holiday: 0, wait: 0, abs: { sick: 0, vacation: 0, medical: 0, study: 0 } };
+  const R = { months, sums, keys, work: 0, norm: 0, overtime: 0, underwork: 0, night: 0, holiday: 0, wait: 0, abs: { sick: 0, vacation: 0, medical: 0, study: 0, donor: 0 } };
   for (const s of sums) {
     R.work += s.work; R.norm += s.normMin; R.overtime += s.overtime; R.night += s.night; R.holiday += s.holiday; R.wait += s.wait || 0;
     R.underwork += finishedMonthShortfall(s, currentMonth);
@@ -310,7 +310,7 @@ function monthCalendar(y, m) {
     const what = { work: 'работа', dayoff: 'выходной', free: 'пусто' }[cls] || ABS_TYPES[abs.get(k)]?.label.toLowerCase() || '';
     cells += `<button class="cal-d ${cls} ${kind === 'holiday' ? 'hol' : ''} ${kind === 'weekend' || kind === 'off' || kind === 'holiday' ? 'we' : ''}" data-act="cal-day" data-d="${k}" aria-label="${d} ${MONTHS_GEN[m - 1]}: ${what}">${d}</button>`;
   }
-  const lg = [['work', 'работа'], ['dayoff', 'выходной'], ['free', 'отдых'], ['abs-sick', 'больничный'], ['abs-vacation', 'отпуск'], ['abs-medical', 'медкомиссия'], ['abs-study', 'учёба']]
+  const lg = [['work', 'работа'], ['dayoff', 'выходной'], ['free', 'отдых'], ['abs-sick', 'больничный'], ['abs-vacation', 'отпуск'], ['abs-medical', 'медкомиссия'], ['abs-study', 'учёба'], ['abs-donor', 'донорский день']]
     .filter(([c]) => used.has(c)).map(([c, l]) => `<span><i class="cal-d ${c}"></i>${l}</span>`).join('');
   return `<div class="cal"><div class="hint cal-tip">Нажмите на день: у рабочего — сводка по поездке, у пустого — отвлечение или выходной.</div><div class="cal-wd">${['пн', 'вт', 'ср', 'чт', 'пт', 'сб', 'вс'].map((w) => `<span>${w}</span>`).join('')}</div><div class="cal-grid">${cells}</div><div class="cal-lg">${lg}</div></div>`;
 }
@@ -483,6 +483,19 @@ function slipHtml(t, { single }) {
   </section>`;
 }
 
+// «По закону положено» (2.45.5, просьба Никиты): справка, в итог не входит. Показываем, только если закон даёт больше
+function lawHtml(law) {
+  if (!law || !(law.diff >= 1)) return '';
+  const r = (label, v) => (v >= 1 ? `<div class="slip-row"><span>${label}</span><b>+${fmtRub(v, true)}</b></div>` : '');
+  return block('По закону может быть больше', `<section class="slip law-box" id="st-law">
+    ${r('Сверхурочные', law.over)}${r('Праздничные', law.hol)}
+    <div class="slip-row total"><span>Всего<small>с районным и северными</small></span><b>≈ +${fmtRub(law.diff, true)}</b></div>
+    <div class="hint">Депо считает доплату за переработку и праздники от тарифной ставки. По закону — от всего заработка за час: с ночными, вредностью, классом, доплатой за тяжёлый поезд и премией (постановления Конституционного суда № 26-П и 35-П, ст. 152 и 153 ТК).
+    С 1 сентября 2026 года при суммированном учёте первые 2 часа сверхурочных в каждой смене — в полуторном размере, дальше — в двойном. В CABINA в итог это не входит.</div>
+    <details class="law-more"><summary>Что с этим делать</summary><div class="hint">Это ориентир, а не расчёт бухгалтерии: предел 120 часов сверхурочных за год и правила вашего коллективного договора здесь не учтены. Если разница большая — спросите в расчётном отделе или в профсоюзе, как считали доплату.</div></details>
+  </section>`);
+}
+
 function payView(R) {
   const cfg = myPay();
   let premiumHint = '';
@@ -513,6 +526,7 @@ function payView(R) {
     if (nz.length) html += block('По месяцам', `<div class="rows">${nz.map(([r, [y, m]]) => `<button class="r link" data-act="st-month" data-y="${y}" data-m="${m}"><span class="grow">${MONTHS[m - 1]} ${y}</span><span class="muted">${fmtHours(r.sum.work / 60)}</span><b>${fmtRub(r.net)}</b>${small(I.right, 16)}</button>`).join('')}</div>`);
   }
   html += block(ST.period === 'month' ? 'Квиток' : 'Квиток за период', slipHtml(total, { single: months.length === 1 ? months[0] : null }));
+  html += lawHtml(total.law);
   if (ST.period === 'month') html += `<button class="btn btn-ghost" data-act="slip-pdf">${I.download} Скачать квиток в PDF</button>`;
   html += `<div class="notice">${I.info}<div><b>Расчёт ориентировочный, итог — по вашему расчётному листку.</b> Отпускные, техучёба и разовые выплаты не учитываются. Больничный — если в «Тарифных ставках» указана оплата одного дня.</div></div>`;
   // тестовый режим «оплата по сменам» — чтобы не спутать с обычным расчётом

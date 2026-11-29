@@ -160,18 +160,31 @@ export function tableItems(rows, nowMs, mine = S.trips) {
 // ---- окна ----
 export function openTableExport() {
   const now = nowLocal(); const d = new Date(now);
-  const y = d.getUTCFullYear(); const m = d.getUTCMonth();
-  const PER = [['month', `${MONTHS[m]}`], ['year', `${y} год`], ['all', 'Всё время']];
-  let per = 'year'; let money = false;
+  const Y = d.getUTCFullYear(); const M = d.getUTCMonth();
+  // 2.45.x (просьба Никиты 28.11.2026): любой месяц и любой год — стрелками, от первой законченной поездки до сегодня
+  const PER = [['month', 'Месяц'], ['year', 'Год'], ['all', 'Всё время']];
+  let per = 'year'; let money = false; let y = Y; let m = M;
   const cfg = myPay();
-  const pick = () => S.trips.filter((t) => {
-    if (!t.end || isLive(t)) return false;
+  const done = S.trips.filter((t) => t.end && !isLive(t));
+  const first = done.reduce((a, t) => Math.min(a, statsOf(t).start), Infinity);
+  const f0 = Number.isFinite(first) ? new Date(first) : d;
+  const minIdx = Math.min(f0.getUTCFullYear() * 12 + f0.getUTCMonth(), Y * 12 + M);
+  const idx = () => (per === 'year' ? y * 12 + 11 : y * 12 + m);
+  const canPrev = () => (per === 'year' ? y * 12 > minIdx : idx() > minIdx);
+  const canNext = () => (per === 'year' ? y < Y : idx() < Y * 12 + M);
+  const shift = (k) => {
+    if (per === 'year') { y += k; if (y === Y && m > M) m = M; return; }
+    const i = y * 12 + m + k; y = Math.floor(i / 12); m = i % 12;
+  };
+  const title = () => (per === 'year' ? `${y} год` : `${MONTHS[m]} ${y}`);
+  const pick = () => done.filter((t) => {
     const s = new Date(statsOf(t).start);
     return per === 'all' || (s.getUTCFullYear() === y && (per === 'year' || s.getUTCMonth() === m));
   });
   const el = openLayer(sheet({
     title: 'Поездки в таблицу',
-    body: `<div class="field"><div class="label">За какой период</div><div class="seg" id="tx-per">${PER.map(([k, l]) => `<button type="button" data-per="${k}" aria-pressed="${k === per}">${esc(l)}</button>`).join('')}</div></div>
+    body: `<div class="field"><div class="label">За какой период</div><div class="seg" id="tx-per">${PER.map(([k, l]) => `<button type="button" data-per="${k}" aria-pressed="${k === per}">${esc(l)}</button>`).join('')}</div>
+        <div class="period-switch" id="tx-nav" style="margin-top:10px"><button type="button" class="icon-btn" id="tx-prev" aria-label="Раньше">${I.left}</button><div class="period-title" id="tx-title" aria-live="polite"></div><button type="button" class="icon-btn" id="tx-next" aria-label="Позже">${I.right}</button></div></div>
       ${hasRate(cfg) ? `<div class="switch-row"><div class="grow"><div style="font-weight:700">Добавить заработок</div><div class="hint">Ориентировочно, на руки — по вашим ставкам</div></div>
         <button type="button" class="switch" role="switch" id="tx-money" aria-checked="false" aria-label="Добавить заработок в таблицу"></button></div>` : ''}
       <div class="hint" id="tx-count"></div>
@@ -182,6 +195,10 @@ export function openTableExport() {
   const paint = () => {
     const n = pick().length;
     for (const b of el.querySelectorAll('[data-per]')) b.setAttribute('aria-pressed', String(b.dataset.per === per));
+    el.querySelector('#tx-nav').hidden = per === 'all';
+    el.querySelector('#tx-title').textContent = title();
+    el.querySelector('#tx-prev').disabled = !canPrev();
+    el.querySelector('#tx-next').disabled = !canNext();
     el.querySelector('#tx-money')?.setAttribute('aria-checked', String(money));
     el.querySelector('#tx-count').textContent = n ? `В таблице будет ${n} ${plural(n, 'поездка', 'поездки', 'поездок')}` : 'За этот период законченных поездок нет';
     el.querySelector('#tx-save').disabled = !n;
@@ -191,6 +208,7 @@ export function openTableExport() {
     const b = e.target.closest('button');
     if (!b) return;
     if (b.dataset.per) { per = b.dataset.per; paint(); return; }
+    if (b.id === 'tx-prev' || b.id === 'tx-next') { if (b.id === 'tx-prev' ? canPrev() : canNext()) shift(b.id === 'tx-prev' ? -1 : 1); paint(); return; }
     if (b.id === 'tx-money') { money = !money; paint(); return; }
     if (b.dataset.act === 'tx-save') {
       const list = pick();
