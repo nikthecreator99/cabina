@@ -158,14 +158,15 @@ test('«Считать зарплату по среднему» (2.6): пере�
   const { context, page, errors } = await openApp(env);
   await seed(page, { settings: { pay: PAY }, trips: [{ id: 'a', start: '2026-10-14T08:00', end: '2026-10-14T12:00' }] });
   await workPage(page, 'tariffs');
+  await page.locator('#pay-avg:not(.open) [data-act=tr-sec]').click(); // 2.47: раздел раскрывается строкой
   const sw = page.locator('#pay-mode [data-act=pay-mode]');
   assert.equal(await sw.getAttribute('aria-checked'), 'false', 'по умолчанию — по тарифу');
   // 2.7: только поле и переключатель, без пояснений про учёбу и техучёбу
   const avgText = await text(page, '#pay-avg');
   assert.match(avgText, /Средний заработок за час[\s\S]*Считать зарплату по среднему/);
   assert.doesNotMatch(avgText, /учёб|сесси/i);
-  // переключатель — в одном блоке со средним, выше ставки
-  assert.ok((await page.locator('#pay-mode').boundingBox()).y < (await page.locator('#pf-rate').boundingBox()).y);
+  // переключатель — в одном блоке со средним; с 2.47 строка среднего — ниже ставки
+  assert.ok((await page.locator('#pay-mode').boundingBox()).y > (await page.locator('#pf-rate').boundingBox()).y);
   assert.equal(await page.locator('#pf-oklad').count(), 0, 'оклад теперь в «Карьере»');
   await page.fill('#pf-avgHour', '600');
   await page.locator('#pf-avgHour').blur();
@@ -174,7 +175,8 @@ test('«Считать зарплату по среднему» (2.6): пере�
   await page.waitForFunction(() => document.querySelector('#pay-mode [data-act=pay-mode]')?.getAttribute('aria-checked') === 'true');
   assert.equal(await page.locator('#pf-rate').count(), 0, 'тарифная ставка скрыта');
   // больничный и удержания остаются
-  assert.equal(await page.locator('#pf-sickDay').count(), 1);
+  assert.equal(await page.locator('#pay-sick').count(), 1);
+  await page.locator('#pay-ded:not(.open) [data-act=tr-sec]').click(); // 2.47: удержания — строкой
   assert.equal(await page.locator('#pf-union').count(), 1);
   assert.equal(await page.locator('#pf-pension').count(), 1);
   await tab(page, 'home');
@@ -187,7 +189,7 @@ test('«Считать зарплату по среднему» (2.6): пере�
   await workPage(page, 'tariffs');
   await page.locator('#pay-mode [data-act=pay-mode]').click();
   await page.waitForSelector('#pf-rate');
-  assert.equal(await page.locator('#pf-rate').inputValue(), '300');
+  assert.equal(await page.locator('#pf-rate').inputValue(), '300,00'); // 2.47: ставка — с копейками
   assert.deepEqual(errors, []);
   await context.close();
 });

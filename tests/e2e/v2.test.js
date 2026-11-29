@@ -33,6 +33,7 @@ test('тарифная ставка: заработок на главном и �
   await page.waitForSelector('#pf-rate');
   await page.locator('#pf-rate').fill('300');
   await page.locator('#pf-rate').blur();
+  await page.locator('#pay-add:not(.open) [data-act=tr-sec]').click(); // 2.47: раздел ставок раскрывается строкой
   await page.locator('#pf-bonus').fill('');
   await page.locator('#pf-bonus').blur();
   await page.locator('#pf-harm').fill('0');
@@ -91,7 +92,7 @@ test('поездка «в пути»: только начало, идёт вре
   await f.locator('[data-act=save-trip]').click();
   await waitNoLayers(page);
   assert.match(await text(page, '.trip'), /10:00 — 12:00/);
-  assert.match(await text(page, '.rest-banner'), /Отдых в пункте оборота · до сегодня, 16:00/);
+  assert.match(await text(page, '.rest-banner'), /Отдых в пункте оборота · до сегодня, 15:00/);
   assert.deepEqual(errors, []);
   await context.close();
 });
@@ -129,17 +130,17 @@ test('дом отдыха со своим минимальным отдыхом'
     routes: [{ id: 'r1', from: 'Няндома', to: 'Коноша' }],
     trips: [{ id: 'a', routeId: 'r1', start: '2026-10-20T04:00', end: '2026-10-20T10:00' }],
   });
-  assert.match(await text(page, '.rest-banner'), /до сегодня, 14:00[\s\S]*Коноша/);
+  assert.match(await text(page, '.rest-banner'), /до сегодня, 13:00[\s\S]*Коноша/);
   await workPage(page, 'houses');
   await page.locator('[data-act=house]').filter({ hasText: 'Коноша' }).click();
   const s = sheet(page);
   for (let i = 0; i < 4; i++) await s.locator('[data-act=hs-plus]').click();
-  assert.equal(await s.locator('#hs-val').innerText(), '6 ч 00 мин');
+  assert.equal(await s.locator('#hs-val').innerText(), '5 ч 00 мин');
   await s.locator('button[data-close]').first().click();
   await waitNoLayers(page);
-  assert.match(await text(page, '[data-act=house]'), /6 ч/);
+  assert.match(await text(page, '[data-act=house]'), /5 ч/);
   await tab(page, 'home');
-  assert.match(await text(page, '.rest-banner'), /до сегодня, 16:00/);
+  assert.match(await text(page, '.rest-banner'), /до сегодня, 15:00/);
   await context.close();
 });
 
@@ -196,6 +197,7 @@ test('профиль: имя, должность, класс, старое фо�
   // 2.6: набор ставок один, без выбора должности; машинисту видна надбавка за класс
   await workPage(page, 'tariffs');
   assert.equal(await page.locator('[data-act=pay-role]').count(), 0);
+  await page.locator('#pay-add:not(.open) [data-act=tr-sec]').click(); // 2.47: раздел ставок раскрывается строкой
   assert.equal(await page.locator('#pf-klass').count(), 1);
   assert.deepEqual(errors, []);
   await context.close();

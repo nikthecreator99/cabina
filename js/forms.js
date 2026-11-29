@@ -11,10 +11,10 @@ import {
 import {
   tripStats, validateTrip, parseLocal, fmtLocal, fmtDur, fmtHours, turnaroundRest,
   autoAbsenceHours, absenceBreakdown, absenceMonths, validateAbsence, monthSummary, DAY, MIN, LEGS_MAX, LEG_NAMES, legsOf,
-  afterPassWait,
+  afterPassWait, absCutsNorm, ABS_NAME_MAX,
 } from './calc.js';
 import { normDay } from './calendar.js';
-import { routeEnds, sameSt, houseOf, houseMinRest, computeHomeRest, queueUntil, dayOffMin, dayOffUntil, restEndOf, HOME_PICKS } from './rest.js';
+import { routeEnds, sameSt, houseOf, houseMinRest, computeHomeRest, queueUntil, dayOffMin, dayOffUntil, restEndOf, HOME_PICKS, lastFinished } from './rest.js';
 import { tripPay, overRestIntervals, hasRate, sectionPct, fmtRub, vacationPay, VAC_MIN_MONTHS, vacationAid, VAC_AID_PCT, VAC_AID_MONTHS } from './pay.js';
 import { careerOf, myOklad } from './career.js';
 import { offerMedReminder, lastMedical, medFormHtml, medClick, medChange } from './med.js';
@@ -34,7 +34,7 @@ const $ = (root, sel) => root.querySelector(sel);
 const setHTML = (node, html) => { if (node && node.__html !== html) { node.innerHTML = html; node.__html = html; } };
 const addDays = (key, n) => fmtLocal(parseLocal(`${key}T00:00`) + n * DAY).slice(0, 10);
 // Отвлечения, на которые поездка попадать не должна (медкомиссия — с 2.21.7: Никита — «в день медкомиссии поездки быть не может»)
-const ABS_CLASH = { sick: 'больничный', vacation: 'отпуск', study: 'учёбу', medical: 'медкомиссию', donor: 'донорский день' };
+const ABS_CLASH = { sick: 'больничный', vacation: 'отпуск', study: 'учёбу', medical: 'медкомиссию', donor: 'донорский день', unpaid: 'день за свой счёт' };
 const timesKey = (t) => JSON.stringify([t?.start || '', t?.end || '', (t?.passenger || []).map((p) => [p.start, p.end]), (t?.waiting || []).map((p) => [p.start, p.end])]);
 const daysIn = (a, b) => Math.round((Date.parse(`${b}T00:00Z`) - Date.parse(`${a}T00:00Z`)) / DAY) + 1;
 const monthName = (mk) => `${MONTHS[+mk.slice(5, 7) - 1]} ${mk.slice(0, 4)}`;
@@ -51,7 +51,16 @@ export const ABS_TYPES = {
   study: { label: 'Учёба', icon: I.learn, cls: 'c-study', color: 'var(--study)' },
   // 2.45.5 (просьба Никиты 29.11.2026): день отдыха за сдачу крови, ст. 186 ТК — оплачивается по среднему, как учёба
   donor: { label: 'Донорский день', icon: I.donor, cls: 'c-donor', color: 'var(--donor)' },
+  // 2.47 (решение Никиты 29.11.2026, по разбору экранов): командировка — по среднему за час (ст. 167 ТК), техучёба —
+  // только норма, «За свой счёт» — из нормы НЕ вычитается (за недоработку по этим дням доплаты не будет),
+  // «Другое» — своё название и выбор «вычитать из нормы»
+  biz: { label: 'Командировка', pick: 'Команди\u00adровка', icon: I.briefcase, cls: 'c-biz', color: 'var(--biz)' },
+  tech: { label: 'Техучёба', icon: I.techStudy, cls: 'c-tech', color: 'var(--tech)' },
+  unpaid: { label: 'За свой счёт', icon: I.unpaid, cls: 'c-unpaid', color: 'var(--unpaid)' },
+  other: { label: 'Другое', icon: I.more, cls: 'c-other', color: 'var(--other-abs)' },
 };
+// название отвлечения: у «Другого» — то, что вписал человек
+export const absLabel = (a) => (a?.type === 'other' && String(a.name || '').trim() ? String(a.name).trim().slice(0, ABS_NAME_MAX) : (ABS_TYPES[a?.type] || ABS_TYPES.sick).label);
 
 function errorBox(msg) { return msg ? `<div class="error-box" role="alert">${I.alert}<span>${esc(msg)}</span></div>` : ''; }
 function showError(el, msg) {
@@ -211,8 +220,12 @@ export function openTripForm(tripId) {
   };
   const wasLive = existing ? isLive(existing) : false;
   const linkedNote = existing ? S.notes.find((n) => n.tripId === existing.id) : null;
+  // 2.47 (разбор экранов, решение Никиты): новая поездка после отдыха в пункте оборота — сразу «обратно»
+  const back = existing ? null : backSuggestion(now);
   const F = {
     routeId: base.routeId && S.routes.some((r) => r.id === base.routeId) ? base.routeId : null,
+    backOn: false, // выбран ли участок из подсказки «обратно»
+    meterOpen: !!base.meters?.sections?.some((row) => Object.values(row || {}).some(Boolean)),
     routeLabel: base.routeLabel || '',
     stFrom: base.stFrom || '', stTo: base.stTo || '', // часть участка (2.25)
     sd: base.start ? base.start.slice(0, 10) : today,
@@ -318,38 +331,41 @@ export function openTripForm(tripId) {
   const types = knownTypes();
   const title = existing ? (wasLive ? (isPending(existing) ? 'Ждёт явки' : 'Поездка в пути') : `Поездка ${dayMonth(parseLocal(existing.start))}`) : 'Новая поездка';
 
+  const why = (t) => `<span class="why">${t}</span>`;
   const body = `
     ${existing ? '<div class="summary-top" id="tf-summary"></div>' : `<div class="trip-imports"><button class="btn btn-ghost" type="button" data-act="tf-receive">${I.qr}<span>От напарника</span></button><button class="btn btn-ghost" type="button" data-act="tf-scan">${I.camera}<span>По фото</span><small class="scan-demo">демо</small></button></div>`}
+    ${back ? `<div class="tf-back" id="tf-back"><div class="tf-back-t">После отдыха в ${esc(back.from)} — <b>обратно в ${esc(back.to)}?</b></div>
+      <div class="quick"><button type="button" class="qchip tf-back-yes" data-act="tf-back" id="tf-back-yes">${esc(back.from)} → ${esc(back.to)}<span class="tick">${small(I.check, 15)}</span></button><button type="button" class="qchip" data-act="tf-back-other" id="tf-back-other">Другой участок</button></div></div>` : ''}
     <div class="field" id="tf-mates-field"><div id="tf-mates"></div></div>
     <div class="field">
-      <div class="label" id="tf-route-cap">Участок <span class="opt">· необязательно</span></div>
-      <button class="pick" type="button" data-act="pick-route">${I.route}<span class="grow" id="tf-route-label"></span>${I.right}</button>
+      <div class="label-row"><label for="tf-sd">Явка</label>${why('когда пришли на работу')}</div>
+      <div class="dt with-now"><input type="date" id="tf-sd" class="input" aria-label="Дата явки"><input type="time" id="tf-st" class="input" aria-label="Время явки"><button type="button" class="btn btn-ghost now-btn" data-act="tf-now" data-k="s" aria-label="Явка — сейчас">Сейчас</button></div>
     </div>
     <div class="field">
-      <label for="tf-sd">Начало поездки</label>
-      <div class="dt"><input type="date" id="tf-sd" class="input" aria-label="Дата начала"><input type="time" id="tf-st" class="input" aria-label="Время начала"></div>
-    </div>
-    <div class="field">
-      <label for="tf-ed">Окончание поездки</label>
-      <div class="dt"><input type="date" id="tf-ed" class="input" aria-label="Дата окончания"><input type="time" id="tf-et" class="input" aria-label="Время окончания"></div>
+      <div class="label-row"><label for="tf-ed">Конец работы</label>${why('пусто — поездка «в пути»')}</div>
+      <div class="dt with-now"><input type="date" id="tf-ed" class="input" aria-label="Дата окончания работы"><input type="time" id="tf-et" class="input" aria-label="Время окончания работы"><button type="button" class="btn btn-ghost now-btn" data-act="tf-now" data-k="e" aria-label="Конец работы — сейчас">Сейчас</button></div>
       <div class="hint" id="tf-end-hint"></div>
+    </div>
+    <div class="field">
+      <div class="label-row"><div class="label" id="tf-route-cap">Участок</div>${why('для километров, доплат и дома отдыха')}</div>
+      <button class="pick" type="button" data-act="pick-route">${I.route}<span class="grow" id="tf-route-label"></span>${I.right}</button>
     </div>
     <div class="field">
       <div class="label">Вид движения</div>
       <button class="pick" type="button" data-act="pick-kind" id="tf-kind" aria-expanded="false">${I.train}<span class="grow" id="tf-kind-label"></span>${I.right}</button>
       <div class="kind-list" id="tf-kind-list" hidden>${Object.entries(TRIP_KINDS).map(([k, v]) => `<button type="button" class="choice" data-kind="${k}"><span>${v.label}<small>${v.hint}</small></span></button>`).join('')}</div>
-      <div class="mini-label" id="tf-train-cap" hidden>Поезд первого локомотива</div>
-      <div id="tf-train"></div>
     </div>
     <div class="field">
-      <label for="tf-lt" id="tf-lt-cap">Тип локомотива</label>
-      <input id="tf-lt" class="input" list="tf-types" placeholder="Например, 2ЭС5К" autocomplete="off" autocapitalize="characters" maxlength="30">
+      <div class="label-row"><div class="label">Локомотив</div>${why('для заметок, наград и статистики')}</div>
+      <div class="two loco-row">
+        <div><label for="tf-lt" id="tf-lt-cap" class="mini-label">Тип локомотива</label>
+        <input id="tf-lt" class="input" list="tf-types" placeholder="тип, 2ЭС5К" autocomplete="off" autocapitalize="characters" maxlength="30"></div>
+        <div><label for="tf-ln" id="tf-ln-cap" class="mini-label">Номер локомотива</label>
+        <input id="tf-ln" class="input" inputmode="numeric" placeholder="номер" autocomplete="off" maxlength="12"></div>
+      </div>
       <datalist id="tf-types">${types.map((t) => `<option value="${esc(t)}">`).join('')}</datalist>
       ${types.length ? `<div class="quick" id="tf-type-quick">${types.slice(0, 10).map((t) => `<button type="button" class="qchip" data-type="${esc(t)}">${esc(t)}</button>`).join('')}</div>` : ''}
-    </div>
-    <div class="field">
-      <label for="tf-ln" id="tf-ln-cap">Номер локомотива</label>
-      <input id="tf-ln" class="input" inputmode="numeric" placeholder="Например, 355" autocomplete="off" maxlength="12">
+      <div class="quick" id="tf-num-quick" hidden></div>
       <div id="tf-loco-notes"></div>
       <div id="tf-note-box" hidden>
         <button type="button" class="add-btn" data-act="add-note" id="tf-add-note">${I.note} Заметка о локомотиве</button>
@@ -361,30 +377,39 @@ export function openTripForm(tripId) {
           ${shareSwitchHtml('tf-note-share', F.noteShared, linkedNote?.id)}
         </div>
       </div>
-      <div data-meter-box></div>
     </div>
-    <div class="field">
+    <div class="field" id="tf-train-field">
+      <div class="label-row"><div class="label" id="tf-train-cap">Поезд</div>${why('для доплаты за тяжёлый и длинный')}</div>
+      <div id="tf-train"></div>
+    </div>
+    <div class="field tf-more-field">
+      <div class="label">Ещё</div>
+      <div class="tf-more" id="tf-more">
+        <button type="button" class="qchip more-chip" data-act="add-pass">${small(I.passenger, 16)} Пассажиром</button>
+        <button type="button" class="qchip more-chip" data-act="add-leg" id="tf-add-leg">${small(I.train, 16)} Смена локомотива</button>
+        <button type="button" class="qchip more-chip" data-act="add-routeno" id="tf-add-routeno">${small(I.file, 16)} № маршрута</button>
+        <button type="button" class="qchip more-chip" data-act="tf-meter" id="tf-add-meter">${small(I.bolt, 16)} Энергия, топливо</button>
+        <button type="button" class="qchip more-chip" data-photo-add>${small(I.camera, 16)} Фото</button>
+      </div>
       <div class="list" id="tf-legs"></div>
-      <button type="button" class="add-btn" data-act="add-leg" id="tf-add-leg">${I.train} Добавить локомотив</button>
-    </div>
-    <div class="field">
       <div class="list" id="tf-pass"></div>
-      <button type="button" class="add-btn" data-act="add-pass">${I.passenger} Следование пассажиром</button>
-      <button type="button" class="add-btn" data-act="add-routeno" id="tf-add-routeno">${I.file} Номер маршрута</button>
       <div id="tf-routeno-field" hidden>
         <label for="tf-rn" class="mini-label">Номер маршрута</label>
-        <input id="tf-rn" class="input" inputmode="numeric" placeholder="Например, 123456" autocomplete="off" maxlength="20">
+        <input id="tf-rn" class="input" inputmode="numeric" placeholder="номер маршрутного листа" autocomplete="off" maxlength="20">
       </div>
+      <div data-meter-box id="tf-meter-box"></div>
+      <div class="trip-photos tf-photos"><input type="file" data-photo-files accept="image/*" multiple hidden>
+        <div class="trip-photo-strip" aria-label="Фотографии поездки"></div>
+        <div class="hint">Фото — только на этом устройстве: не входят в передачу коллеге и резервную копию.</div></div>
     </div>
-    ${tripPhotoFields}
     <div class="field"><div id="tf-calc"></div></div>
-    <div class="field rest-field" id="tf-rest-field">
+    <div class="field rest-field" id="tf-rest-field" hidden>
       <div class="label" id="tf-rest-cap">Вид отдыха после поездки<span class="req" id="tf-rest-req" hidden> · обязательно</span></div>
       <div class="seg accent" id="tf-rest">
         <button type="button" data-rest="turnaround">${I.bed2}<span>Отдых в пункте оборота</span></button>
         <button type="button" data-rest="home">${I.home2}<span>Домашний отдых</span></button>
       </div>
-      <div class="hint" id="tf-rest-hint" hidden>Отдых можно выбрать, когда укажете время окончания поездки.</div>
+      <div class="hint" id="tf-rest-hint" hidden>Отдых можно выбрать, когда укажете конец работы.</div>
       <div class="hint" id="tf-rest-why" hidden></div>
       <div id="tf-rest-calc"></div>
       <div class="list" id="tf-home"></div>
@@ -408,6 +433,11 @@ export function openTripForm(tripId) {
   function renderRoute() {
     // 2.25 (Никита): участок выбирается только в окне — без «последних» под полем
     $(el, '#tf-route-label').innerHTML = pickLabelHtml(F);
+    if (back) {
+      const e = legEnds(F);
+      F.backOn = !!e && sameSt(e.from, back.from) && sameSt(e.to, back.to);
+      $(el, '#tf-back-yes').setAttribute('aria-pressed', String(F.backOn));
+    }
     renderLegsParts(); // подсказки маршрута второго локомотива зависят от первого
   }
   function renderEndHint() {
@@ -419,6 +449,11 @@ export function openTripForm(tripId) {
   }
   function renderTypeChips() {
     el.querySelectorAll('[data-type]').forEach((b) => b.setAttribute('aria-pressed', String(locoKey(b.dataset.type, '') === locoKey(F.locoType, ''))));
+    // недавние номера этого типа — нажатием (2.47): на одних и тех же машинах ездят часто
+    const nums = recentNumbers(F.locoType, base.id).filter((n) => n !== normNum(F.locoNumber)).slice(0, 4);
+    const q = $(el, '#tf-num-quick');
+    q.hidden = !nums.length || !!normNum(F.locoNumber);
+    setHTML(q, nums.map((n) => `<button type="button" class="qchip" data-lnum="${esc(n)}">№${esc(n)}</button>`).join(''));
   }
   // заметка — только когда введён номер локомотива: кнопка «+», по нажатию — поле
   function renderNoteBox() {
@@ -441,9 +476,10 @@ export function openTripForm(tripId) {
   // Вес, оси и условная длина первого поезда.
   function renderTrain() {
     const box = $(el, '#tf-train');
-    $(el, '#tf-train-cap').hidden = !F.legs.length;
+    $(el, '#tf-train-cap').textContent = F.legs.length ? 'Поезд первого локомотива' : 'Поезд';
+    // 2.47: подписи вместо чисел-образцов — серые «6000 · 280 · 71» выглядели как уже вписанные
     const f = (k, label, ph, max) => `<div><label for="tf-${k}" class="mini-label">${label}</label><input class="input" id="tf-${k}" data-tf="${k}" inputmode="numeric" maxlength="${max}" autocomplete="off" placeholder="${ph}" value="${esc(F[k])}"></div>`;
-    if (!box.querySelector('#tf-weight')) setHTML(box, `<div class="train-row">${f('weight', 'Вес, т (брутто)', '6000', 6)}${f('axles', 'Кол-во осей', '280', 4)}${f('length', 'Длина, усл. ваг.', '71', 4)}</div>`);
+    if (!box.querySelector('#tf-weight')) setHTML(box, `<div class="train-row">${f('weight', 'Вес, т (брутто)', '', 6)}${f('axles', 'Кол-во осей', '', 4)}${f('length', 'Длина, усл. ваг.', '', 4)}</div>`);
   }
   // ---- смена локомотива (2.19.7): карточки «Второй локомотив», «Третий…» ----
   // откуда и куда ехал предыдущий локомотив — от этого подсказка «обратно» у следующего
@@ -466,16 +502,16 @@ export function openTripForm(tripId) {
         <button type="button" class="icon-btn danger" data-act="del-leg" aria-label="Убрать: ${LEG_NAMES[i].toLowerCase()} локомотив">${I.trash}</button></div>
       <div class="mini-label">Когда сменили локомотив</div>
       <div class="dt"><input type="date" class="input" data-lf="sd" value="${esc(l.sd)}" aria-label="Дата смены локомотива"><input type="time" class="input" data-lf="st" value="${esc(l.st)}" aria-label="Время смены локомотива"></div>
-      <div class="mini-label">Участок <span class="opt">· необязательно</span></div>
+      <div class="mini-label">Участок <span class="opt">· для километров и доплат</span></div>
       <button class="pick" type="button" data-act="leg-route">${I.route}<span class="grow" data-leg-route></span>${I.right}</button>
       <div class="quick" data-leg-quick></div>
       <label class="mini-label" for="tf-kind-${i}">Вид движения</label>
       <select class="input" id="tf-kind-${i}" data-lf="kind">${Object.entries(TRIP_KINDS).map(([k, v]) => `<option value="${k}" ${k === l.kind ? 'selected' : ''}>${v.label}</option>`).join('')}</select>
       <div class="two leg-loco">
         <div><label class="mini-label" for="tf-lt-${i}">Тип локомотива</label>
-        <input id="tf-lt-${i}" class="input" data-lf="locoType" list="tf-types" placeholder="2ЭС5К" autocomplete="off" autocapitalize="characters" maxlength="30" value="${esc(l.locoType)}"></div>
+        <input id="tf-lt-${i}" class="input" data-lf="locoType" list="tf-types" placeholder="тип" autocomplete="off" autocapitalize="characters" maxlength="30" value="${esc(l.locoType)}"></div>
         <div><label class="mini-label" for="tf-ln-${i}">Номер</label>
-        <input id="tf-ln-${i}" class="input" data-lf="locoNumber" inputmode="numeric" placeholder="355" autocomplete="off" maxlength="12" value="${esc(l.locoNumber)}"></div>
+        <input id="tf-ln-${i}" class="input" data-lf="locoNumber" inputmode="numeric" placeholder="номер" autocomplete="off" maxlength="12" value="${esc(l.locoNumber)}"></div>
       </div>
       ${legTypes.length ? `<div class="quick">${legTypes.map((t) => `<button type="button" class="qchip" data-ltype="${esc(t)}">${esc(t)}</button>`).join('')}</div>` : ''}
       <div data-leg-notes></div>
@@ -496,13 +532,13 @@ export function openTripForm(tripId) {
     const notes = l.locoType.trim() && normNum(l.locoNumber) ? notesFor(l.locoType, l.locoNumber).filter((n) => n.tripId !== base.id) : [];
     setHTML(card.querySelector('[data-leg-notes]'), l.locoType.trim() && normNum(l.locoNumber) ? locoNotesButton(l.locoType, l.locoNumber, notes.length, 'leg-notes') : '');
     const tb = card.querySelector('[data-leg-train]');
-    if (!tb.querySelector('[data-lf=weight]')) setHTML(tb, `<div class="train-row">${trainField('weight', 'Вес, т (брутто)', '6000', 6, i, l.weight)}${trainField('axles', 'Кол-во осей', '280', 4, i, l.axles)}${trainField('length', 'Длина, усл. ваг.', '71', 4, i, l.length)}</div>`);
+    if (!tb.querySelector('[data-lf=weight]')) setHTML(tb, `<div class="train-row">${trainField('weight', 'Вес, т (брутто)', '', 6, i, l.weight)}${trainField('axles', 'Кол-во осей', '', 4, i, l.axles)}${trainField('length', 'Длина, усл. ваг.', '', 4, i, l.length)}</div>`);
   }
   function renderLegsParts() { F.legs.forEach((_, i) => renderLegParts(i)); }
   // с карточками подписи первого локомотива уточняются: «Тип первого локомотива»
   function renderLegLabels() {
     const many = F.legs.length > 0;
-    setHTML($(el, '#tf-route-cap'), `${many ? 'Участок первого локомотива' : 'Участок'} <span class="opt">· необязательно</span>`);
+    setHTML($(el, '#tf-route-cap'), many ? 'Участок первого локомотива' : 'Участок');
     $(el, '#tf-lt-cap').textContent = many ? 'Тип первого локомотива' : 'Тип локомотива';
     $(el, '#tf-ln-cap').textContent = many ? 'Номер первого локомотива' : 'Номер локомотива';
   }
@@ -510,6 +546,7 @@ export function openTripForm(tripId) {
     $(el, '#tf-legs').innerHTML = F.legs.map(legHtml).join('');
     renderLegsParts();
     $(el, '#tf-add-leg').hidden = F.legs.length >= LEGS_MAX;
+    $(el, '#tf-add-leg').innerHTML = `${small(I.train, 16)} ${F.legs.length ? 'Ещё локомотив' : 'Смена локомотива'}`;
     renderLegLabels();
     renderTrain();
   }
@@ -651,6 +688,7 @@ export function openTripForm(tripId) {
   // без окончания поездки отдых не выбирается, а кнопка внизу — «В путь» (или «Сохранить явку»)
   function renderRest() {
     const open = !F.et;
+    $(el, '#tf-rest-field').hidden = open; // 2.47: вид отдыха — только когда есть конец работы
     if (open && F.restType) { F.restType = null; F.homeChoice = null; F.homeOpen = false; }
     el.querySelectorAll('[data-rest]').forEach((b) => { b.setAttribute('aria-pressed', String(b.dataset.rest === F.restType)); b.disabled = open; });
     $(el, '#tf-rest-hint').hidden = !open;
@@ -662,9 +700,10 @@ export function openTripForm(tripId) {
     if (!need || F.restType) $(el, '#tf-rest-field').classList.remove('need');
     $(el, '#tf-rest').classList.toggle('rest-pulse', !F.restType && need);
     const pending = open && F.sd && F.st && parseLocal(`${F.sd}T${F.st}`) > nowLocal();
-    const label = !open ? 'Сохранить' : pending ? 'Сохранить явку' : 'В путь';
+    // идущую поездку не «отправляем в путь» второй раз (2.47): у неё — «Сохранить», закончить — «Сейчас» у конца работы
+    const label = !open || (wasLive && !isPending(existing)) ? 'Сохранить' : pending ? 'Сохранить явку' : 'В путь';
     const btn = $(el, '[data-act=save-trip]');
-    if (btn.dataset.label !== label) { btn.dataset.label = label; btn.innerHTML = `${open && !pending ? I.train : I.check} ${label}`; }
+    if (btn.dataset.label !== label) { btn.dataset.label = label; btn.innerHTML = `${label === 'В путь' ? I.train : I.check} ${label}`; }
   }
   const ico = (svg, n) => svg.replace('width="22" height="22"', `width="${n}" height="${n}"`);
   const shiftH = () => fmtDur(S.settings.minShiftRest ?? 960, { short: true });
@@ -681,7 +720,7 @@ export function openTripForm(tripId) {
     const nowMs = nowLocal();
     if (err) {
       const incomplete = !d.start;
-      setHTML(box, `<div class="calc"><div class="calc-row"><span>${incomplete ? 'Заполните начало поездки — здесь появится рабочее время.' : esc(err)}</span></div></div>`);
+      setHTML(box, `<div class="calc"><div class="calc-row"><span>${incomplete ? 'Укажите время явки — здесь появится рабочее время.' : esc(err)}</span></div></div>`);
       setHTML(home, ''); setHTML(rbox, '');
       if (existing) $(el, '#tf-summary').innerHTML = `<div><div class="eyebrow">Рабочее время</div><div class="v">—</div></div>`;
       return;
@@ -799,6 +838,7 @@ export function openTripForm(tripId) {
       <div class="chips" style="justify-content:flex-end">${st.night ? `<span class="chip" style="--c:var(--night)">${ico(I.moon, 14)} ${fmtDur(st.night, { short: true })}</span>` : ''}${st.holiday ? `<span class="chip" style="--c:var(--holiday)">${ico(I.calStar, 14)} ${fmtDur(st.holiday, { short: true })}</span>` : ''}</div>`;
   }
   function meterOwner(box) {
+    if (box.id === 'tf-meter-box') return F;
     const card = box.closest('[data-lid]');
     return card ? F.legs.find(l => l.id === card.dataset.lid) : F;
   }
@@ -829,10 +869,13 @@ export function openTripForm(tripId) {
       });
       body += `<div class="meter-actions"><button type="button" class="qchip" data-meter-act="add">+ Добавить секцию</button></div>`;
     }
+    // у первого локомотива кнопка — в строке «Ещё» (2.47): пока показания не открыты, здесь пусто
+    if (leg === F) { setHTML(box, leg.meterOpen ? `<div class="iv-head-row"><b>${I.bolt} Энергия, топливо</b><button type="button" class="link-btn" data-meter-act="toggle" aria-expanded="true">Скрыть</button></div>${body}` : ''); $(el, '#tf-add-meter').hidden = !!leg.meterOpen; return; }
     setHTML(box, `<button type="button" class="add-btn" data-meter-act="toggle" aria-expanded="${!!leg.meterOpen}">${I.bolt} Эл. энергия/Топливо</button>${body}`);
   }
-  function refreshAll() { renderMeters(el.querySelector('[data-meter-box]'), F); renderEndHint(); renderLocoNotes(); renderTypeChips(); renderRest(); renderCalc(); }
+  function refreshAll() { renderMeters($(el, '#tf-meter-box'), F); renderEndHint(); renderLocoNotes(); renderTypeChips(); renderRest(); renderCalc(); }
 
+  if (back?.sec) setSec(F, back.sec); // участок в эту сторону уже есть — выбираем сразу, «Другой участок» рядом
   renderRoute(); renderKind(); renderTrain(); renderRouteNo(); renderMates(); renderPass(); renderLegs(); refreshAll();
   setTimeout(() => tripFormTour(el), 450);
 
@@ -911,6 +954,7 @@ export function openTripForm(tripId) {
     const legEl = b.closest('#tf-legs [data-lid]');
     if (legEl) { await onLegClick(b, legEl); return; }
     if (b.dataset.type) { F.locoType = b.dataset.type; $(el, '#tf-lt').value = b.dataset.type; refreshAll(); return; }
+    if (b.dataset.lnum) { F.locoNumber = b.dataset.lnum; $(el, '#tf-ln').value = F.locoNumber; refreshAll(); return; }
     if (b.dataset.rest) { if (!F.et) return; F.restType = b.dataset.rest; refreshAll(); return; }
     if (b.dataset.kind) { F.kind = b.dataset.kind; F.kindOpen = false; renderKind(); renderTrain(); renderLegsParts(); refreshAll(); return; }
     if (b.dataset.choice) { F.homeChoice = F.homeChoice === b.dataset.choice ? null : b.dataset.choice; refreshAll(); return; }
@@ -954,8 +998,29 @@ export function openTripForm(tripId) {
       return;
     }
     if (act === 'tf-receive') { closeLayer(el); openReceive(); return; }
+    if (act === 'tf-back') {
+      if (F.backOn) { setSec(F, null); renderRoute(); refreshAll(); return; }
+      let res = back.sec;
+      if (!res) { // своего участка в эту сторону нет — создаём, как «Обратно» у смены локомотива
+        const r = { id: uid(), from: back.from, to: back.to, distanceKm: null, createdAt: Date.now() };
+        await saveRoute(r);
+        res = { routeId: r.id };
+      }
+      setSec(F, res); renderRoute(); refreshAll(); return;
+    }
+    if (act === 'tf-now') {
+      // «Сейчас» у явки и у конца работы (2.47): время — эта минута, поправить можно руками
+      const n = fmtLocal(nowLocal());
+      if (b.dataset.k === 's') { F.sd = n.slice(0, 10); F.st = n.slice(11, 16); $(el, '#tf-sd').value = F.sd; $(el, '#tf-st').value = F.st; autoEnd(); }
+      else { F.ed = n.slice(0, 10); F.et = n.slice(11, 16); F.endTouched = true; $(el, '#tf-ed').value = F.ed; $(el, '#tf-et').value = F.et; }
+      $(el, '[data-error]').innerHTML = '';
+      refreshAll();
+      if (b.dataset.k === 'e') setTimeout(() => $(el, '#tf-rest-field')?.scrollIntoView({ behavior: 'smooth', block: 'center' }), 60);
+      return;
+    }
+    if (act === 'tf-meter') { F.meterOpen = true; renderMeters($(el, '#tf-meter-box'), F); $(el, '#tf-meter-box').scrollIntoView({ behavior: 'smooth', block: 'nearest' }); return; }
     if (act === 'pick-kind') { F.kindOpen = !F.kindOpen; renderKind(); return; }
-    if (act === 'pick-route') {
+    if (act === 'pick-route' || act === 'tf-back-other') {
       const res = await pickRoute(F);
       if (res !== undefined) { setSec(F, res); renderRoute(); refreshAll(); }
     } else if (act === 'add-leg') {
@@ -1086,6 +1151,35 @@ export function openTripForm(tripId) {
     }
   });
   return el;
+}
+
+// «Обратно?» в новой поездке (2.47): последняя законченная поездка — с отдыхом в пункте оборота, не дольше 48 ч назад,
+// и известно, откуда и куда ехал последний локомотив. Участок в обратную сторону: тот же (часть в обратную сторону),
+// иначе свой участок с этими станциями; если нет и его — sec: null (создадим по нажатию, заранее ничего не пишем)
+export function backSuggestion(now = nowLocal()) {
+  const last = lastFinished(now);
+  if (!last || last.restType !== 'turnaround') return null;
+  const st = statsOf(last);
+  if (!Number.isFinite(st.end) || now - st.end > 48 * 60 * MIN) return null;
+  const leg = legsOf(last).at(-1);
+  const e = leg && legEnds(leg);
+  if (!e || !e.from || !e.to || sameSt(e.from, e.to)) return null;
+  const sec = leg.routeId && S.routes.some((r) => r.id === leg.routeId) ? { routeId: leg.routeId, stFrom: e.to, stTo: e.from } : sectionFor(e.to, e.from);
+  return { from: e.to, to: e.from, sec };
+}
+// недавние номера локомотивов этого типа — для быстрых кнопок под номером (2.47)
+function recentNumbers(type, excludeId) {
+  if (!String(type || '').trim()) return [];
+  const key = locoKey(type, '');
+  const seen = new Map();
+  for (const t of S.trips) {
+    if (t.id === excludeId) continue;
+    for (const l of locosOf(t)) {
+      const n = normNum(l.number);
+      if (n && locoKey(l.type, '') === key) seen.set(n, Math.max(seen.get(n) || 0, parseLocal(t.start) || 0));
+    }
+  }
+  return [...seen.entries()].sort((a, b) => b[1] - a[1]).map(([n]) => n);
 }
 
 function recentRoutes(n) {
@@ -1221,17 +1315,25 @@ export function openAbsenceForm(id, { defaultDate, stay = false, type = 'sick' }
     headRight: existing ? `<button class="icon-btn danger" data-act="del-abs" aria-label="Удалить отвлечение">${I.trash}</button>` : '',
     body: `
       <div class="field"><div class="label">Тип отвлечения</div>
-        <div class="type-pick">${Object.entries(ABS_TYPES).map(([k, v]) => `<button type="button" data-type="${k}" style="--c:${v.color}"><span class="tile">${v.icon}</span>${v.label}</button>`).join('')}</div>
+        <div class="type-pick">${Object.entries(ABS_TYPES).map(([k, v]) => `<button type="button" data-type="${k}" style="--c:${v.color}"><span class="tile">${v.icon}</span>${v.pick || v.label}</button>`).join('')}</div>
+      </div>
+      <div class="field" id="af-other" hidden>
+        <label for="af-name">Название</label>
+        <input id="af-name" class="input" maxlength="${ABS_NAME_MAX}" autocomplete="off" placeholder="Например, отгул">
+        <div class="switch-row af-norm-row"><div class="grow"><div style="font-weight:700">Вычитать из нормы</div><div class="hint">Выключите, если эти дни в листке не уменьшают норму часов</div></div>
+          <button type="button" class="switch" role="switch" id="af-norm" aria-label="Вычитать из нормы"></button></div>
       </div>
       <div class="two">
         <div class="field"><label for="af-start">Дата начала</label><input type="date" id="af-start" class="input"></div>
         <div class="field"><label for="af-end">Дата окончания</label><input type="date" id="af-end" class="input"></div>
       </div>
-      <div class="field"><div class="label">Часы, вычитаемые из нормы</div>
+      <div class="field" id="af-hours-field"><div class="label">Часы, вычитаемые из нормы</div>
         <div class="switch-row"><div class="grow"><div style="font-weight:700">По производственному календарю</div><div class="hint">Выходные и праздники не вычитаются</div></div>
           <button type="button" class="switch" role="switch" id="af-auto" aria-label="Автоматический расчёт"></button></div>
         <div id="af-hours"></div>
       </div>
+      <div class="field" id="af-keep" hidden></div>
+      <div class="hint af-why" id="af-why"></div>
       <div class="field" id="af-vac" hidden></div>
       <div class="field" id="af-med" hidden></div>
       <div data-error></div>`,
@@ -1239,7 +1341,34 @@ export function openAbsenceForm(id, { defaultDate, stay = false, type = 'sick' }
   }));
   $(el, '#af-start').value = A.start;
   $(el, '#af-end').value = A.end;
+  $(el, '#af-name').value = A.name || '';
   setTimeout(() => absenceTour(el), 450);
+
+  // что значит вид отвлечения для нормы и денег — одной строкой под датами (2.47)
+  const ABS_WHY = {
+    sick: 'Часы дней больничного уменьшают норму. Оплата — по оплате дня из «Тарифных ставок».',
+    vacation: 'Часы дней отпуска уменьшают норму. Отпускные считаются ниже, ориентировочно.',
+    medical: 'Часы дня медкомиссии уменьшают норму.',
+    study: 'Часы дней учёбы уменьшают норму и оплачиваются по среднему за час.',
+    donor: 'День отдыха за сдачу крови (ст. 186 ТК): часы уменьшают норму и оплачиваются по среднему за час.',
+    biz: 'Часы дней командировки уменьшают норму и оплачиваются по среднему за час (ст. 167 ТК). Суточные и проезд CABINA не считает.',
+    tech: 'Часы техучёбы уменьшают норму. Оплату техучёбы CABINA не считает — смотрите в листке.',
+    unpaid: '',
+    other: '',
+  };
+  // «За свой счёт» (и «Другое» без вычета): часы из нормы не уходят — объясняем, чем это грозит
+  function renderKeep() {
+    const box = $(el, '#af-keep');
+    const keep = !absCutsNorm(A);
+    box.hidden = !keep;
+    $(el, '#af-hours-field').hidden = keep;
+    if (!keep) { box.innerHTML = ''; return; }
+    let h = 0;
+    if (A.start && A.end && A.end >= A.start) h = Object.values(autoAbsenceHours(A.start, A.end)).reduce((n, v) => n + v, 0);
+    box.innerHTML = A.type === 'unpaid'
+      ? `<div class="notice warn-notice" id="af-unpaid">${I.alert}<div><b>Норма не уменьшится${h ? ` — эти ${fmtHours(h)} останутся в ней` : ''}.</b> Дни за свой счёт не оплачиваются. Если в месяце не доработаете норму, доплату за недоработку по этим дням не получите: вы отдыхали по своему желанию.</div></div>`
+      : `<div class="notice" id="af-nonorm">${I.info}<div>Из нормы не вычитается${h ? `: ${fmtHours(h)} по календарю останутся в ней` : ''}. Оплату CABINA не считает.</div></div>`;
+  }
 
   function renderMed() {
     const box = $(el, '#af-med');
@@ -1279,8 +1408,14 @@ export function openAbsenceForm(id, { defaultDate, stay = false, type = 'sick' }
   }
   function render() {
     el.querySelectorAll('[data-type]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.type === A.type)));
+    $(el, '#af-other').hidden = A.type !== 'other';
+    $(el, '#af-norm').setAttribute('aria-checked', String(A.norm !== false));
+    const why = ABS_WHY[A.type] || '';
+    $(el, '#af-why').textContent = why;
+    $(el, '#af-why').hidden = !why;
     renderMed();
     renderVac();
+    renderKeep();
     $(el, '#af-auto').setAttribute('aria-checked', String(A.auto !== false));
     const box = $(el, '#af-hours');
     if (!A.start || !A.end || A.end < A.start) { box.innerHTML = '<div class="hint">Укажите корректный период — расчёт появится здесь.</div>'; return; }
@@ -1314,6 +1449,7 @@ export function openAbsenceForm(id, { defaultDate, stay = false, type = 'sick' }
     if (t.id === 'af-start') { A.start = t.value; if (A.end && A.end < A.start) { A.end = A.start; $(el, '#af-end').value = A.end; } render(); }
     else if (t.id === 'af-end') { A.end = t.value; render(); }
     else if (t.dataset.mk) { A.monthHours = { ...A.monthHours, [t.dataset.mk]: t.value }; return; }
+    else if (t.id === 'af-name') { A.name = t.value; return; }
     else if (t.id === 'med-period') { if (e.type === 'change' && await medChange(e)) renderMed(); return; }
     else return;
     $(el, '[data-error]').innerHTML = '';
@@ -1324,7 +1460,8 @@ export function openAbsenceForm(id, { defaultDate, stay = false, type = 'sick' }
     const b = e.target.closest('button');
     if (!b) return;
     if (b.hasAttribute('data-close')) { closeLayer(el); return; }
-    if (b.dataset.type) { A.type = b.dataset.type; render(); return; }
+    if (b.dataset.type) { A.type = b.dataset.type; render(); if (A.type === 'other' && !String(A.name || '').trim()) $(el, '#af-name').focus(); return; }
+    if (b.id === 'af-norm') { A.norm = A.norm === false; render(); return; }
     if (b.dataset.act === 'med-toggle') { await medClick('med-toggle', b); renderMed(); return; }
     if (b.dataset.act === 'remind') { openRemind({ what: 'med', date: b.dataset.date }); return; }
     if (b.dataset.act === 'vac-info') { infoDialog({ title: 'Как считаются отпускные', text: 'По статье 139 ТК РФ: заработок за 12 месяцев до месяца отпуска делится на 29,3 дня за каждый полный месяц (неполные месяцы — по отработанным дням), получается средний за день. Он умножается на дни отпуска; праздничные дни в отпуск не входят. Дни и деньги за больничный, учёбу, медкомиссию и прошлые отпуска не учитываются. Считаем по поездкам в CABINA и вашим ставкам — итог по расчёту бухгалтерии.' }); return; }
@@ -1346,6 +1483,12 @@ export function openAbsenceForm(id, { defaultDate, stay = false, type = 'sick' }
       await deleteAbsence(A.id); closeLayer(el); toast('Отвлечение удалено');
     } else if (act === 'save-abs') {
       const obj = { ...A };
+      // «Другое» — своё название (обязательно) и выбор «вычитать из нормы»; у остальных этих полей нет
+      if (obj.type === 'other') {
+        obj.name = String(obj.name || '').trim().slice(0, ABS_NAME_MAX);
+        if (!obj.name) { showError(el, 'Напишите, что это за отвлечение, например «Отгул».'); $(el, '#af-name').focus(); return; }
+        obj.norm = obj.norm !== false;
+      } else { delete obj.name; delete obj.norm; }
       if (obj.auto !== false) obj.monthHours = {};
       else {
         const months = absenceMonths(obj.start, obj.end);
@@ -1358,7 +1501,7 @@ export function openAbsenceForm(id, { defaultDate, stay = false, type = 'sick' }
         const trips = absenceTrips(obj, S.trips, nowLocal());
         if (trips.length) {
           const n = trips.length;
-          const ok = await confirmDialog({ title: 'Проверьте даты', text: `На эти дни уже ${n === 1 ? `есть поездка: ${tripLabelShort(trips[0])}` : `есть поездки (${n})`}. ${ABS_TYPES[obj.type].label} и поездка в одно время — точно так?`, ok: 'Сохранить', cancel: 'Исправить', danger: false });
+          const ok = await confirmDialog({ title: 'Проверьте даты', text: `На эти дни уже ${n === 1 ? `есть поездка: ${tripLabelShort(trips[0])}` : `есть поездки (${n})`}. ${absLabel(obj)} и поездка в одно время — точно так?`, ok: 'Сохранить', cancel: 'Исправить', danger: false });
           if (!ok) return;
         }
       }
@@ -1374,6 +1517,7 @@ export function openAbsenceForm(id, { defaultDate, stay = false, type = 'sick' }
       // учёба без среднего за день — подсказать, где его указать
       if (obj.type === 'study' && existing?.type !== 'study' && !studyPayable(myPay())) setTimeout(offerStudyPay, 350);
       if (obj.type === 'donor' && existing?.type !== 'donor' && !studyPayable(myPay())) setTimeout(() => offerStudyPay('donor'), 350);
+      if (obj.type === 'biz' && existing?.type !== 'biz' && !studyPayable(myPay())) setTimeout(() => offerStudyPay('biz'), 350);
     }
   });
 }
@@ -1391,7 +1535,11 @@ async function offerSickPay() {
 const studyPayable = (cfg) => cfg.avgHour > 0;
 
 async function offerStudyPay(kind) {
-  const ok = await confirmDialog(kind === 'donor' ? {
+  const ok = await confirmDialog(kind === 'biz' ? {
+    title: 'Посчитать оплату командировки?',
+    text: 'Дни командировки оплачиваются по среднему заработку (ст. 167 ТК): средний за час × часы этих дней по производственному календарю. Укажите средний за час в ☰ → «Тарифные ставки и надбавки».',
+    ok: 'Указать', cancel: 'Позже',
+  } : kind === 'donor' ? {
     title: 'Посчитать оплату донорского дня?',
     text: 'Донорский день оплачивается по среднему заработку (ст. 186 ТК): средний за час × часы этого дня по производственному календарю. Укажите средний за час в ☰ → «Тарифные ставки и надбавки».',
     ok: 'Указать', cancel: 'Позже',
@@ -1691,7 +1839,7 @@ export function openAbsenceList(y, m) {
         <button class="swipe-del" data-act="al-del" data-id="${esc(a.id)}" aria-label="Удалить отвлечение" tabindex="-1">${I.trash}<span>Удалить</span></button>
         <button class="abs-row swipe-row" data-act="al-open" data-id="${esc(a.id)}" style="--c:${T.color}">
           <span class="tile">${T.icon}</span>
-          <span style="min-width:0"><div class="t1">${T.label}</div><div class="t2">${dateRange(a.start, a.end)}</div></span>
+          <span style="min-width:0"><div class="t1">${esc(absLabel(a))}</div><div class="t2">${dateRange(a.start, a.end)}${absCutsNorm(a) ? '' : ' · из нормы не вычитается'}</div></span>
           <span class="h">${hours > 0 ? `−${fmtHours(hours)}` : '0 ч'}</span></button></div>`;
     }).join('');
   }
@@ -1706,7 +1854,7 @@ export function openAbsenceList(y, m) {
     else if (act === 'al-del') {
       const a = S.absences.find((x) => x.id === b.dataset.id);
       if (!a) return;
-      const ok = await confirmDialog({ title: 'Вы действительно хотите удалить отвлечение?', text: `${(ABS_TYPES[a.type] || ABS_TYPES.sick).label}, ${dateRange(a.start, a.end)}`, ok: 'Да', cancel: 'Нет' });
+      const ok = await confirmDialog({ title: 'Вы действительно хотите удалить отвлечение?', text: `${absLabel(a)}, ${dateRange(a.start, a.end)}`, ok: 'Да', cancel: 'Нет' });
       if (ok) { await deleteAbsence(a.id); toast('Отвлечение удалено'); } else swipe.closeAll();
     }
   });

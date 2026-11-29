@@ -319,7 +319,12 @@ export function absenceMonths(startKey, endKey) {
   return [...set];
 }
 
+// Вычитает ли отвлечение часы из нормы (2.47): «За свой счёт» — никогда (решение Никиты 29.11.2026: часы из нормы
+// не уходят, поэтому за недоработку по этим дням доплаты не будет), «Другое» — по выбору человека (`norm: false`)
+export const ABS_NAME_MAX = 40;
+export const absCutsNorm = (a) => !!a && a.type !== 'unpaid' && !(a.type === 'other' && a.norm === false);
 export function absenceHoursByMonth(a, w) {
+  if (!absCutsNorm(a)) return Object.fromEntries(absenceMonths(a.start, a.end).map((mk) => [mk, 0]));
   if (a.auto !== false) return autoAbsenceHours(a.start, a.end, w);
   const out = {};
   for (const mk of absenceMonths(a.start, a.end)) out[mk] = Math.max(0, Number(a.monthHours?.[mk]) || 0);
@@ -356,7 +361,7 @@ export function monthSummary(y, m, trips, absences) {
       monthTrips.push(t);
     } else if (st.live && monthKeyOf(st.start) === mk) monthTrips.push(t); // только что начатая поездка «в пути»
   }
-  const absByType = { sick: 0, vacation: 0, medical: 0, study: 0, donor: 0 };
+  const absByType = { sick: 0, vacation: 0, medical: 0, study: 0, donor: 0, biz: 0, tech: 0, unpaid: 0, other: 0 };
   const monthAbs = [];
   for (const a of absences) {
     const h = absenceHoursByMonth(a)[mk];
@@ -392,7 +397,7 @@ export function normSoFar(y, m, todayKey, absences, monthNormH) {
   if (!todayKey || todayKey.slice(0, 7) !== mk) return null;
   const absent = new Set();
   for (const a of absences) {
-    if (!a?.start || !a?.end || a.start > todayKey || a.end < `${mk}-01`) continue;
+    if (!a?.start || !a?.end || a.start > todayKey || a.end < `${mk}-01` || !absCutsNorm(a)) continue;
     eachDate(a.start < `${mk}-01` ? `${mk}-01` : a.start, a.end > todayKey ? todayKey : a.end, (k) => absent.add(k));
   }
   let h = 0;

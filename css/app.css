@@ -24,6 +24,7 @@
   --sick: #ff5a7a;
   --vacation: #2fd08a;
   --medical: #b18cff; --donor: #f0605a;
+  --biz: #f0a43a; --tech: #4aa8ff; --unpaid: #9aa3b2; --other-abs: #c58af0;
   --study: #35b8d8;
   --ok: #2fd08a;
   --warn: #ffb547;
@@ -52,7 +53,7 @@
   --bg: #eef1f7; --bg-elev: #ffffff; --card: rgba(255, 255, 255, 0.86); --card-solid: #ffffff; --card-2: #f3f5fa; --field: #f5f7fb;
   --line: rgba(20, 32, 64, 0.1); --line-2: rgba(20, 32, 64, 0.2); --text: #0d1220; --text-2: #3c465c; --muted: #687289;
   --accent: #e0282e; --accent-2: #f2582a; --accent-soft: rgba(224, 40, 46, 0.1);
-  --night: #2f6beb; --holiday: #e23347; --sick: #e0365c; --vacation: #0f9a64; --medical: #7653df; --study: #0b7fa0; --donor: #c2331f; --ok: #0f9a64; --warn: #c27a00;
+  --night: #2f6beb; --holiday: #e23347; --sick: #e0365c; --vacation: #0f9a64; --medical: #7653df; --study: #0b7fa0; --donor: #c2331f; --biz: #b06d00; --tech: #1f66c2; --unpaid: #5d6676; --other-abs: #8a46b8; --ok: #0f9a64; --warn: #c27a00;
   --tab-bg: rgba(255, 255, 255, 0.9); --scrim: rgba(10, 16, 30, 0.38); --shadow: 0 10px 28px rgba(20, 32, 64, 0.12); --glow: 0 8px 24px rgba(224, 40, 46, 0.28);
   --sky-1: #c9d6ee; --sky-2: #e9d3d6; --sky-3: #f6b08f; --sky-4: #ffd2a8; --silhouette: #8e9ab3; --rail: #e0282e; --star: transparent;
   color-scheme: light;
@@ -201,7 +202,7 @@ button.hero-pay.set { display: inline-flex; flex-direction: row; align-items: ce
 .hero-lines { display: flex; flex-wrap: wrap; gap: 2px 14px; font-size: calc(13px * var(--fs)); color: var(--muted); line-height: 1.35; }
 .hero-lines b { color: var(--text-2); font-weight: 700; font-variant-numeric: tabular-nums; }
 .hl-night span { color: var(--night); } .hl-holiday span { color: var(--holiday); } .hl-over span { color: var(--warn); }
-.hl-sick span { color: var(--sick); } .hl-vacation span { color: var(--vacation); } .hl-medical span { color: var(--medical); } .hl-study span { color: var(--study); } .hl-donor span { color: var(--donor); }
+.hl-sick span { color: var(--sick); } .hl-vacation span { color: var(--vacation); } .hl-medical span { color: var(--medical); } .hl-study span { color: var(--study); } .hl-donor span { color: var(--donor); } .hl-biz span { color: var(--biz); } .hl-tech span { color: var(--tech); } .hl-unpaid span { color: var(--unpaid); } .hl-other span { color: var(--other-abs); }
 .btn .count { min-width: 24px; height: 24px; padding: 0 7px; border-radius: 99px; background: var(--accent); color: #fff; font-size: calc(13px * var(--fs)); font-weight: 800; display: inline-grid; place-items: center; margin-left: 2px; }
 /* Месячная норма и норма на текущую дату вверху карточки месяца */
 .hero-norm { grid-area: norm; font-size: calc(15px * var(--fs)); color: var(--text-2); font-weight: 600; min-width: 0; }
@@ -272,7 +273,7 @@ button.stat:active { transform: scale(.98); }
 .stat .lbl { font-size: calc(13px * var(--fs)); color: var(--text-2); line-height: 1.2; }
 .stat .val { font-size: calc(clamp(15px, 4.4vw, 19px) * var(--fs)); font-weight: 800; font-variant-numeric: tabular-nums; white-space: nowrap; letter-spacing: -.01em; margin-top: 2px; }
 .stat > div { min-width: 0; }
-.c-night { --c: var(--night); } .c-holiday { --c: var(--holiday); } .c-sick { --c: var(--sick); } .c-vacation { --c: var(--vacation); } .c-medical { --c: var(--medical); } .c-study { --c: var(--study); } .c-donor { --c: var(--donor); } .c-over { --c: var(--warn); }
+.c-night { --c: var(--night); } .c-holiday { --c: var(--holiday); } .c-sick { --c: var(--sick); } .c-vacation { --c: var(--vacation); } .c-medical { --c: var(--medical); } .c-study { --c: var(--study); } .c-donor { --c: var(--donor); } .c-biz { --c: var(--biz); } .c-tech { --c: var(--tech); } .c-unpaid { --c: var(--unpaid); } .c-other { --c: var(--other-abs); } .c-over { --c: var(--warn); }
 
 /* Отдых-статус */
 .rest-banner { display: flex; align-items: center; gap: 12px; padding: 12px 14px; border-radius: var(--r-md); background: var(--card-solid); border: 1px solid var(--line-2); text-align: left; width: 100%; }
@@ -859,6 +860,8 @@ mark { background: color-mix(in srgb, var(--warn) 45%, transparent); color: var(
 .notice.ok { background: color-mix(in srgb, var(--ok) 10%, var(--card-solid)); border-color: color-mix(in srgb, var(--ok) 35%, transparent); }
 .notice.ok svg { color: var(--ok); }
 .notice > svg { flex: none; }
+.af-why:empty { display: none; }
+.af-norm-row { margin-top: 10px; }
 .seg button { min-width: 0; }
 
 /* Статистика */
@@ -926,6 +929,11 @@ mark { background: color-mix(in srgb, var(--warn) 45%, transparent); color: var(
 .cal-d.abs-vacation { background: color-mix(in srgb, var(--vacation) 75%, transparent); color: #fff; }
 .cal-d.abs-medical { background: color-mix(in srgb, var(--medical) 75%, transparent); color: #fff; }
 .cal-d.abs-donor { background: color-mix(in srgb, var(--donor) 75%, transparent); color: #fff; }
+.cal-d.abs-biz { background: color-mix(in srgb, var(--biz) 75%, transparent); color: #fff; }
+.cal-d.abs-tech { background: color-mix(in srgb, var(--tech) 75%, transparent); color: #fff; }
+.cal-d.abs-other { background: color-mix(in srgb, var(--other-abs) 75%, transparent); color: #fff; }
+/* «За свой счёт» не вычитается из нормы — штриховкой, чтобы не путать с оплачиваемыми днями */
+.cal-d.abs-unpaid { background: repeating-linear-gradient(135deg, color-mix(in srgb, var(--unpaid) 70%, transparent) 0 4px, color-mix(in srgb, var(--unpaid) 35%, transparent) 4px 8px); color: #fff; }
 .cal-d.abs-study { background: color-mix(in srgb, var(--study) 75%, transparent); color: #fff; }
 .cal-d.dayoff { background: color-mix(in srgb, var(--night) 75%, transparent); color: #fff; }
 .cal-lg { display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: calc(12px * var(--fs)); color: var(--text-2); margin-top: 10px; }
@@ -2805,3 +2813,97 @@ html[data-text=xl] .ps-panel .ps-v-copy p { grid-column: 1 / -1; margin: 0; }
 .av-order:active { background: #5c1b24; }
 button.av-order { width: 100%; font: inherit; font-weight: 700; text-align: left; cursor: pointer; }
 .av-order-note { margin: .55rem .2rem 0; color: var(--text-2); font-size: calc(14px * var(--fs)); line-height: 1.4; }
+
+/* «Режим труда и отдыха» в Статистике (2.47) */
+.rto-lead { font-size: calc(14px * var(--fs)); color: var(--text-2); line-height: 1.4; }
+.rto-lead b { color: var(--text); }
+.rto-list { border: 1px solid var(--line); border-radius: var(--r-md); overflow: hidden; }
+.rto-row { display: flex; align-items: center; gap: 12px; padding: 12px 14px; }
+.rto-row + .rto-row { border-top: 1px solid var(--line); }
+.rto-row .t1 { font-weight: 600; font-size: calc(15px * var(--fs)); color: var(--text); line-height: 1.3; }
+.rto-row .t2 { font-size: calc(13px * var(--fs)); color: var(--muted); margin-top: 2px; line-height: 1.35; overflow-wrap: anywhere; }
+.rto-row .grow { min-width: 0; }
+.rto-n { flex: none; min-width: 30px; height: 30px; padding: 0 8px; border-radius: 15px; display: grid; place-items: center; font-weight: 800; font-size: calc(14px * var(--fs)); }
+.rto-n.ok { color: var(--ok); background: color-mix(in srgb, var(--ok) 15%, transparent); }
+.rto-n.bad { color: var(--warn); background: color-mix(in srgb, var(--warn) 18%, transparent); }
+.rto-btns { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.rto-btns .btn { min-width: 0; }
+:root[data-text="xl"] .rto-btns { grid-template-columns: 1fr; }
+.rto-sec { padding: 12px 0; border-top: 1px solid var(--line); display: flex; flex-direction: column; gap: 6px; }
+.rto-sec-h { display: flex; align-items: center; justify-content: space-between; gap: 10px; font-size: calc(15px * var(--fs)); }
+.rto-cases { margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: 4px; font-size: calc(14px * var(--fs)); color: var(--text); }
+.rto-none { font-size: calc(14px * var(--fs)); color: var(--ok); font-weight: 600; }
+
+/* Форма поездки 2.47 (разбор экранов): «обратно?», «Сейчас», подписи «для чего», строка «Ещё» */
+.label-row { display: flex; align-items: baseline; justify-content: space-between; gap: 4px 10px; flex-wrap: wrap; margin-bottom: 8px; }
+.label-row > label, .label-row > .label { margin: 0; }
+.label-row .why { font-size: calc(13px * var(--fs)); color: var(--muted); font-weight: 500; text-align: right; }
+.dt.with-now { grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr) auto; }
+.now-btn { min-height: 48px; padding: 0 12px; border-radius: 14px; font-size: calc(14px * var(--fs)); white-space: nowrap; }
+@media (max-width: 360px) { .now-btn { padding: 0 9px; } }
+:root[data-text="xl"] .dt.with-now { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+:root[data-text="xl"] .dt.with-now .now-btn { grid-column: 1 / -1; }
+.tf-back { padding: 14px; border-radius: var(--r-md); background: color-mix(in srgb, var(--ok) 10%, var(--card-solid)); border: 1px solid color-mix(in srgb, var(--ok) 40%, transparent); display: flex; flex-direction: column; gap: 10px; }
+.tf-back-t { font-size: calc(15px * var(--fs)); color: var(--text-2); line-height: 1.35; }
+.tf-back-t b { color: var(--text); }
+.tf-back .quick { flex-wrap: wrap; overflow: visible; }
+.tf-back .qchip { white-space: normal; text-align: left; min-height: 40px; }
+.tf-back-yes { display: inline-flex; align-items: center; gap: 6px; }
+.tf-back-yes .tick { display: none; }
+.tf-back-yes[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: #fff; }
+.tf-back-yes[aria-pressed="true"] .tick { display: inline-flex; }
+.loco-row { gap: 8px; }
+#tf-num-quick { margin-top: 8px; }
+.tf-more { display: flex; flex-wrap: wrap; gap: 8px; }
+.more-chip { display: inline-flex; align-items: center; gap: 6px; }
+.more-chip > svg { color: var(--accent); }
+.more-chip[hidden] { display: none; }
+.tf-more-field { display: flex; flex-direction: column; gap: 10px; }
+.tf-more-field > .list:empty, .tf-more-field > [data-meter-box]:empty { display: none; }
+.tf-photos:not(:has(.trip-photo-strip > *)) { display: none; }
+.iv-head-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.iv-head-row b { display: inline-flex; align-items: center; gap: 8px; }
+.iv-head-row b svg { color: var(--accent); }
+
+/* 2.47: тарифные ставки — «Заполнить по расчётному листку» и короткие строки */
+.tr-slip { padding: 16px; display: flex; flex-direction: column; gap: 8px; margin-bottom: 12px; }
+.tr-slip-k { font-size: calc(12px * var(--fs)); font-weight: 800; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+.tr-slip-t { font-size: calc(18px * var(--fs)); font-weight: 800; line-height: 1.25; }
+.tr-slip-btn { margin-top: 6px; text-align: center; cursor: pointer; }
+.tr-sec { margin-top: 8px; padding: 0; overflow: hidden; }
+.tr-rate-panel { margin-top: 0; padding: 0; }
+.tr-row { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 56px; padding: 12px 14px; background: none; border: 0; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.tr-row .t1, .tr-rate .t1 { display: block; font-weight: 700; font-size: calc(16px * var(--fs)); }
+.tr-row .t2, .tr-rate .t2 { display: block; margin-top: 2px; color: var(--muted); font-size: calc(13.5px * var(--fs)); line-height: 1.35; }
+.tr-row-static { cursor: default; }
+.tr-chev { color: var(--muted); display: flex; transition: transform .2s; flex: 0 0 auto; }
+.tr-sec.open .tr-chev { transform: rotate(90deg); }
+.tr-sec.open > .tr-row { border-bottom: 1px solid var(--line); }
+.tr-body > .pay-field:last-child { border-bottom: 0; }
+.tr-rate-row { display: flex; align-items: center; gap: 12px; }
+.tr-rate-row > label { min-width: 0; font-weight: 400; }
+.tr-rate-in { flex: 0 0 148px; }
+.tr-rate-in .input { text-align: right; font-weight: 800; font-variant-numeric: tabular-nums; padding-right: 50px; }
+:root[data-text="xl"] .tr-rate-row, :root[data-text="l"] .tr-rate-row { flex-direction: column; align-items: stretch; }
+:root[data-text="xl"] .tr-rate-in, :root[data-text="l"] .tr-rate-in { flex: none; }
+@media (max-width: 360px) { .tr-rate-row { flex-direction: column; align-items: stretch; } .tr-rate-in { flex: none; } }
+.slip-dlg .slip-list { display: flex; flex-direction: column; margin: 8px 0; border: 1px solid var(--line); border-radius: 14px; overflow: hidden; }
+.slip-row { display: flex; align-items: center; gap: 12px; padding: 12px; border-bottom: 1px solid var(--line); cursor: pointer; }
+.slip-row:last-child { border-bottom: 0; }
+.slip-row input { width: 22px; height: 22px; flex: 0 0 auto; accent-color: var(--accent); }
+.slip-row .t1 { display: block; font-weight: 700; }
+.slip-row .t2 { display: block; color: var(--muted); font-size: calc(13px * var(--fs)); }
+.slip-row b { font-variant-numeric: tabular-nums; white-space: nowrap; }
+.tr-row .grow { flex: 1; min-width: 0; }
+.slip-row { text-align: left; }
+.slip-row .grow { flex: 1; min-width: 0; }
+
+/* 2.47: «Данные и резервная копия» — копия в одно нажатие */
+.bk-card { padding: 14px; display: flex; flex-direction: column; gap: 12px; margin-bottom: 4px; }
+.bk-card.warn { border-color: color-mix(in srgb, var(--warn) 45%, var(--line)); }
+.bk-head { display: flex; align-items: center; gap: 12px; }
+.bk-head .t1 { font-weight: 800; font-size: calc(17px * var(--fs)); }
+.bk-head .t2 { color: var(--muted); font-size: calc(13.5px * var(--fs)); margin-top: 2px; }
+.bk-card .btn svg { vertical-align: -4px; margin-right: 4px; }
+#bk-every + .hint { margin: 6px 4px 14px; }
+.type-pick button { text-align: center; line-height: 1.2; }

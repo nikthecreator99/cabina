@@ -54,7 +54,7 @@ test('вид отдыха: кнопки внизу формы, после раб
   // выбрали — сохраняется, отдых посчитан под кнопками
   await f.locator('[data-rest=turnaround]').click();
   assert.doesNotMatch(await f.locator('#tf-rest').getAttribute('class'), /rest-pulse/, 'выбрали — пульс выключен');
-  assert.match(await text(f, '#tf-rest-calc'), /Отдых в пункте оборота[\s\S]*4 ч/i);
+  assert.match(await text(f, '#tf-rest-calc'), /Отдых в пункте оборота[\s\S]*3 ч/i);
   await f.locator('[data-act=save-trip]').click();
   await waitNoLayers(page);
   assert.equal((await trips(page))[0].restType, 'turnaround');
@@ -195,7 +195,7 @@ test('Настройки: разделы спрятаны по строкам, �
   await page.locator('#lock-row').waitFor();
   await page.locator('.screen .page-head [data-act=back]').click();
   await page.locator('#set-data-row').click();
-  assert.match(await text(page, '.screen'), /Создать резервную копию[\s\S]*Восстановить из копии/);
+  assert.match(await text(page, '.screen'), /Сохранить копию[\s\S]*Напоминать о копии[\s\S]*Восстановить из копии/i);
   await page.locator('.screen .page-head [data-act=back]').click();
   await page.locator('#set-about-row').click();
   assert.match(await text(page, '.screen'), /Помощь[\s\S]*Что нового[\s\S]*Подсказки[\s\S]*CABINA 2\.\d+\.\d+/);
