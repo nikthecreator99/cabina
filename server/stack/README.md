@@ -84,3 +84,16 @@ git -C /opt/cabina/repo fetch -q origin main && git -C /opt/cabina/repo checkout
 - У входа (`supabase_auth_admin`) и PostgREST (`authenticator`) свои пароли (`AUTH_DB_PASSWORD`, `AUTHENTICATOR_PASSWORD`
   в `.env`), главный пароль базы им больше не подходит. **После этого обновления не копировать на сервер
   `docker-compose.yml` старее 15.11.2026**: в нём вход и PostgREST подключаются с главным паролем и не запустятся.
+
+## Обновление 29.11.2026: код из письма действует 15 минут (аудит безопасности 28.11)
+
+Программа входа (GoTrue) не считает неверные коды по аккаунту, только по адресу (30 за 5 минут). Поэтому код живёт меньше:
+15 минут вместо часа (решение Никиты 29.11.2026: 6 цифр оставить). Письма поправлены в `server/mail/`. Порядок — от root на сервере:
+
+    cd /opt/cabina && cp docker-compose.yml docker-compose.yml.bak-2026-11-29
+    sed -i 's/GOTRUE_MAILER_OTP_EXP: 3600/GOTRUE_MAILER_OTP_EXP: 900/' docker-compose.yml && grep OTP docker-compose.yml
+    sed -i 's/Код действует 1 час\./Код действует 15 минут./' mail/confirm.html mail/recovery.html && grep -c "15 минут" mail/confirm.html mail/recovery.html
+    docker compose up -d auth && docker compose ps auth
+
+Проверка: «Забыли пароль?» на своей почте — в письме «Код действует 15 минут», код подходит.
+Откат: `cp docker-compose.yml.bak-2026-11-29 docker-compose.yml && docker compose up -d auth`.
