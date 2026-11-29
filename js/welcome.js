@@ -17,6 +17,7 @@ import { openDepotReceive } from './depot.js';
 import { importBackup } from './backup.js';
 import { importTableFile } from './table.js';
 import { importBlocknotFile } from './blocknot.js';
+import { fillFromPayslip } from './tariff-slip.js';
 
 // ---------------------------------------------------------------- «Быстрый старт»: что сделано
 const QS_KEY = 'cabina-start';
@@ -207,8 +208,10 @@ const QS = {
   rate: () => ({
     title: 'Тарифная ставка',
     body: `<div class="wl-qs-ico" style="--c:var(--warn)">${I.wallet}</div>
-      <p>Без ставки CABINA считает часы, ночные и отдых, но не заработок. Ставка — в расчётном листке, строка «Часовая тарифная ставка».</p>`,
-    go: '<button type="button" class="btn btn-primary" data-qs="rate-open">Заполнить ставку</button>',
+      <p>Без ставки CABINA считает часы, ночные и отдых, но не заработок. Быстрее всего — по расчётному листку: ставку и проценты доплат CABINA найдёт сама, а вы проверите, что подставить.</p>
+      <p class="hint">Листок читается только в телефоне и не сохраняется.</p>`,
+    go: `<label class="btn btn-primary" id="qs-slip-btn">${small(I.camera, 18)} По фото или PDF листка<input type="file" id="qs-slip" data-qs-file="slip" accept="application/pdf,.pdf,image/*" multiple hidden></label>
+      <button type="button" class="btn btn-ghost" data-qs="rate-open">Вписать вручную</button>`,
   }),
 };
 function impRow(k, id, accept, ico, c, t1, t2, how) {
@@ -255,17 +258,19 @@ export function openQuickStart(ctx, from) {
     const k = t.dataset?.qsFile;
     if (!k || !t.files?.[0]) return;
     const f = t.files[0];
+    if (k === 'slip') { const files = [...t.files]; t.value = ''; await fillFromPayslip(files); return; }
     t.value = '';
-    if (k === 'bk') { if (await importBackup(f)) { ctx.afterRestore(); ctx.rerender(); next(); } }
+    if (k === 'bk') { if (await importBackup(f)) { ctx.afterRestore(); ctx.rerender(); } }
     else if (k === 'tbl') await importTableFile(f);
     else if (k === 'bn') await importBlocknotFile(f);
   });
-  // добавили поездки из таблицы или Блокнота (окно выбора — share.js) или получили настройки депо — дальше
-  const onImported = () => { if (el.isConnected && qsDone(order[i])) next(); };
-  document.addEventListener('cabina:imported', onImported);
-  document.addEventListener('cabina:depot', onImported);
-  const stop = () => { document.removeEventListener('cabina:imported', onImported); document.removeEventListener('cabina:depot', onImported); };
-  new MutationObserver((_, o) => { if (!el.isConnected) { stop(); o.disconnect(); } }).observe(el.parentNode, { childList: true });
+  // Закрылось окно поверх (выбор поездок, настройки депо, ставки из листка, копия) и шаг теперь сделан — дальше сами
+  const host = el.parentNode;
+  new MutationObserver((_, o) => {
+    if (!el.isConnected) { o.disconnect(); return; }
+    const onTop = [...host.children].filter((x) => !x.classList.contains('closing')).pop() === el;
+    if (onTop && i < order.length && qsDone(order[i])) next();
+  }).observe(host, { childList: true });
   draw();
   return el;
 }

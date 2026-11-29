@@ -165,6 +165,38 @@ test('«Быстрый старт»: поездки из «Блокнота ма
   await context.close();
 });
 
+test('«Быстрый старт»: ставка по PDF листка — подставили, «Быстрый старт» закончился сам', async () => {
+  const { context, page, errors } = await openApp(env, { onboard: false, guest: true });
+  await page.waitForSelector('#wl[data-step=me]');
+  await page.locator('[data-wl=next]').click();
+  await page.waitForSelector('#wl[data-step=avatar]');
+  await page.locator('[data-wl=next]').click();
+  await page.waitForSelector('#wl[data-step=account]');
+  await page.locator('[data-wl=guest]').click();
+  await page.waitForSelector('#wl-qs[data-step=depot]');
+  await page.locator('[data-qs=skip]').click();
+  await page.waitForSelector('#wl-qs[data-step=trips]');
+  await page.locator('[data-qs=skip]').click();
+  await page.waitForSelector('#wl-qs[data-step=rate]');
+  assert.match(await text(page, '#wl-qs'), /По фото или PDF листка[\s\S]*Вписать вручную[\s\S]*Готово/);
+  // листок — выдуманный, собирается здесь же (как в v247.test.js)
+  const doc = await context.newPage();
+  await doc.setViewportSize({ width: 1050, height: 600 });
+  await doc.setContent('<style>body{font:28px Arial;margin:32px}p{margin:10px 0}</style><p>Расчетный листок за октябрь месяц 2026 года</p><p>Оклад/Тариф 291,50</p><p>октябрь Оплата 004L 150,00/ 43725,00</p><p>октябрь ДоплНочн 023L 50,00/ 40,00 5830,00</p><p>Всего начислено 59555,00</p>');
+  const pdf = await doc.pdf({ width: '1050px', height: '600px' });
+  await doc.close();
+  await page.locator('#qs-slip').setInputFiles({ name: 'list.pdf', mimeType: 'application/pdf', buffer: pdf });
+  await page.locator('#slip-apply').waitFor({ timeout: 45000 });
+  await page.locator('#slip-apply').click();
+  await waitNoLayers(page);
+  const rates = await page.evaluate(async () => (await import('./js/store.js')).S.settings.pay.main.rates);
+  assert.equal(rates.at(-1).rate, 291.5);
+  await page.waitForTimeout(400);
+  assert.doesNotMatch(await text(page, '#wl-card'), /Тарифная ставка/);
+  assert.deepEqual(errors, []);
+  await context.close();
+});
+
 test('320 px, очень крупный текст, обе темы: все шаги без вылезания за экран', async () => {
   for (const theme of ['dark', 'light']) {
     const { context, page, errors } = await openApp(env, { onboard: false, guest: true });

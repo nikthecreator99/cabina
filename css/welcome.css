@@ -66,3 +66,10 @@
 .wl-qs .sheet-foot .btn { width: 100%; }
 .wl-qs .sheet-head h2 { min-width: 0; overflow-wrap: anywhere; }
 .wl-skip.link-btn { background: none; border-color: transparent; min-height: 40px; }
+/* светлая тема: текст под небом может уйти на светлый фон — тёмный текст, небо слабее */
+:root[data-theme="light"] .wl-hero, :root[data-theme="light"] .wl-title { color: var(--text); text-shadow: none; }
+:root[data-theme="light"] .wl-hero h2 { color: #fff; text-shadow: 0 1px 10px rgba(0,0,0,.25); }
+:root[data-theme="light"] .wl-head .icon-btn { color: var(--text); background: rgba(255,255,255,.6); }
+:root[data-theme="light"] .wl-dots i { background: rgba(20,26,41,.25); }
+:root[data-theme="light"] .wl-dots i.done { background: rgba(20,26,41,.5); }
+:root[data-theme="light"] .wl-dots i.on { background: var(--text); }
