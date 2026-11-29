@@ -124,6 +124,8 @@ for (const theme of ['light', 'dark']) {
     await openAnna(page);
     await page.waitForTimeout(400);
     assert.ok(await page.evaluate(() => { const b = document.querySelector('#layers .sheet-body'); return b.scrollWidth <= b.clientWidth + 1; }), 'окно без прокрутки вбок');
+    await top(page).locator("#col-watch-box").scrollIntoViewIfNeeded();
+    await page.waitForTimeout(300);
     await shot(page, `trip-sheet-${theme}-320-xl`);
     await closeTop(page);
     await openBell(page);
