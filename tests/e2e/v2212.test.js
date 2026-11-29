@@ -62,8 +62,11 @@ test('следование и ожидание: заполненные — ко�
   await open.waitFor();
   assert.equal(await open.locator('input[data-pf=train]').inputValue(), '6501');
   await open.locator('input[data-pf=train]').fill('012а');
-  // ушли из карточки — снова строка
+  // ушли из карточки — не сворачивается (2.48.1, Никита: «само закрывается»); свернуть — «Готово»
   await f.locator('#tf-st').focus();
+  await page.waitForTimeout(100);
+  assert.equal(await open.locator('input[data-pf=train]').count(), 1);
+  await open.locator('[data-act=pass-fold]').click();
   await f.locator('#tf-pass .interval.short[data-pid=p1]').waitFor();
   assert.match(await f.locator('#tf-pass .interval.short[data-pid=p1]').innerText(), /поезд 012А/);
   // новое следование: только начало — карточка целиком, не сворачивается

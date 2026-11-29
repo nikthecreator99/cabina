@@ -80,13 +80,13 @@ test('«Отправить напарнику» не показываем, по�
   await context.close();
 });
 
-test('форма поездки: одна подсказка — конец работы и «Сейчас» (2.47: вид отдыха появляется сам после конца работы)', async () => {
+test('форма поездки: одна подсказка — конец работы (2.47: вид отдыха появляется сам после конца работы)', async () => {
   const { context, page, errors } = await openApp(env, { tours: true });
   await setDone(page, ['home2']);
   await page.reload(); await page.waitForSelector('.hero');
   await page.locator('[data-act=add-trip]').click();
   await tourTitle(page, 'Конец работы');
-  assert.match(await text(page, '.tour-card'), /ещё идёт[\s\S]*в пути[\s\S]*Сейчас/);
+  assert.match(await text(page, '.tour-card'), /ещё идёт[\s\S]*в пути[\s\S]*впишите конец работы/);
   await closeTour(page);
   await noTour(page, 'в форме больше ничего не объясняем');
   assert.deepEqual(errors, []);

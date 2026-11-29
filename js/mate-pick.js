@@ -39,7 +39,7 @@ export function openMatePicker(taken = []) {
     };
     const body = `
       <div class="field mt-new">
-        <label for="mt-name" class="mini-label">Имя напарника</label>
+        <label for="mt-name" class="mini-label">Имя и фамилия <span class="opt">· даже если напарника нет в CABINA</span></label>
         <div class="mt-new-row"><input id="mt-name" class="input" maxlength="${MATE_NAME_MAX}" placeholder="Например, Сергей Иванов" autocomplete="off" enterkeyhint="done">
           <button class="btn btn-primary btn-sm" type="button" data-act="mt-add">Добавить</button></div>
       </div>
