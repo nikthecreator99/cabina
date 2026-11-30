@@ -196,44 +196,73 @@ export function quickStartDue() {
 }
 
 // ---------------------------------------------------------------- «Быстрый старт»
+// 2.50.2 (Никита 30.11.2026: «слишком много текста, человек читать не будет, и всё мелко»): все три шага — как удачный шаг «Ставка»:
+// картинка, одна крупная мысль, короткая строка и большая кнопка.
 const QS = {
   depot: () => ({
-    title: 'Настройки депо от коллеги',
-    body: `<div class="wl-qs-ico" style="--c:var(--accent)">${I.qr}</div>
-      <p>Участки со станциями и километрами, нормы и дома отдыха заполнятся сами — если у коллеги уже есть CABINA.</p>
-      <ol class="install-steps wl-how">
-        <li>Коллега открывает CABINA и на главной нажимает <b>☰</b> слева вверху — «Настройки работы».</li>
-        <li>Внизу нажимает <b>«Поделиться настройками депо»</b>. На его экране появится QR-код.</li>
-        <li>Вы нажимаете <b>«Сканировать QR-код»</b> и наводите камеру на его экран. Потом выбираете, что добавить.</li>
+    title: 'Настройки депо',
+    body: `${DEPOT_ART}
+      <div class="wl-rate-txt">
+        <div class="wl-eyebrow">Если у коллеги уже есть CABINA</div>
+        <h3 class="wl-big">Возьмите настройки депо у коллеги</h3>
+        <p class="wl-lead">Участки, нормы и дома отдыха заполнятся сами</p>
+      </div>
+      <ol class="wl-duo">
+        <li><i>1</i><span>Коллега: <b>☰</b> → <b>«Поделиться настройками депо»</b></span></li>
+        <li><i>2</i><span>Вы: <b>«Сканировать QR-код»</b></span></li>
       </ol>`,
-    go: `<button type="button" class="btn btn-primary" data-qs="depot-scan">${small(I.camera, 18)} Сканировать QR-код</button>`,
+    go: `<button type="button" class="btn btn-primary wl-go" data-qs="depot-scan">${small(I.camera, 20)} Сканировать QR-код</button>`,
   }),
   // Нажал — сразу выбор файла (просьба Никиты 29.11.2026: «не инструкция, а сразу загрузить файл»). Файл читается только в телефоне.
   trips: () => ({
-    title: 'Перенести поездки',
-    body: `<p>Уже записывали поездки? Нажмите, откуда перенести, и выберите файл. Перед добавлением покажем все поездки по месяцам. Файл читается только в телефоне.</p>
+    title: 'Прошлые поездки',
+    body: `${TRIPS_ART}
+      <div class="wl-rate-txt">
+        <h3 class="wl-big">Уже записывали поездки?</h3>
+        <p class="wl-lead">Перенесите их — сначала покажем, что нашлось</p>
+      </div>
       <div class="wl-imp">
-        ${impRow('bk', 'qs-bk', '.json,application/json', I.database, 'ok', 'Из резервной копии CABINA', 'Файл .json из прошлого телефона')}
-        ${impRow('tbl', 'qs-tbl', '.csv,text/csv,.txt,text/plain', I.grid, 'warn', 'Из таблицы Excel', 'Файл CSV: в Excel «Сохранить как» → «CSV UTF-8»')}
-        ${impRow('bn', 'qs-bn', '', I.book, 'accent', 'Перенести поездки из приложения «Блокнот машиниста»', 'Файл выгрузки .sqlite')}
-      </div>`,
+        ${impRow('bk', 'qs-bk', '.json,application/json', I.database, 'ok', 'Резервная копия CABINA', 'файл .json')}
+        ${impRow('tbl', 'qs-tbl', '.csv,text/csv,.txt,text/plain', I.grid, 'warn', 'Таблица Excel', 'сохраните её как CSV')}
+        ${impRow('bn', 'qs-bn', '', I.book, 'accent', '«Блокнот машиниста»', 'файл выгрузки .sqlite')}
+      </div>
+      <div class="wl-safe">${small(I.lock, 16)} Файл читается только в телефоне</div>`,
     go: '',
   }),
   // 2.49.1 (Никита: «мелкий текст вверху всем лень читать — крупнее, понятнее, красивее»): картинка «листок → ставка»,
-  // одна крупная мысль и большая кнопка. Смысл тот же: без ставки нет заработка, листок читается только в телефоне.
+  // одна крупная мысль и большая кнопка. 2.50.2 (Никита: крупное «Сфотографируйте» выглядит подозрительно) — «Прикрепите листок»:
+  // PDF из сервисного портала или фото; листок разбирается прямо в телефоне.
   rate: () => ({
     title: 'Тарифная ставка',
     body: `${SLIP_ART}
       <div class="wl-rate-txt">
         <div class="wl-eyebrow">Чтобы CABINA считала заработок</div>
-        <h3 class="wl-big">Сфотографируйте расчётный листок</h3>
-        <p class="wl-lead">Ставку и доплаты CABINA найдёт сама. Вы только проверите.</p>
+        <h3 class="wl-big">Прикрепите расчётный листок</h3>
+        <p class="wl-lead">PDF из сервисного портала или фото листка. Ставку и доплаты CABINA найдёт сама.</p>
       </div>
-      <div class="wl-safe">${small(I.lock, 16)} Листок не сохраняется и никуда не уходит</div>`,
-    go: `<label class="btn btn-primary wl-go" id="qs-slip-btn">${small(I.camera, 20)} По фото или PDF листка<input type="file" id="qs-slip" data-qs-file="slip" accept="application/pdf,.pdf,image/*" multiple hidden></label>
+      <div class="wl-safe">${small(I.lock, 16)} Обрабатывается в телефоне и никуда не уходит</div>`,
+    go: `<label class="btn btn-primary wl-go" id="qs-slip-btn">${small(I.upload, 20)} Прикрепить PDF или фото<input type="file" id="qs-slip" data-qs-file="slip" accept="application/pdf,.pdf,image/*" multiple hidden></label>
       <button type="button" class="btn btn-ghost" data-qs="rate-open">Вписать вручную</button>`,
   }),
 };
+// Картинка шага «Настройки депо»: телефон коллеги с QR-кодом → ваш телефон с рамкой камеры → что заполнится. QR нарисован условно.
+const QR_CELLS = ['1111111001011111111', '1000001011010000011', '1011101100111011101', '1011101011011011101', '1011101001111011101', '1000001010010000011',
+  '1111111010101111111', '0000000011100000000', '1101011101011010011', '0110100010110101100', '1011011101001110101', '0000000010110010011',
+  '1111111001101011010', '1000001011010110101', '1011101010110011011', '1011101101001101100', '1011101010111010011', '1000001001010101101', '1111111011100110110'];
+const QR_SVG = `<svg viewBox="0 0 19 19" shape-rendering="crispEdges">${QR_CELLS.map((r, y) => [...r].map((c, x) => (c === '1' ? `<rect x="${x}" y="${y}" width="1" height="1"/>` : '')).join('')).join('')}</svg>`;
+const DEPOT_ART = `<figure class="wl-dep" aria-hidden="true">
+  <div class="wl-ph wl-ph-a"><small>коллега</small><div class="wl-ph-scr"><span class="wl-qr">${QR_SVG}</span></div></div>
+  <span class="wl-dep-dots"><i></i><i></i><i></i></span>
+  <div class="wl-ph wl-ph-b"><small>вы</small><div class="wl-ph-scr"><span class="wl-cam"><span class="wl-qr">${QR_SVG}</span><span class="wl-cam-line"></span></span></div></div>
+  <div class="wl-dep-got"><span>${small(I.route, 14)} Участки</span><span class="d2">${small(I.check, 14)} Нормы</span><span class="d3">${small(I.bed, 14)} Дома отдыха</span></div>
+</figure>`;
+// Картинка шага «Прошлые поездки»: три файла уезжают в CABINA, в месяце появляются поездки.
+const TRIPS_ART = `<figure class="wl-trp" aria-hidden="true">
+  <div class="wl-files"><span class="f1">.json</span><span class="f2">.csv</span><span class="f3">.sqlite</span></div>
+  <span class="wl-trp-arr">${small(I.right, 22)}</span>
+  <div class="wl-month"><div class="wl-month-h"><img src="icons/icon-192.png" alt="" width="22" height="22"><b>Октябрь</b></div>
+    <i class="r1"><b></b><s></s></i><i class="r2"><b></b><s></s></i><i class="r3"><b></b><s></s></i><i class="r4"><b></b><s></s></i></div>
+</figure>`;
 // Картинка шага «Ставка»: листок, по нему бежит полоса «сканера», найденная строка подсвечена, рядом — что подставится.
 // Числа — пример (так и подписано), рисунок без надписей и логотипов РЖД.
 const SLIP_ART = `<figure class="wl-slip" aria-hidden="true">

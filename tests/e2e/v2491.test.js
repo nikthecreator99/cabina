@@ -77,7 +77,7 @@ for (const [theme, size, wd] of [['dark', 'm', 390], ['light', 'xl', 320]]) {
     // «Ставка»: крупная мысль, картинка, большая кнопка, «Позже» — ссылкой
     await page.locator('#wl-card [data-step=rate]').click();
     const q = page.locator('#wl-qs[data-step=rate]'); await q.waitFor();
-    assert.match(await q.innerText(), /Чтобы CABINA считала заработок[\s\S]*Сфотографируйте расчётный листок[\s\S]*Вы только проверите[\s\S]*не сохраняется и никуда не уходит/);
+    assert.match(await q.innerText(), /Чтобы CABINA считала заработок[\s\S]*Прикрепите расчётный листок[\s\S]*сервисного портала[\s\S]*найдёт сама[\s\S]*в телефоне и никуда не уходит/);
     assert.equal(await q.locator('.wl-slip').isVisible(), true);
     assert.ok((await q.locator('#qs-slip-btn').boundingBox()).height >= 54, 'большая кнопка');
     assert.ok(await layerFits(page));

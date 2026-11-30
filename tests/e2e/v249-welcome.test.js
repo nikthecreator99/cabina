@@ -85,12 +85,12 @@ test('гость: «Кто вы» → персонаж → аккаунт с п�
 
   await page.getByRole('button', { name: 'Начать без аккаунта' }).click();
   await page.waitForSelector('#wl-qs[data-step=depot]');
-  assert.match(await text(page, '#wl-qs'), /Настройки депо от коллеги[\s\S]*1 из 3[\s\S]*«Настройки работы»[\s\S]*«Поделиться настройками депо»[\s\S]*«Сканировать QR-код»/);
+  assert.match(await text(page, '#wl-qs'), /Настройки депо[\s\S]*1 из 3[\s\S]*Возьмите настройки депо у коллеги[\s\S]*Участки, нормы и дома отдыха заполнятся сами[\s\S]*«Поделиться настройками депо»[\s\S]*«Сканировать QR-код»/);
   await shot(page, '4-qr-depo');
   await page.locator('[data-qs=skip]').click();
   await page.waitForSelector('#wl-qs[data-step=trips]');
   const tr = await text(page, '#wl-qs');
-  assert.match(tr, /Из резервной копии CABINA[\s\S]*Из таблицы Excel[\s\S]*CSV UTF-8[\s\S]*Перенести поездки из приложения «Блокнот машиниста»/);
+  assert.match(tr, /Уже записывали поездки\?[\s\S]*Резервная копия CABINA[\s\S]*Таблица Excel[\s\S]*CSV[\s\S]*«Блокнот машиниста»[\s\S]*Файл читается только в телефоне/);
   // вся строка — выбор файла: нажал — сразу окно выбора
   for (const id of ['qs-bk', 'qs-tbl', 'qs-bn']) {
     const [chooser] = await Promise.all([page.waitForEvent('filechooser'), page.locator(`label:has(#${id})`).click()]);
@@ -202,7 +202,7 @@ test('«Быстрый старт»: ставка по PDF листка — по
   await page.waitForSelector('#wl-qs[data-step=trips]');
   await page.locator('[data-qs=skip]').click();
   await page.waitForSelector('#wl-qs[data-step=rate]');
-  assert.match(await text(page, '#wl-qs'), /Сфотографируйте расчётный листок[\s\S]*По фото или PDF листка[\s\S]*Вписать вручную[\s\S]*Позже/);
+  assert.match(await text(page, '#wl-qs'), /Прикрепите расчётный листок[\s\S]*PDF из сервисного портала или фото листка[\s\S]*Обрабатывается в телефоне и никуда не уходит[\s\S]*Прикрепить PDF или фото[\s\S]*Вписать вручную[\s\S]*Позже/);
   // листок — выдуманный, собирается здесь же (как в v247.test.js)
   const doc = await context.newPage();
   await doc.setViewportSize({ width: 1050, height: 600 });
