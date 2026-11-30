@@ -2937,3 +2937,20 @@ button.av-order { width: 100%; font: inherit; font-weight: 700; text-align: left
 .tr-group { margin-top: 12px; background: var(--card-solid); border: 1px solid var(--line); border-radius: var(--r-md); overflow: hidden; }
 .tr-group > .panel { margin: 0; border: 0; border-radius: 0; background: none; }
 .tr-group > .panel + .panel { border-top: 1px solid var(--line); }
+
+/* «Семья» (2.50): экран машиниста в Настройках аккаунта */
+.fam-hero { display: flex; gap: 14px; align-items: flex-start; background: rgba(255, 79, 151, 0.12); border-radius: 18px; padding: 14px; margin: 4px 0 16px; }
+.fam-hero p { margin: 0; font-size: calc(15px * var(--fs)); }
+.fam-hero-ico { flex: none; width: 44px; height: 44px; border-radius: 14px; background: #ff4f97; color: #fff; display: grid; place-items: center; }
+.fam-hero-ico svg { width: 24px; height: 24px; }
+.fam-ava { flex: none; width: 40px; height: 40px; border-radius: 50%; background: #ff4f97; color: #fff; font-weight: 700; display: grid; place-items: center; font-size: calc(17px * var(--fs)); }
+.fam-ava.wait { background: transparent; color: #ff4f97; border: 2px dashed #ff4f97; }
+.fam-ava.big { width: 56px; height: 56px; font-size: 24px; }
+.fam-wait { flex-wrap: wrap; }
+.fam-wait .grow { flex: 1 1 60%; min-width: 0; }
+.fam-wait .btn-sm { flex: none; margin-left: auto; }
+.fam-new { width: 100%; margin: 4px 0 18px; }
+.fam-truth { margin-top: 10px; }
+.fam-who { display: flex; gap: 12px; align-items: flex-end; margin-bottom: 6px; }
+.fam-who .field { margin: 0; min-width: 0; }
+.fam-remove { width: 100%; margin-top: 16px; }

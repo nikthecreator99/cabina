@@ -24,7 +24,7 @@ const lit = (s) => (s == null ? 'null' : `'${String(s).replace(/'/g, "''")}'`);
 const count = (sql, who) => Number(q(sql, who)[0]);
 
 let n = 0;
-function account({ consent = 'privacy-7', admin = false } = {}) {
+function account({ consent = 'privacy-8', admin = false } = {}) {
   const code = `SUP${++n}`.padEnd(10, 'X');
   q(`insert into private.invites (code_hash) values (private.hash_code('${code}'))`);
   const r = db.sql(`insert into auth.users (email, raw_user_meta_data)
@@ -39,11 +39,11 @@ const askSup = (who, body, plat = 'web', ver = '2.44.0') =>
 const mine = (who) => json('select public.my_support()', who);
 const adminList = (who) => json('select public.admin_support()', who);
 
-test('редакция согласия privacy-7: со старой написать нельзя, свои обращения видны всегда', () => {
-  assert.equal(q(`select value from private.config where key = 'consent_version'`)[0], 'privacy-7');
+test('редакция согласия privacy-8: со старой написать нельзя, свои обращения видны всегда', () => {
+  assert.equal(q(`select value from private.config where key = 'consent_version'`)[0], 'privacy-8');
   const me = account();
   const t = askSup(me, 'Как перенести записи на новый телефон?');
-  q(`update public.consents set document = 'privacy-6' where user_id = '${me}'`);
+  q(`update public.consents set document = 'privacy-7' where user_id = '${me}'`);
   fails(`select public.support_ask('Ещё вопрос по отдыху', null, null)`, me, /consent required/);
   fails(`select public.support_reply('${t}', 'Уточняю вопрос')`, me, /consent required/);
   assert.equal(mine(me).length, 1, 'своё обращение видно и без новой редакции');

@@ -19,13 +19,11 @@ import { avatarSvg, normalizeAvatar } from './avatar.js';
 import { hasAvatar, avatarRights } from './avatar-edit.js';
 import { normPic } from './grp-pic.js';
 import { readTn, writeTn, tnStep, tnMute } from './trip-notices.js';
+import { KINDS, PARTS, NOTES, cleanText, cleanStatus, statusLine, updatedLine } from './status-line.js';
+
+export { cleanText, cleanStatus };
 
 export const ROLE_NAMES = { assistant: 'Помощник машиниста', driver: 'Машинист', other: 'Другая должность' };
-const KINDS = ['soon', 'trip', 'rest', 'wait', 'dayoff', 'between', 'abs'];
-// часть суток вместо точного времени: «Скоро явка · завтра утром», «В пути · … · с утра»
-const PARTS = { night: ['ночью', 'с ночи'], morning: ['утром', 'с утра'], day: ['днём', 'с обеда'], evening: ['вечером', 'с вечера'] };
-// какой отдых дома выбран после поездки (только «Между поездками»)
-const NOTES = { queue: 'на очередь с', full: 'полный отдых до', fullOff: 'полный отдых с выходным до', dayOff: 'выходной до' };
 const own = (o, k) => typeof k === 'string' && Object.hasOwn(o, k);
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const arr = (v) => (Array.isArray(v) ? v : []);
@@ -49,8 +47,6 @@ export function partStart(ms) {
 
 // ---------------------------------------------------------------- что уходит на сервер
 
-// Текст так же, как его чистит сервер (private.clean): без служебных символов и лишних пробелов
-export const cleanText = (v, max = 60) => String(v ?? '').replace(/[\u0000-\u001f\u007f-\u009f\u2028\u2029\s]+/g, ' ').trim().slice(0, max).trim();
 
 // Статус для коллег из того, что считает телефон (statusFacts в profile.js). off — сдвиг часового пояса.
 // Сервер ещё раз отбрасывает лишнее для каждого вида (set_status), но приложение лишнего и не шлёт.
@@ -107,14 +103,6 @@ export function cleanCard(x) {
   return { id: id.toLowerCase(), ...cardFields(x) };
 }
 
-export function cleanStatus(x) {
-  if (!x || typeof x !== 'object' || !KINDS.includes(x.kind)) return null;
-  return {
-    kind: x.kind, place: txt(x.place), dest: txt(x.dest),
-    part: own(PARTS, x.part) ? x.part : '', note: own(NOTES, x.note) ? x.note : '',
-    until: time(x.until_at), after: x.after_kind === 'wait' || x.after_kind === 'between' ? x.after_kind : '', at: time(x.updated_at),
-  };
-}
 
 // Часы коллеги (2.31): месяц 'YYYY-MM', минуты за него и за прошлый месяц. Всё с сервера — проверяем.
 const HOURS_MAX = 31 * 24 * 60;
@@ -158,7 +146,7 @@ function accessRows(rows, me) {
 // Группы (2.22): groups/members/ginvites — null, если на сервере их ещё нет (тогда groupsOn = false).
 // Часы (2.31): hours — null, если на сервере их ещё нет (тогда hoursOn = false и выбора «Мои часы» нет).
 // Поиск групп (2.33): greqs — заявки (свои и в группы, где я администратор), null — сервер без шага 13 (тогда searchOn = false).
-export function buildSnapshot(me, { consents, links, cards, statuses, places, access, groups = null, members = null, ginvites = null, greqs = null, asks = null, hours = null, notes = null, votes = null }) {
+export function buildSnapshot(me, { consents, links, cards, statuses, places, access, groups = null, members = null, ginvites = null, greqs = null, asks = null, hours = null, notes = null, votes = null, family = null }) {
   me = String(me).toLowerCase();
   const ok = (doc) => arr(consents).some((c) => c && c.document === doc && !c.withdrawn_at);
   const cardOf = new Map();
@@ -200,8 +188,23 @@ export function buildSnapshot(me, { consents, links, cards, statuses, places, ac
     .filter((a) => a.card).sort((a, b) => b.at - a.at).slice(0, 20);
   Object.assign(out, buildGroups(me, { groups, members, ginvites, greqs, cardOf, statusOf }));
   Object.assign(out, buildNotes(me, out.colleagues, notes, votes));
+  Object.assign(out, buildFamily(family));
   return out;
 }
+
+// «Семья» (2.50): мои приглашения близким (RLS — только свои строки). Старый сервер без шага 18 — familyOn: false.
+// joined — когда близкий открыл ссылку (тогда waits = null); status / place — что я ему показываю.
+export const FAMILY_MAX = 3;
+export function buildFamily(rows) {
+  const family = arr(rows).filter((f) => f && typeof f === 'object' && UUID.test(String(f.id))).map((f) => {
+    const status = f.show_status === true;
+    return { id: String(f.id).toLowerCase(), at: time(f.created_at) || 0, joined: time(f.joined_at), waits: time(f.expires_at),
+      status, place: status && f.show_place === true };
+  }).filter((f) => f.joined != null || f.waits != null).sort((a, b) => a.at - b.at).slice(0, FAMILY_MAX * 2);
+  return { familyOn: Array.isArray(rows), family };
+}
+// Показываю ли статус («где я») хоть одному близкому, который уже открыл ссылку
+export const familyShare = (snap, item) => !!snap?.family?.some((f) => f.joined != null && f.status && (item === 'status' || f.place));
 
 // Заметки о локомотивах (2.31): свои (сколько «полезно») и заметки коллег, которые сервер мне отдал (RLS).
 // Всё с сервера — непроверенное: строки только через cleanText, месяц — только «ГГГГ-ММ», чужие — только от моих коллег.
@@ -317,43 +320,10 @@ export function accessText(snap, item, pv = privacyOf()) {
 
 // ---------------------------------------------------------------- строка статуса коллеги
 
-// Как коллега видит статус. Время с сервера — настоящее, показываем в своём часовом поясе (off).
-// Отдых или выходной закончился, а коллега ещё не открывал CABINA — показываем то, что идёт следом («Ждёт явку»).
-export function colleagueLine(st, nowAbs = Date.now(), off = tzOffset()) {
-  if (!st) return null;
-  const now = nowAbs + off;
-  const when = (ms) => whenShort(ms + off, now).replace(/^сегодня, /, '');
-  const kind = st.until != null && st.until <= nowAbs && st.after ? st.after : st.kind;
-  const line = (label, ...sub) => ({ kind, label, sub: sub.filter(Boolean).join(' · ') });
-  switch (kind) {
-    case 'soon': return line('Скоро явка', st.part ? soonWhen(st, now, off) : '');
-    case 'trip': return line('В пути', st.place && st.dest ? `${st.place} → ${st.dest}` : st.place || st.dest, st.part ? PARTS[st.part][1] : '');
-    case 'rest': return line('На отдыхе', st.place, st.until != null ? `до ${when(st.until)}` : '');
-    case 'wait': return line('Ждёт явку', st.place);
-    case 'dayoff': return line('На выходном', st.until != null ? `до ${when(st.until)}` : '');
-    case 'abs': return line('На отвлечении');
-    default: return line('Между поездками', kind === st.kind && st.note && st.until != null && st.until > nowAbs ? `${NOTES[st.note]} ${when(st.until)}` : '');
-  }
-}
-// «сегодня утром», «завтра днём», «этой ночью», «1 ноября утром»
-function soonWhen(st, now, off) {
-  const word = PARTS[st.part][0];
-  if (st.until == null) return word;
-  const at = st.until + off;
-  const d = Math.floor(at / DAY); const n = Math.floor(now / DAY); const h = new Date(now).getUTCHours();
-  if (st.part === 'night' && ((d === n + 1 && h >= 18) || (d === n && h < 6))) return 'этой ночью';
-  if (d === n) return `сегодня ${word}`;
-  if (d === n + 1) return `завтра ${word}`;
-  if (d === n - 1) return `вчера ${word}`;
-  const x = new Date(at);
-  return `${x.getUTCDate()} ${MONTHS_GEN[x.getUTCMonth()]} ${word}`;
-}
+// Как коллега видит статус (сам расчёт — в status-line.js, его же использует «CABINA Семья»)
+export const colleagueLine = (st, nowAbs = Date.now(), off = tzOffset()) => statusLine(st, nowAbs, off);
 // «обновлено в 09:10», «обновлено вчера, 21:40»
-export function updatedText(at, nowAbs = Date.now(), off = tzOffset()) {
-  if (at == null) return '';
-  const w = whenShort(at + off, nowAbs + off);
-  return /^сегодня, /.test(w) ? `обновлено в ${w.slice(9)}` : `обновлено ${w}`;
-}
+export const updatedText = (at, nowAbs = Date.now(), off = tzOffset()) => updatedLine(at, nowAbs, off);
 
 // ---------------------------------------------------------------- состояние
 
@@ -429,6 +399,8 @@ export function loadColleagues({ force = false } = {}) {
     ]);
     // заявки в группы (2.33) — необязательно: сервер без шага 13 группы не ломает, только поиска групп нет
     const greqP = GROUPS_LIVE ? restGet('group_requests?select=group_id,user_id,state,created_at') : Promise.resolve(null);
+    // «Семья» (2.50) — необязательно: сервер без шага 18 «Коллег» не ломает
+    const famP = restGet('family?select=id,created_at,expires_at,joined_at,show_status,show_place&order=created_at');
     const rs = await Promise.all([
       restGet('consents?select=document,withdrawn_at'),
       restGet('links?select=from_id,to_id,state'),
@@ -457,13 +429,15 @@ export function loadColleagues({ force = false } = {}) {
     const [groups, members, ginvites] = gBad === undefined ? gs.map((r) => r.data) : [null, null, null];
     const ar = await asking;
     const greq = await greqP;
+    const fam = await famP;
     const hr = await hrs;
     const [nr, vr] = await noting;
     const notesOk = nr?.ok && Array.isArray(nr.data);
     C.snap = buildSnapshot(sub, { consents, links, cards, statuses, places, access, groups, members, ginvites,
       greqs: greq?.ok && Array.isArray(greq.data) ? greq.data : null,
       asks: ar?.ok && Array.isArray(ar.data) ? ar.data : null, hours: hr?.ok && Array.isArray(hr.data) ? hr.data : null,
-      notes: notesOk ? nr.data : null, votes: notesOk && vr?.ok && Array.isArray(vr.data) ? vr.data : [] });
+      notes: notesOk ? nr.data : null, votes: notesOk && vr?.ok && Array.isArray(vr.data) ? vr.data : [],
+      family: fam?.ok && Array.isArray(fam.data) ? fam.data : null });
     if (notesOk) { saveNotesCache(sub, C.snap); noteUsefulCount(C.snap.useful); }
     writeTn(tnStep(readTn(sub), tnColleagues(C.snap)));
     C.at = Date.now(); C.err = '';
@@ -531,9 +505,12 @@ async function sync() {
     // статус включён, а показывать некому (выбрали «никто» на другом устройстве, удалили всех выбранных) — выключаем
     // (группы, 2.22: показываю статус группе — значит, показывать есть кому)
     if (pv.status && accessMode(snap, 'status', pv).mode === 'none' && !groupShare(snap, 'status')) { await saveProfile({ privacy: { ...pv, status: false } }); return; }
-    let st = pv.status && (snap.colleagues.length || groupShare(snap, 'status')) ? statusPayload(statusFacts()) : null;
+    // «Семья» (2.50): близким показываю — статус уходит, даже если коллегам он выключен (кому видно, решает сервер)
+    const colOn = pv.status && (snap.colleagues.length || groupShare(snap, 'status'));
+    let st = colOn || familyShare(snap, 'status') ? statusPayload(statusFacts()) : null;
     // «где я» никому не показываем — станции не отправляем вовсе
-    if (st && accessMode(snap, 'place', pv).mode === 'none' && !groupShare(snap, 'place')) st = { ...st, p_place: null, p_dest: null };
+    const placeOn = (colOn && (accessMode(snap, 'place', pv).mode !== 'none' || groupShare(snap, 'place'))) || familyShare(snap, 'place');
+    if (st && !placeOn) st = { ...st, p_place: null, p_dest: null };
     if (st) {
       const m = mark(st);
       if (m !== last.status || Date.now() - last.statusAt > RESEND) {
@@ -1599,3 +1576,13 @@ export async function colleaguesClick(act, b) {
   } finally { C.busy = false; }
   return true;
 }
+
+// Как меня видят близкие в «Семье» (family.js): то же, что коллеги; станции — только при «Где я»
+export function myStatusLine(place) {
+  let st = statusPayload(statusFacts());
+  if (!st) return null;
+  if (!place) st = { ...st, p_place: null, p_dest: null };
+  return colleagueLine(payloadStatus(st));
+}
+// Что-то поменялось в «Семье» — статус отправим заново (сервер мог стереть его сам)
+export const colFamilyChanged = () => { colMarkStatusCleared(); scheduleSync(0); };

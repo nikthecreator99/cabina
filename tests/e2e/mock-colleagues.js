@@ -33,7 +33,10 @@ export async function mockServer(context, init = {}) {
     greqs: [], searchOff: false,
     // 2.44: обращения в поддержку (как в миграции 0017): tickets [{id, state, created_at, updated_at, user_seen_at, admin_seen_at, platform, version, msgs [{admin, body, at}]}],
     // supportOff — сервер без шага 17; supportToday — сколько сообщений я написал сегодня
-    tickets: [], supportOff: false, supportToday: 0, ...init,
+    tickets: [], supportOff: false, supportToday: 0,
+    // 2.50: «Семья» (как в миграции 0018): family [{id, created_at, expires_at, joined_at, show_status, show_place, code, device}]
+    // (code и device — как бы отпечатки), familyOff — сервер без шага 18. Телефон близкого ходит без входа (anon).
+    family: [], familyOff: false, ...init,
   };
   let seq = 0;
   const uuid = () => `aaaaaaaa-0000-4000-8000-${String(++seq).padStart(12, '0')}`;
@@ -66,9 +69,56 @@ export async function mockServer(context, init = {}) {
     const h = req.headers();
     log.push({ path, search: url.search, method: req.method(), body, auth: h.authorization || null });
     const send = (status, b) => route.fulfill({ status, headers: { ...cors, 'content-type': 'application/json' }, body: b === undefined ? '' : JSON.stringify(b) });
-    if (h.authorization !== `Bearer ${ACCESS}`) return send(401, { code: '42501', message: 'permission denied' });
     const fail = (m) => send(400, { code: 'P0001', message: `cabina: ${m}` });
     const rpc = path.replace('/rest/v1/rpc/', '');
+    // «Семья»: телефон близкого (без входа)
+    if (/^family_(peek|claim|view|leave)$/.test(rpc)) {
+      if (db.familyOff) return send(404, { code: 'PGRST202', message: 'not found' });
+      const view = (f) => {
+        const st = f.show_status && db.statuses[ME] ? { ...db.statuses[ME], place: f.show_place ? db.statuses[ME].place : null, dest: f.show_place ? db.statuses[ME].dest : null, after_kind: db.statuses[ME].after_kind ?? null } : null;
+        return { id: f.id, name: db.cards[ME]?.name || 'Без имени', avatar: db.cards[ME]?.avatar || null, shown: f.show_status, status: st };
+      };
+      const live = (f) => f.code && f.code === String(body?.p_code || '').toUpperCase() && Date.parse(f.expires_at) > Date.parse(NOW);
+      if (rpc === 'family_peek') { const f = db.family.find(live); return send(200, f ? { name: db.cards[ME]?.name, avatar: db.cards[ME]?.avatar || null } : null); }
+      if (!/^[A-Za-z0-9_-]{32,128}$/.test(String(body?.p_device || ''))) return fail('bad device');
+      if (rpc === 'family_claim') {
+        const f = db.family.find(live);
+        if (!f) return fail('not found');
+        if (db.family.some((x) => x.device === body.p_device)) return fail('already');
+        Object.assign(f, { code: null, device: body.p_device, joined_at: NOW, expires_at: null });
+        return send(200, view(f));
+      }
+      if (rpc === 'family_view') return send(200, db.family.filter((f) => f.device === body.p_device).map(view));
+      db.family = db.family.filter((f) => !(f.device === body.p_device && f.id === body.p_id));
+      return send(204);
+    }
+    if (h.authorization !== `Bearer ${ACCESS}`) return send(401, { code: '42501', message: 'permission denied' });
+    if (path === '/rest/v1/family') {
+      if (db.familyOff) return send(404, { code: 'PGRST205', message: 'not found' });
+      return send(200, db.family.map(({ id, created_at, expires_at, joined_at, show_status, show_place }) => ({ id, created_at, expires_at, joined_at, show_status, show_place })));
+    }
+    if (rpc === 'family_invite') {
+      if (!main()) return fail('consent required');
+      if (!db.cards[ME]) return fail('name required');
+      if (db.family.length >= 3) return fail('family full');
+      const id = uuid(); const code = `C0DE${String(seq).padStart(16, '0')}`;
+      db.family.push({ id, created_at: NOW, expires_at: '2026-11-03T09:00:00Z', joined_at: null, show_status: true, show_place: false, code, device: null });
+      return send(200, { id, code });
+    }
+    if (rpc === 'family_set') {
+      const f = db.family.find((x) => x.id === body.p_id);
+      if (!f) return fail('not found');
+      if (body.p_status && !main()) return fail('consent required');
+      Object.assign(f, { show_status: !!body.p_status, show_place: !!body.p_status && !!body.p_place });
+      if (!db.family.some((x) => x.joined_at && x.show_status)) delete db.statuses[ME];
+      return send(204);
+    }
+    if (rpc === 'family_all') {
+      for (const f of db.family) { f.show_status = !!body.p_on; f.show_place = f.show_place && !!body.p_on; }
+      if (!body.p_on) delete db.statuses[ME];
+      return send(204);
+    }
+    if (rpc === 'family_remove') { db.family = db.family.filter((x) => x.id !== body.p_id); return send(204); }
     switch (path) {
       case '/rest/v1/profiles': return send(200, [{ role: db.role }]);
       case '/rest/v1/ideas': {
@@ -410,8 +460,9 @@ export async function mockServer(context, init = {}) {
     }
     if (rpc === 'set_status') {
       const has = (item) => db.access.some((a) => a.user_id === ME && a.item === item);
-      if ((!db.links.some((l) => mine(l) && l.state === 'accepted') || !has('status')) && !gShares('status')) { delete db.statuses[ME]; return send(204); }
-      const pl = has('place') || gShares('place');
+      const fam = (what) => db.family.some((f) => f.joined_at && f.show_status && (what === 'status' || f.show_place));
+      if ((!db.links.some((l) => mine(l) && l.state === 'accepted') || !has('status')) && !gShares('status') && !fam('status')) { delete db.statuses[ME]; return send(204); }
+      const pl = has('place') || gShares('place') || fam('place');
       db.statuses[ME] = { kind: body.p_kind, place: pl ? body.p_place : null, dest: pl ? body.p_dest : null, part: body.p_part, note: body.p_note, until_at: body.p_until, updated_at: NOW };
       return send(204);
     }
