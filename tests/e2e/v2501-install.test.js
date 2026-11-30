@@ -26,6 +26,10 @@ for (const [w, h, text, theme] of [[402, 711, 'm', 'dark'], [320, 548, 'xl', 'li
   test(`мини-анимация перед подсказкой — ${w}×${h}, текст ${text}, ${theme}: телефон, иконка, две кнопки, ничего не обрезано`, async () => {
     const { context, page, errors } = await phone(w, h, { text, theme });
     const igi = page.locator('.igi'); await igi.waitFor();
+    // кнопок нет, пока идёт первый круг анимации (Никита: иначе по привычке нажмут «Продолжить в браузере»)
+    assert.equal(await page.getByRole('button', { name: 'Продолжить в браузере' }).isVisible(), false);
+    assert.equal(await page.getByRole('button', { name: 'Добавить на экран «Домой»' }).isVisible(), false);
+    await page.getByRole('button', { name: 'Продолжить в браузере' }).waitFor({ state: 'visible', timeout: 7000 });
     assert.match(await igi.innerText(), /CABINA — на экран «Домой»[\s\S]*Иконка встанет рядом с другими приложениями/);
     assert.equal(await page.locator('.igi-grid .igi-slot .igi-app img').count(), 1, 'иконка CABINA на своём месте среди плиток');
     assert.ok((await page.locator('.igi-app').evaluate((e) => e.getAnimations().length)) > 0, 'иконка анимирована');
@@ -58,6 +62,14 @@ test('шаги появляются по очереди: сначала толь
   await context.close();
 });
 
+test('без «неона»: у стрелок нет свечения', async () => {
+  const { context, page } = await phone(402, 711);
+  await page.getByRole('button', { name: 'Добавить на экран «Домой»' }).click();
+  await page.waitForSelector('.ig-arrow');
+  assert.equal(await page.locator('.ig-arrow').first().evaluate((e) => getComputedStyle(e).filter), 'none');
+  await context.close();
+});
+
 test('стрелки — точно у кнопок Safari 26 по фото Никиты: «⋯» в 58 px от края, «Поделиться» — край меню в 320 px над низом', async () => {
   const { context, page, errors } = await phone(402, 711);
   await page.getByRole('button', { name: 'Добавить на экран «Домой»' }).click();
@@ -85,6 +97,8 @@ test('«Уменьшить движение»: иконка сразу на ме
   const { context, page, errors } = await phone(390, 700, { reduce: true });
   await page.waitForSelector('.igi');
   assert.equal(await page.locator('.igi-app').evaluate((e) => getComputedStyle(e).opacity), '1');
+  assert.equal(await page.getByRole('button', { name: 'Добавить на экран «Домой»' }).isVisible(), true, 'без анимации — кнопки сразу');
+  assert.equal(await page.locator('.ig-arrow').count(), 0);
   await page.getByRole('button', { name: 'Добавить на экран «Домой»' }).click();
   await page.waitForSelector('.ig[data-mode=more]');
   for (const n of [1, 2, 3]) assert.equal(await opacity(page, n), 1);

@@ -135,7 +135,7 @@
 .ig-chip svg { vertical-align: -4px; }
 .ig-chip i { flex: none; width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; font-style: normal; font-size: 15px; font-weight: 800; color: #fff; background: var(--accent); }
 .ig-dots { display: inline-block; font-weight: 900; font-size: 20px; line-height: 1; transform: translateY(1px); }
-.ig-arrow { color: var(--accent); filter: drop-shadow(0 0 10px rgba(255,255,255,.6)) drop-shadow(0 0 2px rgba(255,255,255,.9)); display: grid; place-items: center; }
+.ig-arrow { color: var(--accent); display: grid; place-items: center; }
 .ig-arrow svg { display: block; }
 .ig-down svg { animation: ig-bob-y .8s ease-in-out infinite alternate; }
 .ig-up svg { transform: rotate(180deg); animation: ig-bob-up .8s ease-in-out infinite alternate; }
@@ -169,14 +169,15 @@
 @media (prefers-reduced-motion: reduce) { .ig-chip, .ig-arrow svg, .ig-card, .ig-step { animation: none !important; } }
 
 /* 2.50.1: мини-анимация перед подсказкой — на телефоне появляется иконка CABINA, её нажимают, CABINA открывается.
-   Один цикл — 6 с, по кругу. Своя «киношная» тёмная сцена в обеих темах. */
+   Один цикл — 6 с, по кругу. Своя тёмная сцена в обеих темах. Кнопки — только после первого круга (4,6 с).
+   Без свечения («неона») — решение Никиты 30.11.2026: «выдаёт нейросеть». */
 .igi-layer .scrim { background: #0b1020; backdrop-filter: none; -webkit-backdrop-filter: none; }
 .igi { position: fixed; inset: 0; z-index: 2; display: flex; flex-direction: column; align-items: center; justify-content: safe center; gap: 18px; overflow: auto;
   padding: calc(16px + env(safe-area-inset-top, 0px)) 20px calc(16px + env(safe-area-inset-bottom, 0px)); color: #fff; text-align: center;
-  background: radial-gradient(120% 70% at 50% 108%, rgba(255,122,61,.34), transparent 62%), radial-gradient(90% 55% at 50% -10%, rgba(91,141,239,.28), transparent 60%), #0b1020; }
+  background: #0b1020; }
 .igi-stage { flex: none; animation: igi-float 6s ease-in-out infinite; }
 .igi-phone { --w: min(210px, 54vw, 24vh); width: var(--w); aspect-ratio: 9 / 18.6; padding: calc(var(--w) * .035); border-radius: calc(var(--w) * .17); background: #1a1d26;
-  box-shadow: 0 0 0 2px #3a3f4d, 0 30px 60px rgba(0,0,0,.55), 0 0 80px rgba(255,122,61,.22); }
+  box-shadow: 0 0 0 2px #3a3f4d, 0 30px 60px rgba(0,0,0,.55); }
 .igi-screen { position: relative; height: 100%; overflow: hidden; border-radius: calc(var(--w) * .14); padding: calc(var(--w) * .2) calc(var(--w) * .07) 0;
   background: linear-gradient(170deg, #2b3a78 0%, #6a4c93 48%, #f0845a 100%); }
 .igi-notch { position: absolute; top: calc(var(--w) * .045); left: 50%; width: 30%; height: calc(var(--w) * .07); border-radius: 99px; background: #0b0d12; transform: translateX(-50%); }
@@ -199,23 +200,26 @@
 .igi-text { max-width: 420px; display: flex; flex-direction: column; gap: 8px; }
 .igi-text h2 { margin: 0; font-family: var(--font-display); font-size: 26px; line-height: 1.15; font-weight: 800; text-wrap: balance; color: #fff; }
 .igi-text p { margin: 0; font-size: calc(17px * var(--fs)); line-height: 1.4; color: rgba(255,255,255,.82); text-wrap: balance; }
-.igi-btns { width: 100%; max-width: 420px; display: flex; flex-direction: column; gap: 8px; }
+.igi-btns { width: 100%; max-width: 420px; display: flex; flex-direction: column; gap: 8px; animation: igi-btns 4.6s step-end both; }
+.igi-btns > * { animation: igi-btns-in .4s ease-out 4.6s both; }
 .igi-go { min-height: 58px; font-size: calc(17px * var(--fs)); }
 .igi .igi-later { color: rgba(255,255,255,.85); background: transparent; border-color: rgba(255,255,255,.22); }
 /* иконка: появляется крупно над серединой экрана, «падает» на своё место, её нажимают — и CABINA открывается на весь экран */
 @keyframes igi-fly {
   0%, 6% { opacity: 0; transform: translate(-63%, 140%) scale(.5); box-shadow: 0 0 0 0 rgba(255,255,255,0); }
-  16% { opacity: 1; transform: translate(-63%, 140%) scale(2.3); box-shadow: 0 0 30px 8px rgba(255,200,140,.75); }
+  16% { opacity: 1; transform: translate(-63%, 140%) scale(2.3); box-shadow: 0 6px 14px rgba(0,0,0,.35); }
   31% { transform: translate(0, 0) scale(1); }
-  35% { transform: scale(1.14); box-shadow: 0 0 18px 4px rgba(255,200,140,.6); }
+  35% { transform: scale(1.14); }
   40%, 52% { transform: scale(1); box-shadow: 0 4px 10px rgba(0,0,0,.3); }
   56% { transform: scale(.86); }
   61%, 100% { opacity: 1; transform: scale(1); } }
 @keyframes igi-label { 0%, 34% { opacity: 0; } 40%, 100% { opacity: 1; } }
 @keyframes igi-tap { 0%, 48% { opacity: 0; transform: scale(1.5); } 54% { opacity: 1; transform: scale(1); } 58% { opacity: .9; transform: scale(.8); } 66%, 100% { opacity: 0; transform: scale(1.7); } }
 @keyframes igi-open { 0%, 60% { clip-path: circle(0% at 61% 38%); opacity: 1; } 72%, 90% { clip-path: circle(150% at 61% 38%); opacity: 1; } 97% { opacity: 0; clip-path: circle(150% at 61% 38%); } 100% { opacity: 0; clip-path: circle(0% at 61% 38%); } }
+@keyframes igi-btns { 0% { visibility: hidden; } 100% { visibility: visible; } }
+@keyframes igi-btns-in { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
 @keyframes igi-float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-6px); } }
 @media (prefers-reduced-motion: reduce) {
-  .igi-stage, .igi-app, .igi-slot i, .igi-tap, .igi-open { animation: none !important; }
+  .igi-stage, .igi-app, .igi-slot i, .igi-tap, .igi-open, .igi-btns, .igi-btns > * { animation: none !important; }
   .igi-app, .igi-slot i { opacity: 1; } .igi-tap { opacity: 0; } .igi-open { clip-path: circle(0% at 61% 38%); } }
 @media (max-height: 600px) { .igi { gap: 12px; } .igi-phone { --w: min(160px, 44vw, 19vh); } .igi-text h2 { font-size: 22px; } .igi-text p { font-size: calc(15px * var(--fs)); } }
