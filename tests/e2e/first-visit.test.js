@@ -60,19 +60,3 @@ test('Android: после системной установки — «Свой �
   await page.waitForSelector('[data-page="account"] input[type=email]');
   await context.close();
 });
-
-test('пометка демо помещается в широком окне и остаётся внутри сканера на узком', async () => {
-  const {context,page}=await openApp(env);
-  await page.getByRole('button',{name:'Добавить поездку',exact:true}).click();
-  for(const width of [320,430]){
-    await page.setViewportSize({width,height:820});
-    const scan=page.locator('[data-act=tf-scan]');
-    const fits=await scan.evaluate(el=>el.scrollWidth<=el.clientWidth+1);
-    assert.ok(fits);
-    assert.equal(await scan.locator('.scan-demo').isVisible(),width===430);
-  }
-  await page.setViewportSize({width:320,height:820});
-  await page.locator('[data-act=tf-scan]').click();
-  await page.getByRole('dialog',{name:'По фото маршрута · демо'}).waitFor();
-  await context.close();
-});

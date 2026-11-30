@@ -3,7 +3,7 @@ import { meterTotals, meterLabels } from './meters.js';
 // Показываются только блоки, где есть данные.
 import { I, esc, small, pageHead, MONTHS, MONTHS_SHORT, MONTHS_GEN, MONTHS_PREP, plural, sheet, openLayer, closeLayer, hm } from './ui.js';
 import { S, statsOf, nowLocal, routeOf, locoLabel, normType, normNum, myPay, refreshLive, isPending, overRestByTrip, legRoute, locosOf, legKm } from './store.js';
-import { monthSummary, finishedMonthShortfall, fmtDur, fmtHours, parseLocal, monthKeyOf, dateKeyOf, DAY, MIN, legsOf, absCutsNorm, autoAbsenceHours } from './calc.js';
+import { monthSummary, finishedMonthShortfall, fmtDur, fmtHours, parseLocal, monthKeyOf, dateKeyOf, DAY, MIN, legsOf, absCutsNorm, autoAbsenceHours, isSolo } from './calc.js';
 import { dayInfo } from './calendar.js';
 import { shiftPayNote, payMonth, payTotal, overRestIntervals, hasRate, isAvg, rateOn, fmtRub, fmtH } from './pay.js';
 import { houseOf, dayOffIntervals } from './rest.js';
@@ -131,10 +131,20 @@ function collect(p) {
   // следование резервом: число поездок периода и их часы по месяцам периода (без ожидания — как в заработке)
   R.reserve = { n: 0, min: 0 };
   R.shunt = { n: 0, min: 0 };
+  R.solo = { n: 0, min: 0 }; // «в одно лицо» (2.51): поездки и часы на локомотиве без помощника
   for (const t of S.trips) {
     const st = statsOf(t);
     const kinds = new Set();
     for (const [i, leg] of legsOf(t).entries()) {
+      if (isSolo(leg)) {
+        const lm = st.legs?.[i]?.byMonth;
+        for (const [mk, b] of Object.entries(st.byMonth)) {
+          if (!keys.has(mk)) continue;
+          const min = lm ? lm[mk] || 0 : b.work - (b.wait || 0) - (b.pass || 0);
+          R.solo.min += Math.max(0, min);
+          if (min > 0 || (!lm && trips.includes(t))) kinds.add('solo');
+        }
+      }
       if (!['reserve', 'shunt'].includes(leg.kind)) continue;
       const months = st.legs?.[i]?.byMonth;
       for (const [mk, b] of Object.entries(st.byMonth)) {
@@ -384,6 +394,7 @@ function tripsView(R) {
       ${R.passenger > 0 ? kv('Пассажиром', fmtDur(R.passenger, { short: true })) : ''}
       ${R.wait > 0 ? kv('Ожидание следования', fmtDur(R.wait, { short: true })) : ''}
       ${R.shunt.n || R.shunt.min > 0 ? kv('Манёвры', `${R.shunt.n} ${plural(R.shunt.n, 'смена', 'смены', 'смен')}`, fmtDur(R.shunt.min, { short: true })) : ''}
+      ${R.solo.n || R.solo.min > 0 ? kv('В одно лицо', `${R.solo.n} ${plural(R.solo.n, 'поездка', 'поездки', 'поездок')}`, fmtDur(R.solo.min, { short: true })) : ''}
       ${R.reserve.n || R.reserve.min > 0 ? kv('Резервом', `${R.reserve.n} ${plural(R.reserve.n, 'поездка', 'поездки', 'поездок')}`, fmtDur(R.reserve.min, { short: true })) : ''}
     </div>`);
   }

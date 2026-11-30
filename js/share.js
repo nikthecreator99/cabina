@@ -49,6 +49,7 @@ const num = (v) => { const n = Number(v); return Number.isFinite(n) && n > 0 ? M
 function packLeg(l, x) {
   if (l.kind === 'freight') x.k = 'f';
   else if (KINDS[l.kind]) x.k = KINDS[l.kind];
+  if (l.solo === true && l.kind !== 'reserve') x.o = 1; // «в одно лицо» (2.51)
   const ends = legEnds(l);
   if (ends) { x.f = ends.from; x.to = ends.to; }
   if (num(legKm(l))) x.km = num(legKm(l)); // у части участка — её километры
@@ -133,6 +134,7 @@ function unpackTrip(x, base, nowMs) {
     createdAt: Date.now(),
   };
   if (KIND_BACK[x.k]) trip.kind = KIND_BACK[x.k];
+  if (x.o === 1 && trip.kind !== 'reserve') trip.solo = true;
   unpackTrain(x, trip);
   const rn = clean(x.rn, 20); if (rn) trip.routeNo = rn;
   // смена локомотива: не больше LEGS_MAX, каждая позже предыдущей и раньше окончания; иначе поездку не берём
@@ -147,6 +149,7 @@ function unpackTrip(x, base, nowMs) {
       prev = o;
       const leg = { id: uid(), start: fmtLocal((s + o) * MIN), routeId: null, routeLabel: '', locoType: clean(g.lt, 20), locoNumber: clean(g.ln, 12) };
       if (Object.hasOwn(KIND_BACK, g.k)) leg.kind = KIND_BACK[g.k];
+      if (g.o === 1 && (leg.kind ?? trip.kind) !== 'reserve') leg.solo = true;
       unpackTrain(g, leg);
       legs.push({ leg, ...stationsIn(g) });
     }

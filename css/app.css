@@ -247,7 +247,6 @@ button.hero-pay.set { display: inline-flex; flex-direction: row; align-items: ce
 .btn-ghost {
   color: var(--text); background: linear-gradient(180deg, color-mix(in srgb, var(--night) 16%, var(--card-solid)), var(--card-solid));
   border: 1px solid color-mix(in srgb, var(--night) 55%, transparent);
-  box-shadow: 0 0 0 1px color-mix(in srgb, var(--night) 12%, transparent), 0 6px 22px color-mix(in srgb, var(--night) 22%, transparent);
 }
 .btn-plain { background: var(--card-2); border: 1px solid var(--line); color: var(--text); }
 .btn-danger { background: color-mix(in srgb, var(--holiday) 14%, transparent); color: var(--holiday); border: 1px solid color-mix(in srgb, var(--holiday) 35%, transparent); }
@@ -2800,26 +2799,6 @@ html[data-text=xl] .ps-panel .ps-v-copy p { grid-column: 1 / -1; margin: 0; }
 .trip-photo-strip img { display:block; width:100%; height:100%; object-fit:cover }
 .trip-photo-full { display:block; width:100%; height:100%; max-height:68dvh; object-fit:contain; margin:auto }
 
-.trip-imports { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px }
-.trip-imports .btn { min-width:0; min-height:44px; height:auto; padding:7px; font-size:calc(13px * var(--fs)); line-height:1.2; white-space:normal }
-.trip-imports svg { flex:none; width:18px; height:18px }
-.scan-pages,.scan-field { display:grid; gap:8px; margin:8px 0 }
-.scan-page { display:grid; grid-template-columns:52px minmax(0,1fr) 44px 44px; align-items:center; gap:6px }
-.scan-preview { width:52px; height:52px; border-radius:9px; border:1px solid var(--line); overflow:hidden; padding:0 }
-.scan-preview img { width:100%;height:100%;object-fit:cover }
-.scan-source { display:block; margin:auto; width:100%; object-fit:contain; max-height:65dvh }
-.scan-field { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:10px }
-.scan-field label { min-height:36px; display:flex; align-items:center; gap:8px }
-.scan-field small:empty { display:none }
-[data-review] summary { padding:12px 0; cursor:pointer }
-[data-review] pre { white-space:pre-wrap; overflow-wrap:anywhere }
-.scan-snippet { max-width:100%; height:auto; min-height:32px; max-height:60px; width:auto; justify-self:start; border-radius:4px }
-.scan-choices { display:flex; flex-wrap:wrap; gap:8px }
-.scan-choices button { min-height:44px; max-width:100%; white-space:normal; overflow-wrap:anywhere }
-
-.trip-imports { container-type:inline-size }
-.scan-demo { display:none; color:var(--text-2); font-size:.75em }
-@container (min-width: 22em) { .scan-demo { display:inline } }
 .layer:has([data-first]) .sheet-foot { display:grid; grid-template-columns:minmax(0,1fr) }
 .install-steps { margin:0 0 18px; padding-inline-start:24px; line-height:1.45 }
 .install-steps li + li { margin-top:10px }
@@ -2954,3 +2933,33 @@ button.av-order { width: 100%; font: inherit; font-weight: 700; text-align: left
 .fam-who { display: flex; gap: 12px; align-items: flex-end; margin-bottom: 6px; }
 .fam-who .field { margin: 0; min-width: 0; }
 .fam-remove { width: 100%; margin-top: 16px; }
+
+/* 2.51 — форма поездки спокойнее (Никита: «много мелкого текста, глаза разбегаются»); без свечения */
+.sr-only { position:absolute; width:1px; height:1px; padding:0; margin:-1px; overflow:hidden; clip:rect(0 0 0 0); white-space:nowrap; border:0 }
+.tf-import { display:flex; align-items:center; gap:10px; width:100%; min-height:48px; padding:8px 14px; border-radius:14px; background:var(--card-2); border:1px solid var(--line); color:var(--text); font-weight:600; font-size:calc(15px * var(--fs)); text-align:left }
+.tf-import svg { color:var(--text-2); flex:none }
+.tf-import .grow { flex:1; min-width:0 }
+.tf-import-sub { color:var(--muted); font-weight:500; font-size:calc(13px * var(--fs)); white-space:nowrap }
+@media (max-width:360px) { .tf-import-sub { display:none } }
+.tf-sec { display:flex; flex-direction:column; gap:16px; padding:14px; border-radius:18px; background:var(--card-2); border:1px solid var(--line); flex-shrink:0 }
+@media (max-width:360px) { .tf-sec { padding:12px 8px; margin:0 -8px } }
+#tf-kind .grow { white-space:normal; overflow-wrap:normal }
+.tf-sec .field > label, .tf-sec .field > .label, .tf-sec .label-row > .label { font-size:calc(15px * var(--fs)); font-weight:700; color:var(--text); letter-spacing:0 }
+.tf-sec .label-row { margin-bottom:0 }
+.tf-sec .pick, .tf-sec .input, .tf-sec .choice { background:var(--field) }
+.tf-sec .train-row .mini-label { color:var(--text-2) }
+.trip-photo-strip:empty + .hint { display:none }
+.interval .iv-add-wait { align-self:stretch; display:flex; align-items:center; gap:10px; min-height:48px; padding:8px 12px; border-radius:12px; background:transparent; border:1.5px dashed color-mix(in srgb, var(--warn) 55%, var(--line-2)); color:var(--text); font-weight:600; font-size:calc(15px * var(--fs)); text-align:left }
+.interval .iv-add-wait .grow { flex:1; min-width:0 }
+.interval .iv-add-wait .iv-aw-ico { display:grid; place-items:center; width:30px; height:30px; border-radius:9px; background:color-mix(in srgb, var(--warn) 16%, transparent); color:var(--warn); flex:none }
+.interval .iv-add-wait > svg { color:var(--muted); flex:none }
+.interval .pass-route { min-height:50px }
+.solo-ask { display:flex; flex-direction:column; gap:8px; margin-top:4px; padding:12px; border-radius:14px; background:var(--field); border:1px solid var(--line-2) }
+.solo-ask-t { font-weight:700; font-size:calc(15px * var(--fs)); color:var(--text) }
+.solo-ask-h { color:var(--text-2); font-size:calc(14px * var(--fs)) }
+.solo-ask-row { display:flex; gap:8px; align-items:center }
+.solo-pct { display:flex; align-items:center; gap:6px; flex:1; min-width:0 }
+.solo-pct .input { width:100%; min-width:0; text-align:center; font-weight:700 }
+.solo-pct > span { font-weight:700; color:var(--text-2) }
+.solo-ask-row .btn { width:auto; flex:none }
+.solo-later { align-self:flex-start; min-height:40px; color:var(--text-2); font-weight:600; font-size:calc(14px * var(--fs)); text-decoration:underline; text-underline-offset:3px }

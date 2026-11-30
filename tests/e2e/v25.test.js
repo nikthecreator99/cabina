@@ -24,7 +24,7 @@ test('явка заранее: «Ждёт явки», «До явки остал
   const f = sheet(page);
   await f.locator('#tf-sd').fill('2026-10-21');
   await f.locator('#tf-st').fill('06:00');
-  assert.match(await f.locator('#tf-end-hint').innerText(), /Явка ещё не наступила/);
+  assert.match(await f.locator('#tf-end-hint').innerText(), /Явка ещё впереди/);
   assert.match(await text(f, '#tf-calc'), /До явки осталось\s+18 ч 00 мин/);
   await f.locator('[data-act=save-trip]').click();
   await waitNoLayers(page);
@@ -70,8 +70,8 @@ test('вид движения: список из четырёх, по умолч
   const lb = await f.locator('#tf-lt').boundingBox();
   assert.ok(kb.y < lb.y, '«Вид движения» выше типа локомотива');
   await f.locator('#tf-kind').click();
-  assert.deepEqual((await f.locator('#tf-kind-list [data-kind]').allInnerTexts()).map((s) => s.split('\n')[0].trim()), ['Грузовой', 'Пассажирский', 'Резерв', 'Манёвры']);
-  await f.locator('#tf-kind-list [data-kind=reserve]').click();
+  assert.deepEqual((await f.locator('#tf-kind-list [data-kchoice]').allInnerTexts()).map((s) => s.split('\n')[0].trim()), ['Грузовой', 'Грузовой (в одно лицо)', 'Пассажирский', 'Пассажирский (в одно лицо)', 'Резерв', 'Манёвры', 'Манёвры (в одно лицо)']);
+  await f.locator('#tf-kind-list [data-kchoice=reserve]').click();
   assert.equal(await f.locator('#tf-kind-list').isHidden(), true);
   assert.match(await text(f, '#tf-kind'), /Резерв/);
   await f.locator('#tf-sd').fill('2026-10-14');

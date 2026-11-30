@@ -73,10 +73,10 @@ test('форма поездки: без номеров шагов и «Заве�
   await f.locator('#tf-length').fill('57');
   // манёвры: поля поезда скрываются, но введённое не теряется
   await f.locator('#tf-kind').click();
-  await f.locator('#tf-kind-list [data-kind=shunt]').click();
+  await f.locator('#tf-kind-list [data-kchoice=shunt]').click();
   assert.match(await text(f, '#tf-kind'), /Манёвры/);
   await f.locator('#tf-kind').click();
-  await f.locator('#tf-kind-list [data-kind=freight]').click();
+  await f.locator('#tf-kind-list [data-kchoice=freight]').click();
   // номер маршрута — после следования пассажиром
   const rn = f.locator('#tf-add-routeno');
   assert.ok((await rn.boundingBox()).y > (await f.locator('[data-act=add-pass]').boundingBox()).y);

@@ -6,7 +6,7 @@ import { S, statsOf, routeOf, locoLabel, myPay, overRestByTrip, setDayOff, isPen
 import { fmtDur, parseLocal, dateKeyOf, DAY, MIN, legsOf, LEG_NAMES } from './calc.js';
 import { tripPay, hasRate, fmtRub } from './pay.js';
 import { dayOffIntervals } from './rest.js';
-import { TRIP_KINDS, ABS_TYPES, openTripForm, openAbsenceForm } from './forms.js';
+import { kindLabel, ABS_TYPES, openTripForm, openAbsenceForm } from './forms.js';
 import { matesOf, matesText } from './mates.js';
 
 const dayStart = (key) => parseLocal(`${key}T00:00`);
@@ -26,7 +26,7 @@ const at = (ms, key) => (dateKeyOf(ms) === key ? hm(ms) : `${dayMonth(ms)}, ${hm
 
 function tripCard(t, key, ctx) {
   const st = statsOf(t);
-  const kind = TRIP_KINDS[t.kind] || TRIP_KINDS.freight;
+  const kind = { label: kindLabel(t) };
   const route = routeOf(t);
   const legs = legsOf(t);
   const pass = Number.isFinite(st.pass) ? st.pass : 0;

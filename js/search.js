@@ -3,7 +3,7 @@
 import { I, esc, small, pageHead, highlight, searchWords, normSearch, MONTHS, MONTHS_GEN, hm, plural } from './ui.js';
 import { S, statsOf, routeOf, locoLabel, isLive, nowLocal, locosOf, locosText } from './store.js';
 import { fmtDur } from './calc.js';
-import { TRIP_KINDS, kindOf } from './forms.js';
+import { kindLabel, choiceOf } from './forms.js';
 import { matesText } from './mates.js';
 
 export const SEARCH_LIMIT = 100;
@@ -24,7 +24,7 @@ export function tripHaystack(t) {
   const note = S.notes.find((n) => n.tripId === t.id)?.text || '';
   const locos = locosOf(t).flatMap((l) => [locoLabel(l.type, l.number), l.type, l.number]);
   return normSearch([routeOf(t), ...locos, t.routeNo ? `маршрут ${t.routeNo}` : '', ...(t.passenger || []).map((p) => (p?.train ? `поезд ${String(p.train).slice(0, 8)}` : '')),
-    TRIP_KINDS[kindOf(t)].label, d.text, d.alt, note, matesText(t)].join(' '));
+    kindLabel(t), d.text, d.alt, note, matesText(t)].join(' '));
 }
 
 export function searchTrips(q, trips = S.trips) {
@@ -50,12 +50,12 @@ export function searchResultsHtml(q) {
       const loco = locosText(t);
       const note = S.notes.find((n) => n.tripId === t.id)?.text || '';
       const noteHit = note && words.some((w) => normSearch(note).includes(w));
-      const kind = kindOf(t);
-      const kindHit = words.some((w) => normSearch(TRIP_KINDS[kind].label).includes(w));
+      const kind = choiceOf(t);
+      const kindHit = words.some((w) => normSearch(kindLabel(t)).includes(w));
       const sub = [
         loco ? `<span class="nw">${small(I.train, 13)} ${highlight(loco, words)}</span>` : '',
         t.routeNo ? `<span class="nw">маршрут № ${highlight(t.routeNo, words)}</span>` : '',
-        kind !== 'freight' || kindHit ? highlight(TRIP_KINDS[kind].label, words) : '',
+        kind !== 'freight' || kindHit ? highlight(kindLabel(t), words) : '',
       ].filter(Boolean).join(' · ');
       return `<button class="row found" data-act="trip" data-id="${esc(t.id)}">
         <div class="grow"><div class="t1">${highlight(d, words)} · ${Number.isFinite(st.start) ? `${hm(st.start)} — ${live ? 'в пути' : hm(st.end)}` : ''}</div>
