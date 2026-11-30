@@ -112,51 +112,110 @@
 @media (prefers-reduced-motion: reduce) { .wl-slip-scan, .wl-slip-chip { animation: none; } .wl-slip-scan { display: none; } }
 
 /* 2.49.1: «На экран „Домой“» — стрелки к кнопкам браузера (js/install-guide.js). Панель браузера — вне страницы:
-   стрелки стоят у края страницы там, где кнопки у обычной раскладки. */
-.ig-layer .scrim { background: rgba(6, 9, 18, .74); }
+   стрелки стоят у края страницы там, где кнопки у обычной раскладки.
+   2.50.1: шаги появляются по очереди (--d × 2,6 с; .ig.all — все сразу), карточка и метки крупнее. */
+.ig-layer .scrim { background: rgba(6, 9, 18, .78); }
 .ig { position: fixed; inset: 0; z-index: 2; pointer-events: none; }
-.ig-col { position: absolute; left: 12px; right: 12px; top: calc(12px + env(safe-area-inset-top, 0px)); display: flex; flex-direction: column; align-items: center; gap: 12px; }
+.ig-col { position: absolute; left: 12px; right: 12px; top: calc(12px + env(safe-area-inset-top, 0px)); display: flex; flex-direction: column; align-items: center; gap: 10px; }
 .ig[data-mode="top"] .ig-col, .ig[data-mode="ipad"] .ig-col { top: auto; bottom: calc(16px + env(safe-area-inset-bottom, 0px)); }
-.ig-card { pointer-events: auto; align-self: stretch; display: grid; grid-template-columns: 44px minmax(0, 1fr) 44px; align-items: center; gap: 4px 12px; padding: 12px 10px 12px 14px;
-  border-radius: 20px; background: var(--card-solid); border: 1px solid var(--line-2); box-shadow: 0 18px 40px rgba(0,0,0,.45); animation: ig-in .35s ease-out both; }
-.ig-card img { width: 44px; height: 44px; border-radius: 12px; }
-.ig-h { display: flex; flex-direction: column; gap: 2px; }
-.ig-h b { font-size: calc(16px * var(--fs)); line-height: 1.2; }
-.ig-h span { font-size: calc(13.5px * var(--fs)); color: var(--text-2); line-height: 1.3; }
-.ig-alt { grid-column: 1 / -1; justify-self: start; margin-left: 56px; padding: 6px 0 0; background: none; border: 0; color: var(--night); font-weight: 700; font-size: calc(14px * var(--fs)); text-decoration: underline; text-underline-offset: 3px; }
-.ig-step { position: absolute; display: flex; align-items: center; gap: 2px; }
-.ig-step .ig-chip { animation: ig-focus calc(var(--n) * 1.7s) ease-in-out calc(var(--d) * 1.7s) infinite both; }
+.ig-card { pointer-events: auto; align-self: stretch; display: grid; grid-template-columns: 56px minmax(0, 1fr) 44px; align-items: center; gap: 6px 12px; padding: 14px 10px 14px 14px;
+  border-radius: 22px; background: var(--card-solid); border: 1px solid var(--line-2); box-shadow: 0 18px 40px rgba(0,0,0,.45); animation: ig-in .35s ease-out both; }
+.ig-card img { width: 56px; height: 56px; border-radius: 14px; box-shadow: 0 6px 16px rgba(0,0,0,.35); }
+.ig-h { display: flex; flex-direction: column; gap: 4px; }
+.ig-h b { font-family: var(--font-display); font-size: calc(18px * var(--fs)); line-height: 1.15; font-weight: 800; text-wrap: balance; }
+.ig-h span { font-size: calc(15px * var(--fs)); color: var(--text-2); line-height: 1.3; }
+.ig-alt { grid-column: 1 / -1; justify-self: start; margin-left: 68px; padding: 2px 0 0; background: none; border: 0; color: var(--night); font-weight: 700; font-size: calc(15px * var(--fs)); text-decoration: underline; text-underline-offset: 3px; }
+.ig-step { position: absolute; display: flex; align-items: center; gap: 2px; animation: ig-show .5s ease-out calc(var(--d) * 2.6s) both; }
+.ig.all .ig-step { animation-delay: 0s; }
+.ig-step .ig-chip { animation: ig-focus calc(var(--n) * 2.6s) ease-in-out calc(var(--d) * 2.6s) infinite both; }
 .ig-col .ig-step { position: static; flex-direction: column; }
-.ig-chip { display: inline-flex; align-items: center; gap: 8px; padding: 8px 12px 8px 8px; border-radius: 16px; background: #fff; color: #14161d; font-weight: 700;
-  font-size: calc(15px * var(--fs)); line-height: 1.25; box-shadow: 0 10px 26px rgba(0,0,0,.4); max-width: min(320px, calc(100vw - 32px)); }
+.ig-chip { display: inline-flex; align-items: center; gap: 10px; padding: 10px 14px 10px 10px; border-radius: 18px; background: #fff; color: #14161d; font-weight: 700;
+  font-size: calc(17px * var(--fs)); line-height: 1.25; box-shadow: 0 10px 26px rgba(0,0,0,.4); max-width: min(340px, calc(100vw - 24px)); }
 .ig-chip b { color: #14161d; }
 .ig-chip svg { vertical-align: -4px; }
-.ig-chip i { flex: none; width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center; font-style: normal; font-size: 13px; font-weight: 800; color: #fff; background: var(--accent); }
-.ig-dots { display: inline-block; font-weight: 900; font-size: 18px; line-height: 1; transform: translateY(1px); }
-.ig-arrow { color: var(--accent); filter: drop-shadow(0 0 8px rgba(255,255,255,.55)); display: grid; place-items: center; }
+.ig-chip i { flex: none; width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; font-style: normal; font-size: 15px; font-weight: 800; color: #fff; background: var(--accent); }
+.ig-dots { display: inline-block; font-weight: 900; font-size: 20px; line-height: 1; transform: translateY(1px); }
+.ig-arrow { color: var(--accent); filter: drop-shadow(0 0 10px rgba(255,255,255,.6)) drop-shadow(0 0 2px rgba(255,255,255,.9)); display: grid; place-items: center; }
 .ig-arrow svg { display: block; }
 .ig-down svg { animation: ig-bob-y .8s ease-in-out infinite alternate; }
 .ig-up svg { transform: rotate(180deg); animation: ig-bob-up .8s ease-in-out infinite alternate; }
 .ig-right svg { transform: rotate(-90deg); animation: ig-bob-x .8s ease-in-out infinite alternate; }
-/* «⋯» Safari iOS 26 — справа внизу, около 58 px от края; «⋮» Chrome — около 24 px */
+/* «⋯» Safari iOS 26 — справа внизу, около 58 px от края (12 + 24 + 22); «⋮» Chrome — около 24 px */
 .ig-at-br { right: 12px; bottom: 4px; flex-direction: column-reverse; align-items: flex-end; }
-.ig-at-br .ig-arrow { margin-right: 29px; }
-.ig[data-mode="bottom"] .ig-at-br .ig-arrow { margin-right: -5px; }
+.ig-at-br .ig-arrow { margin-right: 24px; }
+.ig[data-mode="bottom"] .ig-at-br .ig-arrow { margin-right: -10px; }
 .ig-at-bc { left: 50%; bottom: 4px; transform: translateX(-50%); flex-direction: column-reverse; align-items: center; }
 .ig-at-tr { right: 12px; top: 2px; flex-direction: column; align-items: flex-end; }
-.ig-at-tr .ig-arrow { margin-right: -5px; }
-.ig[data-mode="ipad"] .ig-at-tr .ig-arrow { margin-right: 80px; }
-/* меню «⋯» в Safari открывается справа, «Поделиться» — первая строка, примерно в 290 px над нижним краем страницы;
-   слева от меню остаётся полоса шириной около 125 px — метка помещается в неё */
-.ig-at-menu { left: 6px; bottom: min(272px, calc(100% - 330px)); flex-direction: row-reverse; }
-.ig-at-menu .ig-chip { font-size: 14px; padding: 6px 8px 6px 6px; gap: 6px; }
-.ig-at-menu .ig-chip i { width: 20px; height: 20px; font-size: 12px; }
+.ig-at-tr .ig-arrow { margin-right: -10px; }
+.ig[data-mode="ipad"] .ig-at-tr .ig-arrow { margin-right: 75px; }
+/* меню «⋯» в Safari 26 (фото Никиты, iPhone 402 px): открывается справа, верх меню — около 320 px над нижним краем страницы,
+   значок «Поделиться» в первой строке — около 237 px от правого края. Стрелка сверху остриём в край меню над ним
+   (меню рисует сам Safari поверх страницы — всё, что под ним, не видно), метка — справа от стрелки, над меню. */
+.ig-at-menu { left: calc(100% - 259px); bottom: min(320px, calc(100% - 320px)); flex-direction: row; align-items: flex-start; gap: 4px; }
+.ig-at-menu .ig-chip { margin-top: -8px; max-width: none; white-space: nowrap; }
 .ig-at-menu-a { left: 8px; top: 34%; flex-direction: row-reverse; }
-.ig-at-menu-a .ig-chip { max-width: 160px; font-size: calc(14px * min(var(--fs), 1.1)); }
+.ig-at-menu-a .ig-chip { max-width: 170px; font-size: calc(15px * min(var(--fs), 1.1)); }
+/* невысокий экран: карточка компактнее, чтобы шаги 2 и 3 не налезали друг на друга */
+@media (max-height: 640px) { .ig-card { grid-template-columns: 44px minmax(0, 1fr) 44px; padding: 10px 8px 10px 12px; gap: 4px 10px; } .ig-card img { width: 44px; height: 44px; }
+  .ig-h b { font-size: calc(16px * var(--fs)); } .ig-h span { font-size: calc(14px * var(--fs)); } .ig-alt { margin-left: 54px; }
+  .ig-col .ig-chip { font-size: calc(15px * var(--fs)); padding: 8px 12px 8px 8px; } }
 @keyframes ig-in { from { opacity: 0; transform: translateY(-10px); } to { opacity: 1; transform: none; } }
+@keyframes ig-show { from { opacity: 0; } to { opacity: 1; } }
 @keyframes ig-focus { 0%, 42%, 100% { transform: none; box-shadow: 0 10px 26px rgba(0,0,0,.4); }
-  8%, 30% { transform: scale(1.06); box-shadow: 0 10px 26px rgba(0,0,0,.4), 0 0 0 4px color-mix(in srgb, var(--accent) 70%, transparent); } }
+  8%, 30% { transform: scale(1.06); box-shadow: 0 10px 26px rgba(0,0,0,.4), 0 0 0 5px color-mix(in srgb, var(--accent) 70%, transparent); } }
 @keyframes ig-bob-y { from { transform: translateY(-4px); } to { transform: translateY(6px); } }
 @keyframes ig-bob-up { from { transform: rotate(180deg) translateY(-4px); } to { transform: rotate(180deg) translateY(6px); } }
 @keyframes ig-bob-x { from { transform: rotate(-90deg) translateY(-4px); } to { transform: rotate(-90deg) translateY(6px); } }
-@media (prefers-reduced-motion: reduce) { .ig-chip, .ig-arrow svg, .ig-card { animation: none !important; } }
+@media (prefers-reduced-motion: reduce) { .ig-chip, .ig-arrow svg, .ig-card, .ig-step { animation: none !important; } }
+
+/* 2.50.1: мини-анимация перед подсказкой — на телефоне появляется иконка CABINA, её нажимают, CABINA открывается.
+   Один цикл — 6 с, по кругу. Своя «киношная» тёмная сцена в обеих темах. */
+.igi-layer .scrim { background: #0b1020; backdrop-filter: none; -webkit-backdrop-filter: none; }
+.igi { position: fixed; inset: 0; z-index: 2; display: flex; flex-direction: column; align-items: center; justify-content: safe center; gap: 18px; overflow: auto;
+  padding: calc(16px + env(safe-area-inset-top, 0px)) 20px calc(16px + env(safe-area-inset-bottom, 0px)); color: #fff; text-align: center;
+  background: radial-gradient(120% 70% at 50% 108%, rgba(255,122,61,.34), transparent 62%), radial-gradient(90% 55% at 50% -10%, rgba(91,141,239,.28), transparent 60%), #0b1020; }
+.igi-stage { flex: none; animation: igi-float 6s ease-in-out infinite; }
+.igi-phone { --w: min(210px, 54vw, 24vh); width: var(--w); aspect-ratio: 9 / 18.6; padding: calc(var(--w) * .035); border-radius: calc(var(--w) * .17); background: #1a1d26;
+  box-shadow: 0 0 0 2px #3a3f4d, 0 30px 60px rgba(0,0,0,.55), 0 0 80px rgba(255,122,61,.22); }
+.igi-screen { position: relative; height: 100%; overflow: hidden; border-radius: calc(var(--w) * .14); padding: calc(var(--w) * .2) calc(var(--w) * .07) 0;
+  background: linear-gradient(170deg, #2b3a78 0%, #6a4c93 48%, #f0845a 100%); }
+.igi-notch { position: absolute; top: calc(var(--w) * .045); left: 50%; width: 30%; height: calc(var(--w) * .07); border-radius: 99px; background: #0b0d12; transform: translateX(-50%); }
+.igi-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: calc(var(--w) * .075) calc(var(--w) * .055); }
+.igi-tile { aspect-ratio: 1; border-radius: 26%; background: linear-gradient(160deg, color-mix(in srgb, var(--c) 82%, #fff), var(--c)); opacity: .9; box-shadow: 0 2px 6px rgba(0,0,0,.18); }
+.igi-dock { position: absolute; left: 6%; right: 6%; bottom: 4%; display: grid; grid-template-columns: repeat(4, 1fr); gap: calc(var(--w) * .055); padding: calc(var(--w) * .04);
+  border-radius: calc(var(--w) * .1); background: rgba(255,255,255,.18); }
+.igi-slot { position: relative; aspect-ratio: 1; }
+.igi-app { position: absolute; inset: 0; z-index: 2; border-radius: 26%; overflow: hidden; box-shadow: 0 0 0 2px rgba(255,255,255,.0), 0 4px 10px rgba(0,0,0,.3);
+  animation: igi-fly 6s cubic-bezier(.3,.9,.3,1) infinite both; }
+.igi-app img { width: 100%; height: 100%; display: block; }
+.igi-slot i { position: absolute; left: 50%; top: 104%; transform: translateX(-50%); font-style: normal; font-weight: 700; font-size: calc(var(--w) * .052); letter-spacing: .02em;
+  white-space: nowrap; color: #fff; text-shadow: 0 1px 3px rgba(0,0,0,.6); animation: igi-label 6s ease infinite both; }
+.igi-tap { position: absolute; z-index: 3; left: 50%; top: 50%; width: 90%; aspect-ratio: 1; margin: -45% 0 0 -45%; border-radius: 50%; background: rgba(255,255,255,.55);
+  box-shadow: 0 0 0 3px rgba(255,255,255,.35); opacity: 0; animation: igi-tap 6s ease infinite both; }
+.igi-open { position: absolute; inset: 0; z-index: 4; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: calc(var(--w) * .05);
+  background: linear-gradient(180deg, #121a33, #0b1020); clip-path: circle(0% at 61% 38%); animation: igi-open 6s ease-in-out infinite both; }
+.igi-open img { width: 34%; border-radius: 26%; }
+.igi-open b { font-family: var(--font-display); letter-spacing: .22em; font-size: calc(var(--w) * .075); }
+.igi-text { max-width: 420px; display: flex; flex-direction: column; gap: 8px; }
+.igi-text h2 { margin: 0; font-family: var(--font-display); font-size: 26px; line-height: 1.15; font-weight: 800; text-wrap: balance; color: #fff; }
+.igi-text p { margin: 0; font-size: calc(17px * var(--fs)); line-height: 1.4; color: rgba(255,255,255,.82); text-wrap: balance; }
+.igi-btns { width: 100%; max-width: 420px; display: flex; flex-direction: column; gap: 8px; }
+.igi-go { min-height: 58px; font-size: calc(17px * var(--fs)); }
+.igi .igi-later { color: rgba(255,255,255,.85); background: transparent; border-color: rgba(255,255,255,.22); }
+/* иконка: появляется крупно над серединой экрана, «падает» на своё место, её нажимают — и CABINA открывается на весь экран */
+@keyframes igi-fly {
+  0%, 6% { opacity: 0; transform: translate(-63%, 140%) scale(.5); box-shadow: 0 0 0 0 rgba(255,255,255,0); }
+  16% { opacity: 1; transform: translate(-63%, 140%) scale(2.3); box-shadow: 0 0 30px 8px rgba(255,200,140,.75); }
+  31% { transform: translate(0, 0) scale(1); }
+  35% { transform: scale(1.14); box-shadow: 0 0 18px 4px rgba(255,200,140,.6); }
+  40%, 52% { transform: scale(1); box-shadow: 0 4px 10px rgba(0,0,0,.3); }
+  56% { transform: scale(.86); }
+  61%, 100% { opacity: 1; transform: scale(1); } }
+@keyframes igi-label { 0%, 34% { opacity: 0; } 40%, 100% { opacity: 1; } }
+@keyframes igi-tap { 0%, 48% { opacity: 0; transform: scale(1.5); } 54% { opacity: 1; transform: scale(1); } 58% { opacity: .9; transform: scale(.8); } 66%, 100% { opacity: 0; transform: scale(1.7); } }
+@keyframes igi-open { 0%, 60% { clip-path: circle(0% at 61% 38%); opacity: 1; } 72%, 90% { clip-path: circle(150% at 61% 38%); opacity: 1; } 97% { opacity: 0; clip-path: circle(150% at 61% 38%); } 100% { opacity: 0; clip-path: circle(0% at 61% 38%); } }
+@keyframes igi-float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-6px); } }
+@media (prefers-reduced-motion: reduce) {
+  .igi-stage, .igi-app, .igi-slot i, .igi-tap, .igi-open { animation: none !important; }
+  .igi-app, .igi-slot i { opacity: 1; } .igi-tap { opacity: 0; } .igi-open { clip-path: circle(0% at 61% 38%); } }
+@media (max-height: 600px) { .igi { gap: 12px; } .igi-phone { --w: min(160px, 44vw, 19vh); } .igi-text h2 { font-size: 22px; } .igi-text p { font-size: calc(15px * var(--fs)); } }
