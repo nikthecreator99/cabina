@@ -2384,7 +2384,10 @@ button.pr-status svg { color: var(--text-2); }
 .ntc-ask:last-child { border-bottom: 0; }
 .ntc-mute { align-self: flex-start; background: none; border: 0; padding: 0; min-height: 32px; color: var(--muted); text-decoration: underline; text-underline-offset: 3px; font-size: calc(14px * var(--fs)); }
 .ntc-idea { align-items: flex-start; text-align: left; }
-.ntc-trip { text-align: left; }
+.ntc-trip { text-align: left; gap: 12px; }
+.ntc-trip .grow, #ntc-mute-list .grow { min-width: 0; overflow-wrap: anywhere; }
+#ntc-mute-list .row { gap: 12px; }
+#ntc-mute-list .switch { flex: none; }
 .ntc-trip.is-new .t1 { font-weight: 700; }
 .ntc-new { flex: none; width: 9px; height: 9px; border-radius: 50%; background: var(--accent); }
 #ntc-page .group-title { margin: 22px 0 10px; }
