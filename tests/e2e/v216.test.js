@@ -249,6 +249,8 @@ test('2.16.1: на старом адресе (GitHub) — плашка «CABINA 
   await page.evaluate(() => history.back());
   await waitNoLayers(page);
   await seed(page, { trips: [{ id: 'a', start: '2026-10-14T08:00', end: '2026-10-14T12:00' }] });
+  // «Быстрый старт» сам открывается через 0,5 с после главной и перекрыл бы плашку — здесь он не нужен
+  await page.evaluate(() => localStorage.setItem('cabina-start', '{"off":true}'));
   await page.reload(); await page.waitForSelector('.screen');
   const nag = page.locator('.move-nag');
   assert.match(await nag.innerText(), /CABINA переехала на cabina-app\.ru[\s\S]*Восстановить из копии/);
