@@ -120,6 +120,10 @@ test('участок у следования пассажиром и новая 
   const p = f.locator('#tf-pass .interval[data-kind=pass]');
   await p.locator('[data-pf=st]').fill('14:00'); await p.locator('[data-pf=et]').fill('17:00'); await p.locator('[data-pf=et]').dispatchEvent('change');
   await wait.click();
+  // ожидание: окончание = начало следования, начало пустое, и поле времени само не открывается
+  assert.equal(await p.locator('.iv-wait [data-pf=et]').inputValue(), '14:00');
+  assert.equal(await p.locator('.iv-wait [data-pf=st]').inputValue(), '');
+  assert.equal(await page.evaluate(() => document.activeElement?.tagName), 'BODY');
   await p.locator('.iv-wait [data-pf=st]').fill('13:00'); await p.locator('.iv-wait [data-pf=st]').dispatchEvent('change');
   await f.locator('[data-act=pass-fold]').click();
   assert.match(await f.locator('#tf-pass .interval.short').innerText(), /Ольховка → Берёзовка/, 'участок — в свёрнутой карточке');
@@ -134,6 +138,60 @@ test('участок у следования пассажиром и новая 
   const f2 = top(page); await f2.locator('#tf-sd').waitFor();
   await f2.locator('#tf-pass .interval.short').click();
   assert.match(await f2.locator('[data-act=pass-route]').innerText(), /Ольховка → Берёзовка/);
+  assert.deepEqual(errors, []);
+  await context.close();
+});
+
+test('вся поездка — пассажиром: явку и конец работы не вписываем, «Завершить поездку» и вопрос', async () => {
+  const { context, page, errors } = await openApp(env);
+  const f = await prep(page, { settings: { pay: { main: { mode: 'tariff', rates: [{ from: null, rate: 400 }] } } } });
+  assert.match(await f.locator('[data-act=save-trip]').innerText(), /В путь/);
+  await f.locator('[data-act=add-pass]').click();
+  const p = f.locator('#tf-pass .interval[data-kind=pass]');
+  await f.locator('#tf-add-wait').click();
+  await p.locator('.iv-wait [data-pf=sd]').fill('2026-10-19'); await p.locator('.iv-wait [data-pf=st]').fill('07:30');
+  await p.locator('.iv-wait [data-pf=ed]').fill('2026-10-19'); await p.locator('.iv-wait [data-pf=et]').fill('09:00'); await p.locator('.iv-wait [data-pf=et]').dispatchEvent('change');
+  const ps = p.locator('[data-pf=st]').last(), pe = p.locator('[data-pf=et]').last();
+  await p.locator('[data-pf=sd]').last().fill('2026-10-19'); await ps.fill('09:00');
+  await p.locator('[data-pf=ed]').last().fill('2026-10-19'); await pe.fill('13:00'); await pe.dispatchEvent('change');
+  const whole = f.locator('[data-act=pass-whole]');
+  assert.equal(await whole.getAttribute('aria-pressed'), 'false');
+  assert.equal(await whole.evaluate((b) => getComputedStyle(b).boxShadow), 'none');
+  await whole.click();
+  assert.equal(await f.locator('[data-act=pass-whole]').getAttribute('aria-pressed'), 'true');
+  assert.equal(await f.locator('#tf-st').inputValue(), '07:30', 'явка — от начала ожидания');
+  assert.equal(await f.locator('#tf-sd').inputValue(), '2026-10-19');
+  assert.equal(await f.locator('#tf-et').inputValue(), '13:00', 'конец работы — окончание следования');
+  assert.match(await f.locator('[data-act=save-trip]').innerText(), /Завершить поездку/);
+  // следование поменяли — конец работы за ним
+  await f.locator('#tf-pass [data-pf=et]').last().fill('13:30'); await f.locator('#tf-pass [data-pf=et]').last().dispatchEvent('change');
+  assert.equal(await f.locator('#tf-et').inputValue(), '13:30');
+  await f.locator('[data-rest=home]').click(); await f.locator('[data-choice=queue]').click();
+  await f.locator('[data-act=save-trip]').click();
+  const dlg = top(page);
+  assert.match(await dlg.innerText(), /только следование пассажиром\?/);
+  assert.match(await dlg.innerText(), /6 ч/);
+  await dlg.getByRole('button', { name: 'Исправить' }).click();
+  assert.equal((await trips(page)).length, 0, '«Исправить» — не сохраняем');
+  await f.locator('[data-act=save-trip]').click();
+  await top(page).getByRole('button', { name: 'Да', exact: true }).click();
+  await closed(page);
+  const t = (await trips(page))[0];
+  assert.equal(t.start, '2026-10-19T07:30'); assert.equal(t.end, '2026-10-19T13:30');
+  // оплата: всё — следование и ожидание, работы на локомотиве нет
+  const lines = await page.evaluate(async () => {
+    const { payMonth } = await import('./js/pay.js'); const s = await import('./js/store.js');
+    return payMonth(2026, 10, s.S.trips, s.S.absences, s.myPay(), s.statsOf).lines.map((l) => [l.key, l.hours]);
+  });
+  const h = Object.fromEntries(lines);
+  assert.ok(!h.base, 'нет оплаты по тарифу на локомотиве: ' + JSON.stringify(lines));
+  assert.equal(h.pass, 4.5); assert.equal(h.wait, 1.5);
+  // правка: отметка на месте, кнопка — «Сохранить»
+  await page.evaluate(async (id) => (await import('./js/forms.js')).openTripForm(id), t.id);
+  const f2 = top(page); await f2.locator('#tf-sd').waitFor();
+  await f2.locator('#tf-pass .interval.short').click().catch(() => {});
+  assert.equal(await f2.locator('[data-act=pass-whole]').getAttribute('aria-pressed'), 'true');
+  assert.match(await f2.locator('[data-act=save-trip]').innerText(), /Сохранить/);
   assert.deepEqual(errors, []);
   await context.close();
 });

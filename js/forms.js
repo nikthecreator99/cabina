@@ -283,7 +283,13 @@ export function openTripForm(tripId) {
     homeSel: base.homeRest?.ids ? [...base.homeRest.ids] : [],
     homeOpen: !!base.homeRest?.ids,
     homeChoice: base.homeChoice || null,
+    whole: null, // 2.51.1: id следования, если вся поездка — пассажиром (явка и конец работы берутся из него)
   };
+  // у сохранённой поездки «вся пассажиром» узнаём по времени: следование (с ожиданием) от явки до конца работы
+  if (base.start && base.end) {
+    const i = (base.passenger || []).findIndex((p, j) => p.end === base.end && ((base.waiting || [])[j]?.start || p.start) === base.start);
+    if (i >= 0) F.whole = F.passenger[i].id;
+  }
 
   const draft = () => {
     const homeRest = F.restType === 'home' && F.homeSel.length >= 1 ? { ids: [...F.homeSel] } : null;
@@ -731,7 +737,7 @@ export function openTripForm(tripId) {
         ${timesHtml(p)}
         ${kind === 'pass' ? `<label class="mini-label" for="pf-train-${esc(p.id)}">Номер поезда <small>(необязательно)</small></label>
         <input class="input" id="pf-train-${esc(p.id)}" data-pf="train" value="${esc(p.train || '')}" maxlength="8" autocomplete="off" autocapitalize="characters" inputmode="text" placeholder="Например, 6501">` : ''}
-        ${kind === 'pass' && F.sd && F.st ? `<button type="button" class="qchip iv-whole" data-act="pass-whole" data-pid="${esc(p.id)}">${small(I.passenger, 15)} Вся поездка — пассажиром</button>` : ''}
+        ${kind === 'pass' ? `<button type="button" class="iv-whole" data-act="pass-whole" data-pid="${esc(p.id)}" aria-pressed="${F.whole === p.id}"><span class="iv-box">${F.whole === p.id ? small(I.check, 16) : ''}</span><span class="grow">Вся поездка — пассажиром<small>${F.whole === p.id ? 'Явка и конец работы — по этому следованию' : 'Без работы на локомотиве'}</small></span></button>` : ''}
         <button type="button" class="btn btn-primary btn-sm iv-fold" data-act="pass-fold" data-pid="${esc(p.id)}"${cardDone(p, i, kind) ? '' : ' hidden'}>${small(I.check, 16)} Готово</button>
       </div>`;
   };
@@ -799,9 +805,9 @@ export function openTripForm(tripId) {
     $(el, '#tf-rest').classList.toggle('rest-pulse', !F.restType && need);
     const pending = open && F.sd && F.st && parseLocal(`${F.sd}T${F.st}`) > nowLocal();
     // идущую поездку не «отправляем в путь» второй раз (2.47): у неё — «Сохранить», закончить — «Сейчас» у конца работы
-    const label = !open || (wasLive && !isPending(existing)) ? 'Сохранить' : pending ? 'Сохранить явку' : 'В путь';
+    const label = F.whole && !open && (!existing || wasLive) ? 'Завершить поездку' : !open || (wasLive && !isPending(existing)) ? 'Сохранить' : pending ? 'Сохранить явку' : 'В путь';
     const btn = $(el, '[data-act=save-trip]');
-    if (btn.dataset.label !== label) { btn.dataset.label = label; btn.innerHTML = `${label === 'В путь' ? I.train : I.check} ${label}`; }
+    if (btn.dataset.label !== label) { btn.dataset.label = label; btn.innerHTML = `${label === 'В путь' ? I.train : label === 'Завершить поездку' ? I.passenger : I.check} ${label}`; }
   }
   const ico = (svg, n) => svg.replace('width="22" height="22"', `width="${n}" height="${n}"`);
   const shiftH = () => fmtDur(S.settings.minShiftRest ?? 960, { short: true });
@@ -985,6 +991,27 @@ export function openTripForm(tripId) {
     F.ed = ed; $(el, '#tf-ed').value = ed;
   }
 
+  // вся поездка — пассажиром (2.51.1): явка = начало ожидания или следования, конец работы = окончание следования
+  function wholeSync() {
+    const i = F.passenger.findIndex((x) => x.id === F.whole);
+    if (i < 0) { F.whole = null; return; }
+    const p = F.passenger[i], w = waitOf(i);
+    const from = w && w.sd && w.st ? w : p;
+    if (from.sd && from.st) { F.sd = from.sd; F.st = from.st; }
+    F.ed = p.et ? p.ed : F.sd; F.et = p.et || '';
+    F.endTouched = true;
+    for (const k of ['sd', 'st', 'ed', 'et']) $(el, `#tf-${k}`).value = F[k];
+  }
+  // и наоборот: правят явку или конец работы вверху — следование (или его ожидание) двигается вместе с ними
+  function wholeFromTop(key) {
+    const i = F.passenger.findIndex((x) => x.id === F.whole);
+    if (i < 0) return;
+    const p = F.passenger[i], w = waitOf(i);
+    if (key === 'sd' || key === 'st') Object.assign(w && w.sd && w.st ? w : p, { sd: F.sd, st: F.st });
+    else Object.assign(p, { ed: F.et ? F.ed : p.ed, et: F.et });
+    renderPass();
+  }
+
   const onTripField = (e) => {
     const t = e.target;
     const box = t.closest('[data-meter-box]');
@@ -1022,6 +1049,8 @@ export function openTripForm(tripId) {
     if (obj === F && key === 'ed') F.endTouched = true;
     if (obj === F && (key === 'sd' || key === 'st' || key === 'et')) autoEnd();
     if (obj === F && (key === 'sd' || key === 'st')) backFromStart();
+    if (F.whole && obj === F && ['sd', 'st', 'ed', 'et'].includes(key)) wholeFromTop(key);
+    else if (F.whole && t.dataset.pf) wholeSync();
     $(el, '[data-error]').innerHTML = '';
     refreshAll();
   };
@@ -1121,8 +1150,9 @@ export function openTripForm(tripId) {
       if (ref) ref.open = true;
       renderPass(); refreshAll();
       const box = el.querySelector(`#tf-pass [data-pid="${CSS.escape(w.id)}"]`);
+      // 2.51.1 (Никита): поле начала не открываем само — на iPhone оно сразу разворачивало выбор времени на весь экран.
+      // Окончание ожидания уже стоит (= начало следования), начало человек вписывает, когда сам нажмёт на поле
       box?.scrollIntoView({ behavior: 'smooth', block: 'center' });
-      box?.querySelector('input[data-pf=st]')?.focus({ preventScroll: true });
     } else if (act === 'del-wait') {
       F.waiting = F.waiting.filter((p) => p.id !== b.dataset.pid);
       renderPass(); refreshAll();
@@ -1146,20 +1176,28 @@ export function openTripForm(tripId) {
       toast(`Доплата за работу в одно лицо: ${String(pay.main.solo).replace('.', ',')}%. Поменять — в «Ставках».`);
       renderSoloAsk(); refreshAll();
     } else if (act === 'pass-whole') {
-      // вся поездка — пассажиром: от явки до конца работы (поездка идёт — до её конца, 2.19.7)
+      // 2.51.1 (Никита): вся поездка — пассажиром. Явку и конец работы вверху можно не вписывать: они берутся из следования
+      // (с ожиданием — от начала ожидания); нажали ещё раз — отметка снята, время остаётся как есть
       const p = F.passenger.find((x) => x.id === b.dataset.pid);
-      if (!p || !F.sd || !F.st) return;
-      Object.assign(p, { sd: F.sd, st: F.st, ed: F.et ? F.ed : F.sd, et: F.et || '', open: true });
-      if (!F.et) F.passenger.forEach((x) => { if (x !== p && !x.et) x.et = x.st; }); // без окончания — только одно
-      renderPass(); refreshAll();
+      if (!p) return;
+      if (F.whole === p.id) { F.whole = null; renderPass(); refreshAll(); return; }
+      F.whole = p.id;
+      if (F.sd && F.st) { // явка уже вписана — следование растягивается от явки до конца работы (как до 2.51.1)
+        const w = waitOf(F.passenger.indexOf(p));
+        if (w && w.sd && w.st) Object.assign(w, { sd: F.sd, st: F.st }); else Object.assign(p, { sd: F.sd, st: F.st });
+        if (F.et) Object.assign(p, { ed: F.ed, et: F.et });
+        if (!F.et) F.passenger.forEach((x) => { if (x !== p && !x.et) x.et = x.st; }); // без окончания — только одно
+      }
+      p.open = true;
+      wholeSync(); renderPass(); refreshAll();
     } else if (act === 'pass-open' || act === 'pass-fold') {
       const p = [...F.passenger, ...F.waiting].find((x) => x.id === b.dataset.pid);
       if (!p) return;
       p.open = act === 'pass-open';
       renderPass();
       const box = el.querySelector(`#tf-pass [data-pid="${CSS.escape(p.id)}"]`);
-      if (act === 'pass-open') box?.querySelector('input[data-pf=st]')?.focus({ preventScroll: true });
-      else box?.focus({ preventScroll: true });
+      // раскрыли карточку — поле времени само не открываем (на iPhone это выбор времени на весь экран)
+      if (act === 'pass-fold') box?.focus({ preventScroll: true });
     } else if (act === 'del-pass') {
       // следование удаляется вместе со своим ожиданием (иначе ожидания «съедут» к другим следованиям)
       const pi = F.passenger.findIndex((p) => p.id === b.dataset.pid);
@@ -1194,6 +1232,11 @@ export function openTripForm(tripId) {
             showError(el, `Локомотив ${i + 1}, секция ${j + 1}, ${meterLabels[field]}. ${decreasingMeter}`); return;
           }
         }
+      }
+      if (F.whole && d.end && (!existing || wasLive)) {
+        const st = tripStats(d);
+        const ok = await confirmDialog({ title: 'В этой поездке было только следование пассажиром?', text: `Сохраним поездку без работы на локомотиве: ${fmtDur(st.work || 0)} — следование${(d.waiting || []).length ? ' и ожидание' : ''} пассажиром.`, ok: 'Да', cancel: 'Исправить', danger: false });
+        if (!ok) return;
       }
       const warn = draftWarnings(d);
       const missing = d.end ? meterIssues(d) : [];
