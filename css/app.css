@@ -768,6 +768,14 @@ input[type="date"]::-webkit-date-and-time-value, input[type="time"]::-webkit-dat
 @keyframes nudge { 0%, 100% { transform: translateX(0); } 35%, 60% { transform: translateX(-70px); } }
 .swipe.nudge > .swipe-row { animation: nudge 1.8s ease-in-out 2; }
 .swipe.nudge .swipe-del { opacity: 1; }
+/* 2.49.2: подсказка «Поделиться с напарником» показывает удержание пальца: палец прижимается, вокруг расходится кольцо */
+.swipe.hold-demo { position: relative; }
+.swipe.hold-demo::after { content: ""; position: absolute; z-index: 3; left: 50%; top: 50%; width: 54px; height: 54px; margin: -27px 0 0 -27px; border-radius: 50%; pointer-events: none;
+  background: radial-gradient(circle, #fff 0 11px, rgba(255,255,255,.4) 12px 100%); border: 3px solid var(--accent);
+  animation: hold-press 1.8s ease-out infinite; }
+@keyframes hold-press { 0% { opacity: 0; transform: scale(1.5); box-shadow: 0 0 0 0 color-mix(in srgb, var(--accent) 60%, transparent); }
+  18% { opacity: 1; transform: scale(1); } 70% { opacity: 1; transform: scale(.92); box-shadow: 0 0 0 22px transparent; } 100% { opacity: 0; transform: scale(.92); } }
+@media (prefers-reduced-motion: reduce) { .swipe.hold-demo::after { animation: none; } }
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }
@@ -2269,6 +2277,16 @@ button.pr-status svg { color: var(--text-2); }
 .gp-perks .row { align-items: flex-start; }
 .gp-perks .row:last-child { border-bottom: 0; }
 .gp-perks .t2.gp-hot { color: var(--ok); font-weight: 700; }
+/* 2.49.1: «Главное с аккаунтом» — коллеги и то, что будет по подписке, с пометкой «скоро» */
+.gp-main { border-color: color-mix(in srgb, var(--accent) 35%, var(--line)); }
+.gp-sub-h { display: flex; flex-direction: column; gap: 1px; padding: 12px 16px 6px; border-bottom: 1px solid var(--line);
+  background: linear-gradient(90deg, color-mix(in srgb, var(--accent) 12%, transparent), transparent 80%); }
+.gp-sub-h b { font-size: calc(15px * var(--fs)); color: var(--accent); }
+.gp-sub-h span { font-size: calc(13px * var(--fs)); color: var(--text-2); }
+.gp-perks .t1 { white-space: normal; }
+.gp-perks .t2 { white-space: normal; }
+.gp-soon { display: inline-block; vertical-align: 2px; margin-left: 8px; padding: 2px 8px; border-radius: 99px; font-size: calc(11.5px * var(--fs)); font-weight: 700;
+  letter-spacing: .02em; color: var(--accent); background: var(--accent-soft); white-space: nowrap; }
 .gp-trust b { color: var(--text); }
 .gp-lock { align-items: center; text-align: center; padding-top: 26px; }
 .gp-lock-ico { position: relative; width: 64px; height: 64px; border-radius: 20px; display: grid; place-items: center; color: var(--c);
@@ -2803,12 +2821,8 @@ html[data-text=xl] .ps-panel .ps-v-copy p { grid-column: 1 / -1; margin: 0; }
 .scan-demo { display:none; color:var(--text-2); font-size:.75em }
 @container (min-width: 22em) { .scan-demo { display:inline } }
 .layer:has([data-first]) .sheet-foot { display:grid; grid-template-columns:minmax(0,1fr) }
-.layer:has(.install-pointer:not(.point-top)) .sheet-foot { padding-bottom:calc(38px + env(safe-area-inset-bottom,0px)) }
 .install-steps { margin:0 0 18px; padding-inline-start:24px; line-height:1.45 }
 .install-steps li + li { margin-top:10px }
-.install-pointer { position:absolute; right:5%; bottom:0; font-size:30px; font-weight:700; color:var(--accent); pointer-events:none }
-.install-pointer.point-top { bottom:auto; top:0 }
-.install-pointer.point-share { right:50%; transform:translateX(50%) }
 
 .av-order {
   display: flex; align-items: center; gap: .7rem; min-height: 48px;
@@ -2845,15 +2859,20 @@ button.av-order { width: 100%; font: inherit; font-weight: 700; text-align: left
 .label-row { display: flex; align-items: baseline; justify-content: space-between; gap: 4px 10px; flex-wrap: wrap; margin-bottom: 8px; }
 .label-row > label, .label-row > .label { margin: 0; }
 .label-row .why { font-size: calc(13px * var(--fs)); color: var(--muted); font-weight: 500; text-align: right; }
-.tf-back { padding: 14px; border-radius: var(--r-md); background: color-mix(in srgb, var(--ok) 10%, var(--card-solid)); border: 1px solid color-mix(in srgb, var(--ok) 40%, transparent); display: flex; flex-direction: column; gap: 10px; }
-.tf-back-t { font-size: calc(15px * var(--fs)); color: var(--text-2); line-height: 1.35; }
-.tf-back-t b { color: var(--text); }
-.tf-back .quick { flex-wrap: wrap; overflow: visible; }
-.tf-back .qchip { white-space: normal; text-align: left; min-height: 40px; }
-.tf-back-yes { display: inline-flex; align-items: center; gap: 6px; }
-.tf-back-yes .tick { display: none; }
-.tf-back-yes[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: #fff; }
-.tf-back-yes[aria-pressed="true"] .tick { display: inline-flex; }
+/* 2.49.1: «обратно» — участок сразу в поле, рядом маленькая ✓ (Никита: «просто подставь и кнопку подтверждения») */
+.tf-route-line { display: flex; align-items: stretch; gap: 8px; }
+.tf-route-line > span { display: flex; }
+.tf-route-line .pick { flex: 1; min-width: 0; }
+.tf-route-line .pick .grow, .tf-route-line .pick .pick-sub { white-space: normal; overflow-wrap: anywhere; }
+.pick.is-sug { border-color: color-mix(in srgb, var(--ok) 55%, var(--line-2)); background: color-mix(in srgb, var(--ok) 8%, var(--field)); }
+.label-row .why.sug { color: var(--ok); font-weight: 600; }
+.route-ok { flex: none; width: 50px; border-radius: 14px; display: grid; place-items: center; color: var(--ok); background: color-mix(in srgb, var(--ok) 14%, var(--card-solid)); border: 1.5px solid color-mix(in srgb, var(--ok) 60%, transparent); animation: route-ok-in .35s ease-out both; }
+.route-ok svg { width: 24px; height: 24px; }
+.route-ok:active { transform: scale(.94); }
+.route-ok.done { color: #fff; background: var(--ok); border-color: var(--ok); animation: route-ok-out .45s ease-in both; }
+@keyframes route-ok-in { from { opacity: 0; transform: scale(.6); } to { opacity: 1; transform: none; } }
+@keyframes route-ok-out { 0% { transform: scale(1.12); } 60% { opacity: 1; transform: scale(1); } 100% { opacity: 0; transform: scale(.7); } }
+@media (prefers-reduced-motion: reduce) { .route-ok, .route-ok.done { animation: none; } }
 .loco-row { gap: 8px; }
 #tf-num-quick { margin-top: 8px; }
 .tf-more { display: flex; flex-wrap: wrap; gap: 8px; }

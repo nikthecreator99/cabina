@@ -3,6 +3,8 @@ import * as db from './db.js';
 import { esc } from './ui.js';
 
 let done = new Set();
+// когда подсказка показывалась последний раз (2.49.1): напоминания раз в N дней — «А вы знали…?»
+let seenAt = {};
 let active = null;
 // Одна подсказка за раз (2.19.3): после закрытия подсказки («Понятно» или «Пропустить») на этом экране новых нет,
 // пока человек не перейдёт на другой экран или не закроет/откроет окно. Цепочек подсказок подряд нет.
@@ -29,21 +31,38 @@ export function setToursOff(off) {
 }
 
 export async function loadTours() {
-  try { const m = await db.get('meta', 'tours'); done = new Set(m?.done || []); } catch { done = new Set(); }
+  try {
+    const m = await db.get('meta', 'tours');
+    done = new Set(Array.isArray(m?.done) ? m.done.filter((x) => typeof x === 'string') : []);
+    seenAt = {};
+    for (const [k, v] of Object.entries(m?.at && typeof m.at === 'object' ? m.at : {})) if (Number.isFinite(v)) seenAt[k] = v;
+    // показанные до 2.49.1 — без даты: срок напоминания считаем с этого дня (не напоминаем сразу после обновления)
+    const missing = [...done].filter((k) => !seenAt[k]);
+    if (missing.length) { for (const k of missing) seenAt[k] = Date.now(); await saveTours(); }
+  } catch { done = new Set(); seenAt = {}; }
 }
 export const tourDone = (id) => toursOff() || done.has(id);
 export const tourActive = () => !!active;
+const saveTours = async () => { try { await db.put('meta', { id: 'tours', done: [...done], at: seenAt }); } catch {} };
 async function markDone(id) {
   done.add(id);
-  try { await db.put('meta', { id: 'tours', done: [...done] }); } catch {}
+  seenAt[id] = Date.now();
+  await saveTours();
 }
+// Человек сам сделал то, о чём напоминание (например, отправил поездки напарнику), — следующее напоминание через полный срок
+export function tourUsed(id) { markDone(id); }
+// Повторяемая подсказка: показана раньше, но прошло every дней
+const DAY_MS = 24 * 3600 * 1000;
+export const tourDue = (id, every) => !toursOff() && (!done.has(id) || Date.now() - (seenAt[id] || 0) >= every * DAY_MS);
+export const tourSeenBefore = (id) => done.has(id);
 // отметить подсказку показанной, не показывая (её шаг уже вошёл в общую подсказку)
 export const markTourDone = (id) => (done.has(id) ? null : markDone(id));
 export async function resetTours() {
   done = new Set();
+  seenAt = {};
   quietOn = null;
   clearInterval(quietTimer);
-  try { await db.put('meta', { id: 'tours', done: [] }); } catch {}
+  try { await db.put('meta', { id: 'tours', done: [], at: {} }); } catch {}
 }
 
 const ARROW_ARC = '<svg viewBox="0 0 44 56" width="40" height="52"><path d="M13 52C4 39 7 21 26 10" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round"/><path d="M17 7.5 26.5 9.6 24.4 19" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/></svg>';
@@ -57,8 +76,8 @@ const visible = (el) => { if (!el) return false; const r = el.getBoundingClientR
  * steps: [{ target, title, text, onShow?, pad?, arrow? }] — arrow: 'straight' — прямая стрелка ровно по центру элемента.
  * Шаги, чей элемент не найден, пропускаются. Тур показывается один раз и не больше одного за посещение экрана.
  */
-export function runTour(id, steps) {
-  if (tourDone(id) || active) return; // занято — эта подсказка покажется в другой раз
+export function runTour(id, steps, { every = 0 } = {}) {
+  if (active || (every ? !tourDue(id, every) : tourDone(id))) return; // занято — эта подсказка покажется в другой раз
   if (quietOn !== null && quietOn === screenKey()) return;
   start(id, steps);
 }

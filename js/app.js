@@ -9,7 +9,7 @@ import { renderDocs, hydrateThumbs, uploadFiles, mkdir, openDoc, docMenu, docSta
 import { exportBackup, importBackup } from './backup.js';
 import { skyPhase } from './sun.js';
 import { renderSearch, searchResultsHtml } from './search.js';
-import { loadTours, resetTours, tourActive, setTourScreen, noteTourScreen, toursOff, setToursOff } from './tour.js';
+import { loadTours, resetTours, tourActive, setTourScreen, noteTourScreen, toursOff, setToursOff, tourUsed } from './tour.js';
 import { homeTour, swipeTour, settingsTour, workTour, tariffsTour, housesTour, fixTour, careerTour, calDayTour, moneyTour, payModeTour, colleaguesTour, shareTour } from './tours.js';
 import { isMemoryMode } from './db.js';
 import { currentRest, turnaroundNow } from './rest.js';
@@ -31,6 +31,7 @@ import { renderCareer, careerClick, careerChange, loyaltyReminder, reminderHtml 
 import { medReminder, medBannerHtml, medClick } from './med.js';
 import { yearNagHtml, yearClick } from './year.js';
 import { openWelcome, openQuickStart, quickStartDue, startCardHtml, welcomeClick } from './welcome.js';
+import { guideModes, guideHtml } from './install-guide.js';
 import { openRemind, restRemindKind } from './remind.js';
 import { renderAccount, accountClick, accountSubmit, accountEnter, accountRedirect, setAccountVersion, accountRowHtml, startSignup, startAccount } from './account.js';
 import { guestLockHtml } from './guest.js';
@@ -53,7 +54,7 @@ import { initNotices, bellHtml, renderNotices, noticesEnter, noticesClick, notic
 import { initSupport, renderSupport, supportEnter, supportClick, supportRowHtml, loadSupport, checkAdminSupport } from './support.js';
 import { initLearn, renderLearn, renderLearnRoad, renderLearnModules, renderLearnMe, learnClick, learnAfter, learnResume, streakNagHtml, streakNudgeNow, streakClick } from './learn.js';
 
-export const VERSION = '2.49.1';
+export const VERSION = '2.50.0';
 const app = document.getElementById('app');
 // tab — вкладка нижнего меню; pages — открытые поверх неё экраны (последний — текущий)
 const V = { tab: 'home', pages: [], y: 2026, m: 10, extra: null, notesQ: '', tripQ: '', phonesQ: '', phonesGroup: null, sel: null, helpQ: '', helpOpen: new Set() };
@@ -785,7 +786,7 @@ function scheduleTours() {
   tourTimer = setTimeout(() => {
     if (layerCount() || tourActive() || !S.onboarded) return;
     const p = page();
-    if (p === 'work') workTour();
+    if (p === 'work') workTour({ routes: S.routes.length > 0, rate: hasRate(myPay()) });
     else if (p === 'tariffs') { tariffsTour(); payModeTour(); }
     else if (p === 'houses') housesTour();
     else if (p === 'stats') { if (app.querySelector('.cal-grid')) calDayTour(); }
@@ -794,9 +795,9 @@ function scheduleTours() {
     else if (p) return;
     else if (V.tab === 'home') {
       homeTour();
+      // отправить напарнику (2.49.1, Никита: «обязательно, и напоминать раз в месяц») — как только есть законченная поездка
+      if (app.querySelector('.swipe > .trip:not(.is-live)')) shareTour();
       if (app.querySelector('.swipe')) swipeTour();
-      // отправить напарнику — когда поездок уже несколько
-      if (app.querySelector('.swipe > .trip:not(.is-live)') && S.trips.filter((t) => t.end).length >= 3) shareTour();
       if (app.querySelector('.hero-pay .eye-btn') && flipOn()) moneyTour();
     } else if (V.tab === 'extra') { if (V.extra === 'fix') fixTour(); }
     else if (V.tab === 'profile') { if (app.querySelector('#col-entry')) colleaguesTour(); }
@@ -979,6 +980,7 @@ app.addEventListener('click', async (e) => {
     }
     case 'sel-share': {
       const list = S.trips.filter((t) => V.sel?.has(t.id));
+      tourUsed('shareTrips'); // уже умеет — напоминание «А вы знали?» отложится на месяц
       openShareSheet(list, { onDone: endSel });
       break;
     }
@@ -1144,11 +1146,9 @@ function showFirstVisit(settingsOnly = false) {
   if (!settingsOnly && !mobileInstall()) { openWelcome(wctx); return; }
   let step = settingsOnly ? 'guide' : 'install';
   let toWelcome = false;
-  const ios = isIOS();
-  const safari = /Version\/.*Safari\//.test(navigator.userAgent);
-  const androidChrome = /Android/i.test(navigator.userAgent) && /Chrome\//.test(navigator.userAgent) && !/; wv\)|SamsungBrowser|EdgA|OPR\//.test(navigator.userAgent);
-  const canPoint = ios ? safari && /iPhone|iPod/.test(navigator.userAgent) : androidChrome;
-  let pointer = ios ? (/OS (?:1\d|[1-9])_/.test(navigator.userAgent) ? 'share' : 'more') : 'top';
+  // «На экран „Домой“» — живая подсказка со стрелками к кнопкам браузера (2.49.1, install-guide.js)
+  const modes = guideModes(navigator.userAgent, navigator.maxTouchPoints > 1 && /Macintosh/.test(navigator.userAgent));
+  let mode = 0;
   const el = openLayer('', { onClose: () => {
     window.removeEventListener('appinstalled', installed);
     if (settingsOnly) return;
@@ -1157,27 +1157,13 @@ function showFirstVisit(settingsOnly = false) {
   } });
   const act = (id, label, primary = false) => `<button type="button" class="btn ${primary ? 'btn-primary' : 'btn-ghost'}" data-first="${id}">${label}</button>`;
   function draw() {
-    let title, body, foot;
-    if (step === 'install') {
-      title = 'Добро пожаловать';
-      body = '<div class="onb-hero"><img src="icons/icon-192.png" alt=""><h2>CABINA</h2><p>Добавьте CABINA на главный экран, чтобы открывать журнал поездок в одно касание.</p></div>';
-      foot = act('install','Установить на телефон',true) + act('next','Продолжить в браузере');
-    } else if (step === 'guide') {
-      title = 'Добавить на главный экран';
-      const browser = ios ? 'Safari' : 'Chrome';
-      const inside = ios ? safari : androidChrome;
-      const first = ios ? 'Нажмите «Поделиться» на панели Safari. Если видите «⋯», откройте его и выберите «Поделиться».' : 'Откройте меню ⋮ рядом с адресной строкой Chrome.';
-      const second = ios ? 'Прокрутите список и выберите «На экран „Домой“».' : 'Выберите «Установить приложение» или «Добавить на главный экран».';
-      body = `<ol class="install-steps">${inside ? '' : '<li>Откройте cabina-app.ru в '+browser+'.</li>'}<li>${first}</li><li>${second}</li><li>${ios ? 'Если есть переключатель «Открывать как веб-приложение», включите его. Нажмите «Добавить».' : 'Подтвердите установку.'} Откройте CABINA с новой иконки.</li></ol>`;
-      if (canPoint) body += act('pointer', ios ? (pointer === 'more' ? 'На панели есть «Поделиться»' : 'На панели есть «⋯»') : (pointer === 'top' ? 'Меню находится внизу' : 'Меню находится вверху'));
-      foot = settingsOnly ? act('done','Закрыть') : act('next','Продолжить',true);
-    }
-    el.querySelector('.sheet')?.remove();
-    el.querySelector('.install-pointer')?.remove();
+    el.querySelector('.sheet, .ig')?.remove();
+    el.classList.toggle('ig-layer', step === 'guide');
+    if (step === 'guide') { el.insertAdjacentHTML('beforeend', guideHtml(modes[mode], modes)); return; }
+    const title = 'Добро пожаловать';
+    const body = '<div class="onb-hero"><img src="icons/icon-192.png" alt=""><h2>CABINA</h2><p>Добавьте CABINA на главный экран, чтобы открывать журнал поездок в одно касание.</p></div>';
+    const foot = act('install','Установить на телефон',true) + act('next','Продолжить в браузере');
     el.insertAdjacentHTML('beforeend',sheet({title,body,foot}));
-    if (step === 'guide' && canPoint) {
-      el.insertAdjacentHTML('beforeend',`<span aria-hidden="true" class="install-pointer point-${pointer}">${pointer==='top'?'↑': '↓'}</span>`);
-    }
   }
   function installed() {
     if (!settingsOnly) toWelcome = true;
@@ -1203,9 +1189,8 @@ function showFirstVisit(settingsOnly = false) {
         }
         step='guide';break;
       }
-      case 'pointer': pointer=ios ? (pointer==='more'?'share':'more') : (pointer==='top'?'bottom':'top');break;
-      case 'next': toWelcome = true; closeLayer(el); return;
-      case 'done': closeLayer(el);return;
+      case 'pointer': mode = (mode + 1) % modes.length; break;
+      case 'next': case 'close': toWelcome = true; closeLayer(el); return;
     }
     draw();
   };

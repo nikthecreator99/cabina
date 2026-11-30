@@ -73,3 +73,90 @@
 :root[data-theme="light"] .wl-dots i { background: rgba(20,26,41,.25); }
 :root[data-theme="light"] .wl-dots i.done { background: rgba(20,26,41,.5); }
 :root[data-theme="light"] .wl-dots i.on { background: var(--text); }
+
+/* 2.49.1: шаг «Ставка» — картинка «листок → ставка», крупная мысль, большая кнопка */
+.wl-qs[data-step="rate"] .wl-qs-body { gap: 16px; }
+.wl-slip { position: relative; margin: 4px auto 0; width: 100%; max-width: 330px; height: 172px; display: flex; align-items: center; justify-content: center; gap: 14px; }
+.wl-slip-paper { position: relative; flex: none; width: 128px; height: 160px; padding: 16px 12px; border-radius: 10px; background: #f4f1ea; transform: rotate(-4deg);
+  box-shadow: 0 14px 30px rgba(0,0,0,.35), 0 0 0 1px rgba(0,0,0,.06); display: flex; flex-direction: column; gap: 9px; overflow: hidden; }
+.wl-slip-paper i { display: flex; justify-content: space-between; height: 6px; border-radius: 3px; background: #d9d4c8; }
+.wl-slip-paper i.s { width: 62%; }
+.wl-slip-paper i.hit, .wl-slip-paper i.hit2 { height: auto; padding: 3px 5px; margin: -2px -5px; border-radius: 5px; background: color-mix(in srgb, var(--warn) 38%, #fff); }
+.wl-slip-paper i.hit2 { background: color-mix(in srgb, var(--night) 26%, #fff); }
+.wl-slip-paper i b { font-size: 10px; line-height: 1.1; font-weight: 700; color: #23262f; font-style: normal; }
+.wl-slip-scan { position: absolute; left: 0; right: 0; top: 0; height: 26px; pointer-events: none;
+  background: linear-gradient(180deg, transparent, color-mix(in srgb, var(--accent) 35%, transparent) 70%, var(--accent) 100%);
+  opacity: .8; animation: wl-scan 2.6s ease-in-out infinite; }
+@keyframes wl-scan { 0% { transform: translateY(-30px); } 55% { transform: translateY(150px); } 100% { transform: translateY(150px); opacity: 0; } }
+.wl-slip-out { position: relative; display: flex; flex-direction: column; gap: 8px; }
+.wl-slip-chip { display: flex; flex-direction: column; padding: 7px 12px; border-radius: 12px; background: var(--card-solid); border: 1px solid var(--line-2);
+  box-shadow: 0 6px 16px rgba(0,0,0,.18); animation: wl-chip 2.6s ease-out infinite; }
+.wl-slip-chip small { font-size: 11px; color: var(--muted); font-weight: 600; }
+.wl-slip-chip b { font-size: 17px; color: var(--text); white-space: nowrap; }
+.wl-slip-chip:first-child b { color: var(--ok); }
+.wl-slip-chip.c2 { animation-delay: .25s; }
+.wl-slip-chip.c3 { animation-delay: .5s; }
+@keyframes wl-chip { 0%, 30% { opacity: .25; transform: translateX(-10px); } 45%, 92% { opacity: 1; transform: none; } 100% { opacity: .25; } }
+.wl-slip-eg { align-self: flex-end; font-size: 11px; color: var(--muted); }
+.wl-rate-txt { margin-top: 4px; text-align: center; display: flex; flex-direction: column; gap: 6px; }
+.wl-eyebrow { color: var(--warn); font-weight: 700; font-size: calc(14px * var(--fs)); }
+.wl-big { margin: 0; font-family: var(--font-display); font-size: 24px; line-height: 1.15; font-weight: 800; text-wrap: balance; }
+.wl-lead { margin: 0 !important; font-size: calc(17px * var(--fs)); line-height: 1.35 !important; color: var(--text-2); text-wrap: balance; }
+.wl-safe { align-self: center; display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px; border-radius: 99px; font-size: calc(13px * var(--fs)); font-weight: 600;
+  color: var(--ok); background: color-mix(in srgb, var(--ok) 12%, transparent); text-align: center; }
+.wl-safe svg { flex: none; }
+.wl-go { min-height: 58px; font-size: calc(17px * var(--fs)); }
+.wl-qs .sheet-foot .wl-skip { align-self: center; width: auto; background: none; border-color: transparent; color: var(--text-2); }
+@media (max-width: 350px) { .wl-slip { gap: 10px; height: 150px; } .wl-slip-paper { width: 104px; height: 140px; padding: 12px 9px; gap: 7px; }
+  .wl-slip-chip { padding: 6px 9px; } .wl-slip-chip b { font-size: 15px; } .wl-big { font-size: 21px; } }
+@media (prefers-reduced-motion: reduce) { .wl-slip-scan, .wl-slip-chip { animation: none; } .wl-slip-scan { display: none; } }
+
+/* 2.49.1: «На экран „Домой“» — стрелки к кнопкам браузера (js/install-guide.js). Панель браузера — вне страницы:
+   стрелки стоят у края страницы там, где кнопки у обычной раскладки. */
+.ig-layer .scrim { background: rgba(6, 9, 18, .74); }
+.ig { position: fixed; inset: 0; z-index: 2; pointer-events: none; }
+.ig-col { position: absolute; left: 12px; right: 12px; top: calc(12px + env(safe-area-inset-top, 0px)); display: flex; flex-direction: column; align-items: center; gap: 12px; }
+.ig[data-mode="top"] .ig-col, .ig[data-mode="ipad"] .ig-col { top: auto; bottom: calc(16px + env(safe-area-inset-bottom, 0px)); }
+.ig-card { pointer-events: auto; align-self: stretch; display: grid; grid-template-columns: 44px minmax(0, 1fr) 44px; align-items: center; gap: 4px 12px; padding: 12px 10px 12px 14px;
+  border-radius: 20px; background: var(--card-solid); border: 1px solid var(--line-2); box-shadow: 0 18px 40px rgba(0,0,0,.45); animation: ig-in .35s ease-out both; }
+.ig-card img { width: 44px; height: 44px; border-radius: 12px; }
+.ig-h { display: flex; flex-direction: column; gap: 2px; }
+.ig-h b { font-size: calc(16px * var(--fs)); line-height: 1.2; }
+.ig-h span { font-size: calc(13.5px * var(--fs)); color: var(--text-2); line-height: 1.3; }
+.ig-alt { grid-column: 1 / -1; justify-self: start; margin-left: 56px; padding: 6px 0 0; background: none; border: 0; color: var(--night); font-weight: 700; font-size: calc(14px * var(--fs)); text-decoration: underline; text-underline-offset: 3px; }
+.ig-step { position: absolute; display: flex; align-items: center; gap: 2px; }
+.ig-step .ig-chip { animation: ig-focus calc(var(--n) * 1.7s) ease-in-out calc(var(--d) * 1.7s) infinite both; }
+.ig-col .ig-step { position: static; flex-direction: column; }
+.ig-chip { display: inline-flex; align-items: center; gap: 8px; padding: 8px 12px 8px 8px; border-radius: 16px; background: #fff; color: #14161d; font-weight: 700;
+  font-size: calc(15px * var(--fs)); line-height: 1.25; box-shadow: 0 10px 26px rgba(0,0,0,.4); max-width: min(320px, calc(100vw - 32px)); }
+.ig-chip b { color: #14161d; }
+.ig-chip svg { vertical-align: -4px; }
+.ig-chip i { flex: none; width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center; font-style: normal; font-size: 13px; font-weight: 800; color: #fff; background: var(--accent); }
+.ig-dots { display: inline-block; font-weight: 900; font-size: 18px; line-height: 1; transform: translateY(1px); }
+.ig-arrow { color: var(--accent); filter: drop-shadow(0 0 8px rgba(255,255,255,.55)); display: grid; place-items: center; }
+.ig-arrow svg { display: block; }
+.ig-down svg { animation: ig-bob-y .8s ease-in-out infinite alternate; }
+.ig-up svg { transform: rotate(180deg); animation: ig-bob-up .8s ease-in-out infinite alternate; }
+.ig-right svg { transform: rotate(-90deg); animation: ig-bob-x .8s ease-in-out infinite alternate; }
+/* «⋯» Safari iOS 26 — справа внизу, около 58 px от края; «⋮» Chrome — около 24 px */
+.ig-at-br { right: 12px; bottom: 4px; flex-direction: column-reverse; align-items: flex-end; }
+.ig-at-br .ig-arrow { margin-right: 29px; }
+.ig[data-mode="bottom"] .ig-at-br .ig-arrow { margin-right: -5px; }
+.ig-at-bc { left: 50%; bottom: 4px; transform: translateX(-50%); flex-direction: column-reverse; align-items: center; }
+.ig-at-tr { right: 12px; top: 2px; flex-direction: column; align-items: flex-end; }
+.ig-at-tr .ig-arrow { margin-right: -5px; }
+.ig[data-mode="ipad"] .ig-at-tr .ig-arrow { margin-right: 80px; }
+/* меню «⋯» в Safari открывается справа, «Поделиться» — первая строка, примерно в 290 px над нижним краем страницы;
+   слева от меню остаётся полоса шириной около 125 px — метка помещается в неё */
+.ig-at-menu { left: 6px; bottom: min(272px, calc(100% - 330px)); flex-direction: row-reverse; }
+.ig-at-menu .ig-chip { font-size: 14px; padding: 6px 8px 6px 6px; gap: 6px; }
+.ig-at-menu .ig-chip i { width: 20px; height: 20px; font-size: 12px; }
+.ig-at-menu-a { left: 8px; top: 34%; flex-direction: row-reverse; }
+.ig-at-menu-a .ig-chip { max-width: 160px; font-size: calc(14px * min(var(--fs), 1.1)); }
+@keyframes ig-in { from { opacity: 0; transform: translateY(-10px); } to { opacity: 1; transform: none; } }
+@keyframes ig-focus { 0%, 42%, 100% { transform: none; box-shadow: 0 10px 26px rgba(0,0,0,.4); }
+  8%, 30% { transform: scale(1.06); box-shadow: 0 10px 26px rgba(0,0,0,.4), 0 0 0 4px color-mix(in srgb, var(--accent) 70%, transparent); } }
+@keyframes ig-bob-y { from { transform: translateY(-4px); } to { transform: translateY(6px); } }
+@keyframes ig-bob-up { from { transform: rotate(180deg) translateY(-4px); } to { transform: rotate(180deg) translateY(6px); } }
+@keyframes ig-bob-x { from { transform: rotate(-90deg) translateY(-4px); } to { transform: rotate(-90deg) translateY(6px); } }
+@media (prefers-reduced-motion: reduce) { .ig-chip, .ig-arrow svg, .ig-card { animation: none !important; } }

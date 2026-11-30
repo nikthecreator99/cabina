@@ -219,15 +219,35 @@ const QS = {
       </div>`,
     go: '',
   }),
+  // 2.49.1 (Никита: «мелкий текст вверху всем лень читать — крупнее, понятнее, красивее»): картинка «листок → ставка»,
+  // одна крупная мысль и большая кнопка. Смысл тот же: без ставки нет заработка, листок читается только в телефоне.
   rate: () => ({
     title: 'Тарифная ставка',
-    body: `<div class="wl-qs-ico" style="--c:var(--warn)">${I.wallet}</div>
-      <p>Без ставки CABINA считает часы, ночные и отдых, но не заработок. Быстрее всего — по расчётному листку: ставку и проценты доплат CABINA найдёт сама, а вы проверите, что подставить.</p>
-      <p class="hint">Листок читается только в телефоне и не сохраняется.</p>`,
-    go: `<label class="btn btn-primary" id="qs-slip-btn">${small(I.camera, 18)} По фото или PDF листка<input type="file" id="qs-slip" data-qs-file="slip" accept="application/pdf,.pdf,image/*" multiple hidden></label>
+    body: `${SLIP_ART}
+      <div class="wl-rate-txt">
+        <div class="wl-eyebrow">Чтобы CABINA считала заработок</div>
+        <h3 class="wl-big">Сфотографируйте расчётный листок</h3>
+        <p class="wl-lead">Ставку и доплаты CABINA найдёт сама. Вы только проверите.</p>
+      </div>
+      <div class="wl-safe">${small(I.lock, 16)} Листок не сохраняется и никуда не уходит</div>`,
+    go: `<label class="btn btn-primary wl-go" id="qs-slip-btn">${small(I.camera, 20)} По фото или PDF листка<input type="file" id="qs-slip" data-qs-file="slip" accept="application/pdf,.pdf,image/*" multiple hidden></label>
       <button type="button" class="btn btn-ghost" data-qs="rate-open">Вписать вручную</button>`,
   }),
 };
+// Картинка шага «Ставка»: листок, по нему бежит полоса «сканера», найденная строка подсвечена, рядом — что подставится.
+// Числа — пример (так и подписано), рисунок без надписей и логотипов РЖД.
+const SLIP_ART = `<figure class="wl-slip" aria-hidden="true">
+  <div class="wl-slip-paper">
+    <i></i><i class="s"></i><i></i><i class="hit"><b>Тариф</b><b>287,40</b></i><i class="s"></i><i></i><i class="hit2"><b>Ночные</b><b>40 %</b></i><i class="s"></i>
+    <span class="wl-slip-scan"></span>
+  </div>
+  <div class="wl-slip-out">
+    <div class="wl-slip-chip"><small>ставка</small><b>287,40 ₽/ч</b></div>
+    <div class="wl-slip-chip c2"><small>ночные</small><b>+40 %</b></div>
+    <div class="wl-slip-chip c3"><small>премия</small><b>10 %</b></div>
+    <span class="wl-slip-eg">например</span>
+  </div>
+</figure>`;
 function impRow(k, id, accept, ico, c, t1, t2) {
   return `<label class="row wl-imp-item" data-qs-pick="${k}"><span class="ico" style="--c:var(--${c})">${ico}</span><div class="grow"><div class="t1">${t1}</div><div class="t2">${t2}</div></div><span class="wl-imp-go">${small(I.upload, 20)}</span>
       <input type="file" id="${id}" data-qs-file="${k}"${accept ? ` accept="${accept}"` : ''} hidden></label>`;
@@ -250,7 +270,7 @@ export function openQuickStart(ctx, from) {
     box.innerHTML = `<header class="sheet-head"><button class="icon-btn" data-close aria-label="Закрыть">${I.x}</button>
         <h2>${esc(s.title)}</h2><span class="wl-count">${i + 1} из ${order.length}</span></header>
       <div class="sheet-body wl-qs-body">${s.body}</div>
-      <footer class="sheet-foot">${s.go}<button type="button" class="btn ${s.go ? 'btn-ghost' : 'btn-primary'}" data-qs="skip">${i < order.length - 1 ? (s.go ? 'Пропустить' : 'Дальше') : 'Готово'}</button></footer>`;
+      <footer class="sheet-foot">${s.go}<button type="button" class="${s.go ? 'link-btn wl-skip' : 'btn btn-primary'}" data-qs="skip">${i < order.length - 1 ? (s.go ? 'Пропустить' : 'Дальше') : (s.go ? 'Позже' : 'Готово')}</button></footer>`;
   }
   function next() {
     i++;

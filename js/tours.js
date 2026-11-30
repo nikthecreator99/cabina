@@ -2,15 +2,19 @@
 // скрытые жесты (свайп, долгое нажатие, переворот телефона), правила расчёта и сохранность данных.
 // Очевидные кнопки и поля не объясняем. Простым языком, по одному действию на шаг.
 // Если смысл подсказки изменился — меняется её id, чтобы она показалась снова.
-import { runTour, tourDone, tourActive, markTourDone } from './tour.js';
+import { runTour, tourDone, tourActive, markTourDone, tourSeenBefore } from './tour.js';
 
 const q = (root, sel) => () => (root || document).querySelector(sel);
 const nudge = (el) => { el.classList.add('nudge'); setTimeout(() => el.classList.remove('nudge'), 3800); };
 
+// 2.49.1 (Никита: «подсказки должны показывать то, ради чего качают приложение»): настройки работы (участки и ставка),
+// карточка месяца и новая поездка. Кто видел прежнюю подсказку главной (home2) — главную уже знает.
 export function homeTour() {
-  runTour('home2', [
-    { target: '[data-page=work]', title: 'Меню ☰', text: '<b>Настройки работы</b>: участки, тарифные ставки, дома отдыха и выходной.' },
-    { target: '.hero', title: 'Ваш месяц', text: 'Часы, <b>норма</b> по производственному календарю и <b>заработок на руки</b>. <b>Нажмите на карточку</b> — откроется статистика.' },
+  if (tourSeenBefore('home2')) { markTourDone('home3'); return; }
+  runTour('home3', [
+    { target: '[data-page=work]', title: 'Сначала — настройки работы', text: 'Здесь <b>участки</b> и <b>тарифная ставка</b>. С ними CABINA считает километры, доплаты и заработок.' },
+    { target: '.hero', title: 'Ваш месяц', text: 'Часы, норма и заработок на руки. <b>Нажмите на карточку</b> — статистика.' },
+    { target: '[data-act=add-trip]', title: 'Новая поездка', text: 'Явка, конец работы, участок — часы, ночные и отдых посчитаются сами.' },
   ]);
 }
 
@@ -20,17 +24,25 @@ export function swipeTour() {
   ]);
 }
 
-// Поездки напарнику (2.19): удержать палец на поездке
+// Поездки напарнику (2.19): удержать палец на поездке. С 2.49.1 (просьба Никиты) — обязательно и с напоминанием
+// раз в месяц: «А вы знали…?». Отправил поездки сам — следующее напоминание через месяц после этого (tourUsed в app.js).
+export const SHARE_EVERY = 30;
+const holdDemo = (el) => { el.classList.add('hold-demo'); setTimeout(() => el.classList.remove('hold-demo'), 6000); };
 export function shareTour() {
+  const again = tourSeenBefore('shareTrips');
   runTour('shareTrips', [
-    { target: '.swipe', title: 'Отправить напарнику', text: '<b>Удержите палец</b> на поездке — слева появятся кружки. Отметьте поездки и нажмите <b>«Поделиться»</b>. <b>Заработок напарник не увидит.</b>' },
-  ]);
+    { target: '.swipe', title: again ? 'А вы знали?' : 'Поделиться с напарником', text: `${again ? 'Поездкой можно поделиться с напарником. ' : ''}<b>Удержите палец</b> на поездке, отметьте нужные и нажмите <b>«Поделиться»</b> — напарник получит их по QR-коду. <b>Заработок он не увидит.</b>`, onShow: holdDemo },
+  ], { every: SHARE_EVERY });
 }
 
-export function workTour() {
-  runTour('work3', [
-    { target: '#dayoff-panel', title: 'Выходной', text: 'У каждого депо выходной свой. <b>Нажмите</b> и впишите, сколько часов он длится у вас, например 60.' },
-  ]);
+// 2.49.1 (Никита: «глупо показывать про выходной, а про ставки и участки — нет»): только то, что ещё не заполнено
+export function workTour({ routes = false, rate = false } = {}) {
+  const steps = [
+    !routes && { target: '[data-page=routes]', title: 'Участки', text: 'Добавьте участки, по которым ездите: станции и километры. Быстрее — <b>по QR-коду</b> коллеги внизу этого экрана.' },
+    !rate && { target: '[data-page=tariffs]', title: 'Тарифная ставка', text: 'Без неё CABINA не считает заработок. Можно <b>по фото расчётного листка</b>.' },
+  ].filter(Boolean);
+  if (!steps.length) { markTourDone('work4'); return; }
+  runTour('work4', steps);
 }
 
 // 2.25: выбор участка в поездке — стрелка открывает станции участка (без подсказки её легко не заметить)

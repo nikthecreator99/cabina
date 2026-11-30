@@ -38,21 +38,21 @@ test('новая поездка: «Обратно?», отдых после ко
   await page.locator('[data-act=add-trip]').first().click();
   const f = top(page);
   await f.locator('#tf-sd').waitFor();
-  // после отдыха в Ольховке — предложение «обратно»
-  assert.match(await f.locator('#tf-back').innerText(), /Ольховк[\s\S]*Сосновк/);
-  assert.equal(await f.locator('#tf-rest-field').isHidden(), true, 'вид отдыха — только когда есть конец работы');
-  // обратный участок подставлен сразу, нажатие снимает выбор
-  assert.equal(await f.locator('#tf-back-yes').getAttribute('aria-pressed'), 'true');
+  // после отдыха в Ольховке — обратный участок сразу в поле, рядом ✓ (2.49.1)
   assert.match(await f.locator('#tf-route-label').innerText(), /Ольховка → Сосновка/);
-  await f.locator('#tf-back-yes').click();
-  assert.equal(await f.locator('#tf-back-yes').getAttribute('aria-pressed'), 'false');
-  await f.locator('#tf-back-yes').click();
-  assert.equal(await f.locator('#tf-back-yes').getAttribute('aria-pressed'), 'true');
+  assert.match(await f.locator('#tf-route-why').innerText(), /подставили обратный/);
+  assert.equal(await f.locator('#tf-back-ok').count(), 1);
+  assert.equal(await f.locator('#tf-rest-field').isHidden(), true, 'вид отдыха — только когда есть конец работы');
   // явка вписывается руками (кнопки «Сейчас» убраны в 2.49)
   assert.equal(await f.locator('[data-act=tf-now]').count(), 0);
   await f.locator('#tf-st').fill('12:00');
   await f.locator('#tf-st').dispatchEvent('change');
-  assert.equal(await f.locator('#tf-back-yes').getAttribute('aria-pressed'), 'true', 'явка после отдыха — «обратно» остаётся');
+  assert.match(await f.locator('#tf-route-label').innerText(), /Ольховка → Сосновка/, 'явка после отдыха — «обратно» остаётся');
+  // ✓ — «да, верно»: кнопка уходит, участок остаётся
+  await f.locator('#tf-back-ok').click();
+  await f.locator('#tf-back-ok').waitFor({ state: 'detached' });
+  assert.match(await f.locator('#tf-route-label').innerText(), /Ольховка → Сосновка/);
+  assert.match(await f.locator('#tf-route-why').innerText(), /для километров/);
   assert.match(await f.locator('[data-act=save-trip]').innerText(), /В путь/);
   // пометки «для чего»
   assert.match(await f.innerText(), /для километров, доплат и дома отдыха/);

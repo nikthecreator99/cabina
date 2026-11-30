@@ -202,7 +202,7 @@ test('«Быстрый старт»: ставка по PDF листка — по
   await page.waitForSelector('#wl-qs[data-step=trips]');
   await page.locator('[data-qs=skip]').click();
   await page.waitForSelector('#wl-qs[data-step=rate]');
-  assert.match(await text(page, '#wl-qs'), /По фото или PDF листка[\s\S]*Вписать вручную[\s\S]*Готово/);
+  assert.match(await text(page, '#wl-qs'), /Сфотографируйте расчётный листок[\s\S]*По фото или PDF листка[\s\S]*Вписать вручную[\s\S]*Позже/);
   // листок — выдуманный, собирается здесь же (как в v247.test.js)
   const doc = await context.newPage();
   await doc.setViewportSize({ width: 1050, height: 600 });

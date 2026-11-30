@@ -229,7 +229,7 @@ test('подсказки: «Пропустить» слева закрывает
   await skip.click();
   await page.waitForFunction(() => !document.querySelector('.tour'));
   const done = await page.evaluate(async () => (await (await import('./js/db.js')).get('meta', 'tours'))?.done || []);
-  assert.ok(done.includes('home2'));
+  assert.ok(done.includes('home3'));
   // перерисовка того же экрана (сохранение настроек) не показывает новую подсказку сразу после «Пропустить»
   await page.evaluate(async () => { const s = await import('./js/store.js'); await s.saveSettings({ minRest: 240 }); });
   await page.waitForTimeout(1500);
