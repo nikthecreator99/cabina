@@ -228,6 +228,10 @@ export function openTripForm(tripId) {
   const F = {
     routeId: base.routeId && S.routes.some((r) => r.id === base.routeId) ? base.routeId : null,
     backOn: false, // выбран ли участок из подсказки «обратно»
+    // 2.49.1 (Никита: «пусть участок сам подставляется туда, где он выбирается, и рядом маленькая кнопка подтверждения»):
+    // 'auto' — обратный участок уже в поле и сохранится (✓ — «да, верно», убирает пометку); 'offer' — у законченной поездки
+    // без участка: только показан в поле, войдёт в поездку по ✓; null — подсказки нет или человек ответил
+    backSug: null,
     meterOpen: !!base.meters?.sections?.some((row) => Object.values(row || {}).some(Boolean)),
     routeLabel: base.routeLabel || '',
     stFrom: base.stFrom || '', stTo: base.stTo || '', // часть участка (2.25)
@@ -337,7 +341,6 @@ export function openTripForm(tripId) {
   const why = (t) => `<span class="why">${t}</span>`;
   const body = `
     ${existing ? '<div class="summary-top" id="tf-summary"></div>' : `<div class="trip-imports"><button class="btn btn-ghost" type="button" data-act="tf-receive">${I.qr}<span>От напарника</span></button><button class="btn btn-ghost" type="button" data-act="tf-scan">${I.camera}<span>По фото</span><small class="scan-demo">демо</small></button></div>`}
-    <div id="tf-back-box"></div>
     <div class="field" id="tf-mates-field"><div id="tf-mates"></div></div>
     <div class="field">
       <div class="label-row"><label for="tf-sd">Явка</label>${why('когда пришли на работу')}</div>
@@ -349,8 +352,8 @@ export function openTripForm(tripId) {
       <div class="hint" id="tf-end-hint"></div>
     </div>
     <div class="field">
-      <div class="label-row"><div class="label" id="tf-route-cap">Участок</div>${why('для километров, доплат и дома отдыха')}</div>
-      <button class="pick" type="button" data-act="pick-route">${I.route}<span class="grow" id="tf-route-label"></span>${I.right}</button>
+      <div class="label-row"><div class="label" id="tf-route-cap">Участок</div><span class="why" id="tf-route-why">для километров, доплат и дома отдыха</span></div>
+      <div class="route-line" id="tf-route-line"><button class="pick" type="button" data-act="pick-route" id="tf-route">${I.route}<span class="grow" id="tf-route-label"></span>${I.right}</button><span id="tf-back-box"></span></div>
     </div>
     <div class="field">
       <div class="label">Вид движения</div>
@@ -430,19 +433,44 @@ export function openTripForm(tripId) {
   $(el, '#tf-note').value = F.note;
   $(el, '#tf-rn').value = F.routeNo;
 
+  const backText = () => `${back.from} → ${back.to}`;
   function renderRoute() {
     // 2.25 (Никита): участок выбирается только в окне — без «последних» под полем
-    $(el, '#tf-route-label').innerHTML = pickLabelHtml(F);
     if (back) {
       const e = legEnds(F);
       F.backOn = !!e && sameSt(e.from, back.from) && sameSt(e.to, back.to);
-      $(el, '#tf-back-yes')?.setAttribute('aria-pressed', String(F.backOn));
-    }
+      if (F.backSug === 'auto' && !F.backOn) F.backSug = null; // участок поменяли — подсказка не нужна
+    } else { F.backOn = false; F.backSug = null; }
+    const sug = F.backSug;
+    $(el, '#tf-route-label').innerHTML = sug === 'offer'
+      ? `<span class="ph">Обратно: ${esc(backText())}?</span>`
+      : pickLabelHtml(F);
+    $(el, '#tf-route').classList.toggle('is-sug', !!sug);
+    $(el, '#tf-route-line').classList.toggle('has-ok', !!sug);
+    const w = $(el, '#tf-route-why');
+    w.textContent = sug ? `обратно после отдыха в ${back.from}${sug === 'auto' ? ' — подставили сами' : ''}` : 'для километров, доплат и дома отдыха';
+    w.classList.toggle('sug', !!sug);
     renderLegsParts(); // подсказки маршрута второго локомотива зависят от первого
   }
+  // маленькая кнопка ✓ рядом с полем «Участок»: «да, этот участок»
   function renderBack() {
-    setHTML($(el, '#tf-back-box'), back ? `<div class="tf-back" id="tf-back"><div class="tf-back-t">После отдыха в ${esc(back.from)} — <b>обратно в ${esc(back.to)}?</b></div>
-      <div class="quick"><button type="button" class="qchip tf-back-yes" data-act="tf-back" id="tf-back-yes">${esc(back.from)} → ${esc(back.to)}<span class="tick">${small(I.check, 15)}</span></button><button type="button" class="qchip" data-act="tf-back-other" id="tf-back-other">Другой участок</button></div></div>` : '');
+    setHTML($(el, '#tf-back-box'), back && F.backSug ? `<button type="button" class="route-ok" data-act="tf-back" id="tf-back-ok" aria-label="Да, участок ${esc(backText())}">${small(I.check, 22)}</button>` : '');
+  }
+  // своего участка в эту сторону нет — создаём, как «Обратно» у смены локомотива (только по ✓ или при сохранении)
+  async function backSection() {
+    if (back.sec) return back.sec;
+    const r = { id: uid(), from: back.from, to: back.to, distanceKm: null, createdAt: Date.now() };
+    await saveRoute(r);
+    back.sec = { routeId: r.id };
+    return back.sec;
+  }
+  function applyBack(kind) {
+    if (!back) { F.backSug = null; return; }
+    if (kind === 'auto') {
+      if (back.sec) setSec(F, back.sec);
+      else { setSec(F, null); F.routeLabel = backText(); } // участок создадим по ✓ или при сохранении — заранее ничего не пишем
+    }
+    F.backSug = kind;
   }
   // вписали явку — «обратно» считаем от неё (поездки задним числом): участок, подставленный подсказкой, меняется вместе с ней,
   // выбранный руками — нет
@@ -452,11 +480,11 @@ export function openTripForm(tripId) {
     const next = backSuggestion(parseLocal(`${F.sd}T${F.st}`), { strict: true, excludeId: base.id });
     if (was && next && was.tripId === next.tripId) return;
     const routeEmpty = !F.routeId && !F.routeLabel;
-    if (!F.backOn && !routeEmpty) { back = next; renderBack(); renderRoute(); return; }
-    back = next; renderBack();
+    if (!F.backOn && !routeEmpty) { back = next; F.backSug = null; renderRoute(); renderBack(); return; }
     if (F.backOn) setSec(F, null);
-    if (back?.sec && backAuto) setSec(F, back.sec);
-    renderRoute();
+    back = next;
+    applyBack(backAuto ? 'auto' : 'offer');
+    renderRoute(); renderBack();
   }
   function renderEndHint() {
     const h = $(el, '#tf-end-hint');
@@ -893,8 +921,8 @@ export function openTripForm(tripId) {
   }
   function refreshAll() { renderMeters($(el, '#tf-meter-box'), F); renderEndHint(); renderLocoNotes(); renderTypeChips(); renderRest(); renderCalc(); }
 
-  if (back?.sec && backAuto) setSec(F, back.sec); // участок в эту сторону уже есть — выбираем сразу, «Другой участок» рядом
-  renderBack(); renderRoute(); renderKind(); renderTrain(); renderRouteNo(); renderMates(); renderPass(); renderLegs(); refreshAll();
+  applyBack(backAuto ? 'auto' : 'offer'); // обратный участок — сразу в поле, ✓ рядом
+  renderRoute(); renderBack(); renderKind(); renderTrain(); renderRouteNo(); renderMates(); renderPass(); renderLegs(); refreshAll();
   setTimeout(() => tripFormTour(el), 450);
 
   // автодата окончания
@@ -1011,20 +1039,19 @@ export function openTripForm(tripId) {
     }
     if (act === 'tf-receive') { closeLayer(el); openReceive(); return; }
     if (act === 'tf-back') {
-      if (F.backOn) { setSec(F, null); renderRoute(); refreshAll(); return; }
-      let res = back.sec;
-      if (!res) { // своего участка в эту сторону нет — создаём, как «Обратно» у смены локомотива
-        const r = { id: uid(), from: back.from, to: back.to, distanceKm: null, createdAt: Date.now() };
-        await saveRoute(r);
-        res = { routeId: r.id };
-      }
-      setSec(F, res); renderRoute(); refreshAll(); return;
+      if (!back) return;
+      setSec(F, await backSection());
+      F.backSug = null;
+      b.classList.add('done'); // короткая отметка «принято», потом кнопка уходит
+      renderRoute(); refreshAll();
+      setTimeout(() => renderBack(), 450);
+      return;
     }
     if (act === 'tf-meter') { F.meterOpen = true; renderMeters($(el, '#tf-meter-box'), F); $(el, '#tf-meter-box').scrollIntoView({ behavior: 'smooth', block: 'nearest' }); return; }
     if (act === 'pick-kind') { F.kindOpen = !F.kindOpen; renderKind(); return; }
-    if (act === 'pick-route' || act === 'tf-back-other') {
-      const res = await pickRoute(F);
-      if (res !== undefined) { setSec(F, res); renderRoute(); refreshAll(); }
+    if (act === 'pick-route') {
+      const res = await pickRoute(F.backSug === 'offer' ? { ...F, routeId: null } : F);
+      if (res !== undefined) { setSec(F, res); F.backSug = null; renderRoute(); renderBack(); refreshAll(); }
     } else if (act === 'add-leg') {
       if (F.legs.length >= LEGS_MAX) return;
       // поездка идёт — значит, сменили только что: время «сейчас» (можно поправить)
@@ -1136,6 +1163,7 @@ export function openTripForm(tripId) {
         const ok = await confirmDialog({ title: 'Проверьте поездку', text: warn.join(' '), ok: 'Сохранить', cancel: 'Исправить', danger: false });
         if (!ok) return;
       }
+      if (F.backSug === 'auto' && back && !back.sec && !F.routeId) Object.assign(d, secFields({ ...(await backSection()), routeLabel: '' }));
       let noteOp = null;
       if (text) {
         noteOp = { put: linkedNote

@@ -28,26 +28,30 @@ test('«Обратно» после отдыха в пункте оборота 
   const { context, page, errors } = await openApp(env);
   // в Ольховку приехали 14-го (почти неделю назад) — записываем обратную поездку только сейчас
   const f = await prep(page, [T('a', '2026-10-12T08:00', '2026-10-12T14:00'), T('b', '2026-10-14T02:00', '2026-10-14T08:00', { restType: 'turnaround', homeChoice: null })]);
-  assert.match(await f.locator('#tf-back').innerText(), /обратно в Сосновка/);
-  assert.equal(await f.locator('#tf-back-yes').getAttribute('aria-pressed'), 'true');
+  assert.match(await f.locator('#tf-route-why').innerText(), /обратно после отдыха в Ольховка/);
+  assert.equal(await f.locator('#tf-back-ok').count(), 1, 'рядом с полем — ✓');
   assert.match(await f.locator('#tf-route-label').innerText(), /Ольховка → Сосновка/);
   assert.equal(await f.locator('[data-act=tf-now]').count(), 0, 'кнопок «Сейчас» нет');
   // явка 14-го вечером — обратно остаётся
   await f.locator('#tf-sd').fill('2026-10-14'); await f.locator('#tf-st').fill('19:00'); await f.locator('#tf-st').dispatchEvent('change');
-  assert.equal(await f.locator('#tf-back-yes').getAttribute('aria-pressed'), 'true');
+  assert.match(await f.locator('#tf-route-label').innerText(), /Ольховка → Сосновка/);
   // явка раньше поездки в Ольховку — подсказки нет, подставленный участок снят
   await f.locator('#tf-sd').fill('2026-10-13'); await f.locator('#tf-sd').dispatchEvent('change');
-  assert.equal(await f.locator('#tf-back').count(), 0);
+  assert.equal(await f.locator('#tf-back-ok').count(), 0);
   assert.doesNotMatch(await f.locator('#tf-route-label').innerText(), /Ольховка → Сосновка/);
   // снова после неё — подсказка вернулась
   await f.locator('#tf-sd').fill('2026-10-15'); await f.locator('#tf-sd').dispatchEvent('change');
-  assert.equal(await f.locator('#tf-back-yes').getAttribute('aria-pressed'), 'true');
+  assert.match(await f.locator('#tf-route-label').innerText(), /Ольховка → Сосновка/);
+  assert.equal(await f.locator('#tf-back-ok').count(), 1);
   // выбранный руками участок подсказка не трогает
-  await f.locator('#tf-back-yes').click();
-  assert.equal(await f.locator('#tf-back-yes').getAttribute('aria-pressed'), 'false');
+  await f.locator('[data-act=pick-route]').click();
+  await top(page).locator('.sec-pick[data-rid=r1]').click();
+  await page.waitForFunction(() => document.querySelectorAll('#layers .layer:not(.closing)').length === 1);
+  assert.match(await f.locator('#tf-route-label').innerText(), /Сосновка → Ольховка/);
+  assert.equal(await f.locator('#tf-back-ok').count(), 0, 'выбрали сами — ✓ не нужна');
   await f.locator('#tf-sd').fill('2026-10-13'); await f.locator('#tf-sd').dispatchEvent('change');
   await f.locator('#tf-sd').fill('2026-10-15'); await f.locator('#tf-sd').dispatchEvent('change');
-  assert.equal(await f.locator('#tf-back-yes').getAttribute('aria-pressed'), 'true', 'пустой участок — подставляем снова');
+  assert.match(await f.locator('#tf-route-label').innerText(), /Сосновка → Ольховка/, 'выбранное руками остаётся');
   assert.deepEqual(errors, []);
   await context.close();
 });

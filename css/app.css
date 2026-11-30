@@ -2269,6 +2269,16 @@ button.pr-status svg { color: var(--text-2); }
 .gp-perks .row { align-items: flex-start; }
 .gp-perks .row:last-child { border-bottom: 0; }
 .gp-perks .t2.gp-hot { color: var(--ok); font-weight: 700; }
+/* 2.49.1: «Главное с аккаунтом» — коллеги и то, что будет по подписке, с пометкой «скоро» */
+.gp-main { border-color: color-mix(in srgb, var(--accent) 35%, var(--line)); }
+.gp-sub-h { display: flex; flex-direction: column; gap: 1px; padding: 12px 16px 6px; border-bottom: 1px solid var(--line);
+  background: linear-gradient(90deg, color-mix(in srgb, var(--accent) 12%, transparent), transparent 80%); }
+.gp-sub-h b { font-size: calc(15px * var(--fs)); color: var(--accent); }
+.gp-sub-h span { font-size: calc(13px * var(--fs)); color: var(--text-2); }
+.gp-perks .t1 { white-space: normal; }
+.gp-perks .t2 { white-space: normal; }
+.gp-soon { display: inline-block; vertical-align: 2px; margin-left: 8px; padding: 2px 8px; border-radius: 99px; font-size: calc(11.5px * var(--fs)); font-weight: 700;
+  letter-spacing: .02em; color: var(--accent); background: var(--accent-soft); white-space: nowrap; }
 .gp-trust b { color: var(--text); }
 .gp-lock { align-items: center; text-align: center; padding-top: 26px; }
 .gp-lock-ico { position: relative; width: 64px; height: 64px; border-radius: 20px; display: grid; place-items: center; color: var(--c);
@@ -2842,15 +2852,18 @@ button.av-order { width: 100%; font: inherit; font-weight: 700; text-align: left
 .label-row { display: flex; align-items: baseline; justify-content: space-between; gap: 4px 10px; flex-wrap: wrap; margin-bottom: 8px; }
 .label-row > label, .label-row > .label { margin: 0; }
 .label-row .why { font-size: calc(13px * var(--fs)); color: var(--muted); font-weight: 500; text-align: right; }
-.tf-back { padding: 14px; border-radius: var(--r-md); background: color-mix(in srgb, var(--ok) 10%, var(--card-solid)); border: 1px solid color-mix(in srgb, var(--ok) 40%, transparent); display: flex; flex-direction: column; gap: 10px; }
-.tf-back-t { font-size: calc(15px * var(--fs)); color: var(--text-2); line-height: 1.35; }
-.tf-back-t b { color: var(--text); }
-.tf-back .quick { flex-wrap: wrap; overflow: visible; }
-.tf-back .qchip { white-space: normal; text-align: left; min-height: 40px; }
-.tf-back-yes { display: inline-flex; align-items: center; gap: 6px; }
-.tf-back-yes .tick { display: none; }
-.tf-back-yes[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: #fff; }
-.tf-back-yes[aria-pressed="true"] .tick { display: inline-flex; }
+/* 2.49.1: «обратно» — участок сразу в поле, рядом маленькая ✓ (Никита: «просто подставь и кнопку подтверждения») */
+.route-line { display: flex; align-items: stretch; gap: 8px; }
+.route-line .pick { flex: 1; min-width: 0; }
+.pick.is-sug { border-color: color-mix(in srgb, var(--ok) 55%, var(--line-2)); background: color-mix(in srgb, var(--ok) 8%, var(--field)); }
+.label-row .why.sug { color: var(--ok); font-weight: 600; }
+.route-ok { flex: none; width: 54px; border-radius: 14px; display: grid; place-items: center; color: var(--ok); background: color-mix(in srgb, var(--ok) 14%, var(--card-solid)); border: 1.5px solid color-mix(in srgb, var(--ok) 60%, transparent); animation: route-ok-in .35s ease-out both; }
+.route-ok svg { width: 24px; height: 24px; }
+.route-ok:active { transform: scale(.94); }
+.route-ok.done { color: #fff; background: var(--ok); border-color: var(--ok); animation: route-ok-out .45s ease-in both; }
+@keyframes route-ok-in { from { opacity: 0; transform: scale(.6); } to { opacity: 1; transform: none; } }
+@keyframes route-ok-out { 0% { transform: scale(1.12); } 60% { opacity: 1; transform: scale(1); } 100% { opacity: 0; transform: scale(.7); } }
+@media (prefers-reduced-motion: reduce) { .route-ok, .route-ok.done { animation: none; } }
 .loco-row { gap: 8px; }
 #tf-num-quick { margin-top: 8px; }
 .tf-more { display: flex; flex-wrap: wrap; gap: 8px; }
