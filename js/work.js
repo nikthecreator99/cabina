@@ -119,7 +119,7 @@ export function renderTariffs() {
   };
   const fields = PAY_FIELDS.filter((f) => !f.role || f.role === payRole());
   const avg = cfg.mode === 'avg';
-  const short = { bonus: 'премия', night: 'ночные', harm: 'вредность', klass: 'класс', rk: 'районный', sn: 'северная', zone: 'зональная', bam: 'бамовская', heavy: 'тяжёлый', trip: 'ком. расходы', union: 'профсоюз', pension: 'корп. пенсия', alimony: 'алименты' };
+  const short = { bonus: 'премия', night: 'ночные', harm: 'вредность', klass: 'класс', rk: 'районный', sn: 'северная', zone: 'зональная', bam: 'бамовская', heavy: 'тяжёлый', solo: 'одно лицо', trip: 'ком. расходы', union: 'профсоюз', pension: 'корп. пенсия', alimony: 'алименты' };
   const sumOf = (list) => list.filter((f) => cfg[f.k] > 0).map((f) => `${short[f.k] || f.label} ${f.unit === '%' ? pctText(cfg[f.k]) : fmtRub(cfg[f.k], true)}`).join(' · ');
   const addFields = fields.filter((f) => !f.deduct && !f.group);
   const dedFields = fields.filter((f) => f.deduct);

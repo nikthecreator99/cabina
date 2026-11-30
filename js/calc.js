@@ -55,7 +55,9 @@ export function tripIntervals(trip, { withWait = true } = {}) {
 // Поездки без смены и прежние версии приложения видят только первый локомотив — как обычную поездку.
 export const LEGS_MAX = 4;
 export const LEG_NAMES = ['Второй', 'Третий', 'Четвёртый', 'Пятый'];
-const LEG_FIELDS = ['routeId', 'routeLabel', 'stFrom', 'stTo', 'locoType', 'locoNumber', 'weight', 'axles', 'length'];
+const LEG_FIELDS = ['routeId', 'routeLabel', 'stFrom', 'stTo', 'locoType', 'locoNumber', 'weight', 'axles', 'length', 'solo'];
+// «В одно лицо» (2.51, просьба Никиты): машинист без помощника — у грузового, пассажирского и манёвров (не у резерва); поле solo: true у поездки или локомотива
+export const isSolo = (l) => l?.solo === true && l.kind !== 'reserve';
 export const hasLegs = (t) => Array.isArray(t?.legs) && t.legs.length > 0;
 // Все плечи по порядку: [{ start, end, kind, routeId, … }]; первое — сама поездка
 export function legsOf(t) {

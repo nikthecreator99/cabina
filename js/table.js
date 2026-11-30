@@ -6,7 +6,7 @@ import { I, esc, openLayer, closeLayer, sheet, toast, plural, uid, saveToDevice,
 import { S, statsOf, nowLocal, routeOf, locosText, isLive, myPay, overRestByTrip } from './store.js';
 import { parseLocal, fmtLocal, validateTrip, DAY } from './calc.js';
 import { tripPay, hasRate } from './pay.js';
-import { TRIP_KINDS, kindOf } from './forms.js';
+import { KIND_CHOICES, kindLabel } from './forms.js';
 import { openImportPreview } from './share.js';
 
 const p2 = (n) => String(n).padStart(2, '0');
@@ -33,7 +33,7 @@ export function tripsCsv(trips, { money = null } = {}) {
     .sort((a, b) => a.st.start - b.st.start);
   for (const { t, st } of list) {
     const s = parseLocal(t.start); const e = parseLocal(t.end);
-    const row = [dmy(s), hhmm(s), dmy(e), hhmm(e), routeOf(t) || '', TRIP_KINDS[kindOf(t)].label, locosText(t), t.routeNo || '',
+    const row = [dmy(s), hhmm(s), dmy(e), hhmm(e), routeOf(t) || '', kindLabel(t), locosText(t), t.routeNo || '',
       numText(t.weight), numText(t.axles), numText(t.length), hours(st.work), hours(st.night), hours(st.holiday), hours(st.pass), hours(st.wait)];
     if (money) { const p = tripPay(t, st, money.cfg, { overRestMin: money.or.get(t.id) || 0 }); row.push(p ? String(Math.round(p.net)) : ''); }
     rows.push(row);
@@ -115,7 +115,7 @@ function stamp(cell, dateCell) {
 }
 const clean = (v, max) => String(v || '').replace(/[\u0000-\u001f\u007f\u2028\u2029]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, max);
 const posNum = (v, max) => { const n = Number(String(v || '').replace(/\s/g, '').replace(',', '.')); return Number.isFinite(n) && n > 0 && n <= max ? Math.round(n * 10) / 10 : null; };
-const KIND_BY_LABEL = Object.fromEntries(Object.entries(TRIP_KINDS).map(([k, v]) => [v.label.toLowerCase().replace(/ё/g, 'е'), k]));
+const KIND_BY_LABEL = Object.fromEntries(Object.values(KIND_CHOICES).map((v) => [v.label.toLowerCase().replace(/ё/g, 'е'), v]));
 
 // Строки таблицы → { items, skipped, error } для окна выбора (как у поездок от напарника)
 export function tableItems(rows, nowMs, mine = S.trips) {
@@ -142,8 +142,9 @@ export function tableItems(rows, nowMs, mine = S.trips) {
     const loco = clean(get(r, 'loco'), 60).split(',')[0].trim(); // несколько локомотивов — берём первый
     trip.locoType = clean(get(r, 'locoType'), 20) || clean(loco.replace(/\s*№?\s*\d+\s*$/, ''), 20);
     trip.locoNumber = clean(get(r, 'locoNumber'), 12).replace(/^№\s*/, '') || (/(\d+)\s*$/.exec(loco)?.[1] || '').slice(0, 12);
-    const kind = KIND_BY_LABEL[clean(get(r, 'kind'), 20).toLowerCase().replace(/ё/g, 'е')];
-    if (kind && kind !== 'freight') trip.kind = kind;
+    const kind = KIND_BY_LABEL[clean(get(r, 'kind'), 40).toLowerCase().replace(/ё/g, 'е')];
+    if (kind && kind.kind !== 'freight') trip.kind = kind.kind;
+    if (kind?.solo) trip.solo = true;
     const rn = clean(get(r, 'routeNo'), 20); if (rn) trip.routeNo = rn;
     const w = posNum(get(r, 'weight'), 20000); if (w) trip.weight = w;
     const ax = posNum(get(r, 'axles'), 2000); if (ax) trip.axles = Math.round(ax);

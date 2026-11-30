@@ -23,7 +23,7 @@
 //  • режим «по среднему»: все рабочие часы × средний заработок за час, без отдельных доплат и надбавок;
 //  • тестовый режим «оплата по сменам» (2.18) — см. shiftSplit.
 // Все суммы — в рублях, время на входе — в минутах.
-import { MIN, HOUR, monthKeyOf, dateKeyOf, monthSummary, parseLocal, legsOf } from './calc.js';
+import { MIN, HOUR, monthKeyOf, dateKeyOf, monthSummary, parseLocal, legsOf, isSolo } from './calc.js';
 import { dayInfo } from './calendar.js';
 
 export const ROLES = { assistant: 'Помощник машиниста', driver: 'Машинист' };
@@ -42,6 +42,7 @@ export const PAY_FIELDS = [
   { k: 'zone', label: 'Зональная надбавка', unit: '%', def: null, hint: 'Есть не во всех регионах. Если в квитке её нет — оставьте пустым.' },
   { k: 'bam', label: 'Бамовская надбавка', unit: '%', def: null, hint: 'Только для работающих на БАМе. Если в квитке её нет — оставьте пустым.' },
   { k: 'heavy', label: 'Тяжёлый и длинносоставный поезд', unit: '%', def: 15, hint: 'В квитке — «Допл…ТяжДлинПоез», обычно 15%. Нормы веса и длины — в настройках участка.' },
+  { k: 'solo', label: 'Работа в одно лицо', unit: '%', def: null, hint: 'Доплата машинисту без помощника — процент от часовой ставки. Свой процент смотрите в расчётном листке (в разных депо от 10 до 50%). Пусто — не начисляется.' },
   { k: 'trip', label: 'Ком. расходы за поездку', unit: '₽', def: null, hint: 'Фиксированная выплата за каждую поездку, если она у вас есть. Налогом не облагается.' },
   { k: 'sickDay', label: 'Оплата одного дня больничного', unit: '₽', def: null, hint: 'Сколько вам начисляют за один календарный день больничного. Найти можно в расчётном листке: сумму по больничному разделите на число дней болезни. Если оставить пустым, больничный не считается.', group: 'sick', ph: 'Например, 2 500' },
   { k: 'avgHour', label: 'Средний заработок за час', unit: '₽/ч', def: null, hint: '', group: 'avg', ph: 'Например, 600' },
@@ -140,6 +141,11 @@ export function heavyMin(trip, st, cfg, mk) {
   return legsOf(trip).reduce((sum, leg, i) => sum + (isHeavy(leg, cfg) ? locoMinutes(st, i, mk) : 0), 0);
 }
 
+// Минуты на локомотиве «в одно лицо» (2.51, решение Никиты 30.11.2026): доплата cfg.solo % × ставка × эти часы
+export function soloMin(trip, st, mk) {
+  return legsOf(trip).reduce((sum, leg, i) => sum + (isSolo(leg) ? locoMinutes(st, i, mk) : 0), 0);
+}
+
 function locoMinutes(st, i, mk) {
   if (Array.isArray(st?.legs)) return mk ? st.legs[i]?.byMonth[mk] || 0 : st.legs[i]?.work || 0;
   if (i !== 0) return 0;
@@ -198,7 +204,7 @@ function reserveMinutes(trip, st, mk) {
   return legsOf(trip).reduce((sum, leg, i) => sum + (leg.kind === 'reserve' ? locoMinutes(st, i, mk) : 0), 0);
 }
 
-function hoursPay(part, rate, cfg, reserveMin, heavy, section) {
+function hoursPay(part, rate, cfg, reserveMin, heavy, section, solo = 0) {
   const h = part.work / 60;
   const w = (part.wait || 0) / 60;
   const p = (part.pass || 0) / 60;
@@ -215,6 +221,7 @@ function hoursPay(part, rate, cfg, reserveMin, heavy, section) {
     klass: h * rate * cfg.klass / 100,
     holiday: (part.holiday / 60) * rate,
     heavy: (Math.min(drive * 60, heavy) / 60) * rate * cfg.heavy / 100,
+    solo: (Math.min(drive * 60, solo) / 60) * rate * (cfg.solo || 0) / 100,
   };
 }
 const sumObj = (o) => Object.values(o).reduce((s, v) => s + v, 0);
@@ -231,7 +238,7 @@ export function tripPay(trip, st, cfg, { overRestMin = 0 } = {}) {
   if (isAvg(cfg)) gross = (st.work / 60) * cfg.avgHour;
   else {
     const rate = rateOn(cfg, dateKeyOf(st.start));
-    const p = hoursPay(st, rate, cfg, reserveMinutes(trip, st), heavyMin(trip, st, cfg), sectionMinutes(trip, st, cfg));
+    const p = hoursPay(st, rate, cfg, reserveMinutes(trip, st), heavyMin(trip, st, cfg), sectionMinutes(trip, st, cfg), soloMin(trip, st));
     const orPay = (overRestMin / 60) * rate * 2 / 3;
     const work = sumObj(p) + orPay;
     // ожидание следования — голый тариф: без премии; районные и северные — на всё, кроме переотдыха (172L, листок 10.2026)
@@ -268,10 +275,11 @@ export function payMonth(y, m, trips, absences, cfg, statsOf, { overRest } = {})
   const sum = monthSummary(y, m, trips, absences);
   const res = { mk, sum, lines: [], deductions: [], gross: 0, ndfl: 0, net: 0, hasRate: hasRate(cfg), empty: true };
   if (!res.hasRate) return res;
-  const acc = { base: 0, pass: 0, wait: 0, reserve: 0, night: 0, harm: 0, klass: 0, holiday: 0, heavy: 0 };
+  const acc = { base: 0, pass: 0, wait: 0, reserve: 0, night: 0, harm: 0, klass: 0, holiday: 0, heavy: 0, solo: 0 };
   let comp = 0;
   let reserveMin = 0;
   let heavyTotal = 0;
+  let soloTotal = 0;
   const sectionTotals = new Map();
   for (const pct of sectionRates) acc[`section${pct}`] = 0;
   for (const t of sum.monthTrips) {
@@ -282,10 +290,12 @@ export function payMonth(y, m, trips, absences, cfg, statsOf, { overRest } = {})
     const section = sectionMinutes(t, st, cfg, mk);
     for (const [pct, minutes] of section) sectionTotals.set(pct, (sectionTotals.get(pct) || 0) + minutes);
     const reserve = reserveMinutes(t, st, mk);
-    const p = hoursPay(part, rateOn(cfg, dateKeyOf(st.start)), cfg, reserve, hv, section);
+    const so = soloMin(t, st, mk);
+    const p = hoursPay(part, rateOn(cfg, dateKeyOf(st.start)), cfg, reserve, hv, section, so);
     for (const k of Object.keys(acc)) acc[k] += p[k];
     reserveMin += reserve;
     heavyTotal += hv;
+    soloTotal += so;
     if (!st.live && monthKeyOf(st.start) === mk) comp += cfg.trip;
   }
   const lastDay = `${mk}-${String(new Date(Date.UTC(y, m, 0)).getUTCDate()).padStart(2, '0')}`;
@@ -340,6 +350,7 @@ export function payMonth(y, m, trips, absences, cfg, statsOf, { overRest } = {})
   L('klass', 'Надбавка за класс', acc.klass, { pct: cfg.klass, hours: h(sum.work) });
   L('holiday', 'Праздничные', acc.holiday, { pct: 100, hours: h(sum.holiday) });
   L('heavy', 'Тяжёлые и длинносоставные поезда', acc.heavy, { pct: cfg.heavy, hours: h(heavyTotal) });
+  L('solo', 'Работа в одно лицо', acc.solo, { pct: cfg.solo, hours: h(soloTotal) });
   for (const pct of sectionRates) {
     const key = `section${pct}`;
     L(key, '151 · Работа на удлинённых участках', acc[key], { pct, hours: h(sectionTotals.get(pct) || 0) });
@@ -449,7 +460,7 @@ export function payTotal(months) {
     for (const d of r.deductions) add(out.deductions, d);
     out.gross += r.gross; out.net += r.net; out.comp += r.comp || 0;
   }
-  const order = ['avg', 'base', 'pass', 'wait', 'reserve', 'night', 'harm', 'klass', 'holiday', 'heavy', ...sectionRates.map((pct) => `section${pct}`), 'overOther', 'overOther2', 'overWeekend', 'shift1', 'shift2', 'overRest', 'bonus', 'rk', 'sn', 'zone', 'bam', 'sick', 'study', 'donor', 'biz', 'ndfl', 'union', 'pension', 'alimony'];
+  const order = ['avg', 'base', 'pass', 'wait', 'reserve', 'night', 'harm', 'klass', 'holiday', 'heavy', 'solo', ...sectionRates.map((pct) => `section${pct}`), 'overOther', 'overOther2', 'overWeekend', 'shift1', 'shift2', 'overRest', 'bonus', 'rk', 'sn', 'zone', 'bam', 'sick', 'study', 'donor', 'biz', 'ndfl', 'union', 'pension', 'alimony'];
   const byOrder = (a, b) => order.indexOf(a.key) - order.indexOf(b.key);
   out.lines = [...out.lines.values()].sort(byOrder).map((l) => ({ ...l, amount: round2(l.amount) }));
   out.deductions = [...out.deductions.values()].sort(byOrder).map((d) => ({ ...d, amount: round2(d.amount) }));

@@ -52,10 +52,10 @@ test('новая поездка: «Обратно?», отдых после ко
   await f.locator('#tf-back-ok').click();
   await f.locator('#tf-back-ok').waitFor({ state: 'detached' });
   assert.match(await f.locator('#tf-route-label').innerText(), /Ольховка → Сосновка/);
-  assert.match(await f.locator('#tf-route-why').innerText(), /для километров/);
+  assert.equal(await f.locator('#tf-route-why').innerText(), '', '2.51: без пояснения «для чего»');
   assert.match(await f.locator('[data-act=save-trip]').innerText(), /В путь/);
-  // пометки «для чего»
-  assert.match(await f.innerText(), /для километров, доплат и дома отдыха/);
+  // 2.51 (Никита): пометок «для чего» больше нет
+  assert.doesNotMatch(await f.innerText(), /для километров, доплат и дома отдыха/);
   // «Ещё» — редкое кнопками
   for (const sel of ['[data-act=add-pass]', '#tf-add-leg', '#tf-add-routeno', '#tf-add-meter']) assert.equal(await f.locator(`#tf-more ${sel}`).count(), 1, sel);
   // номеров локомотивов не предлагаем (2.49)
