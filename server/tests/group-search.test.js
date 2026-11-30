@@ -29,7 +29,7 @@ function account({ name = 'Иван' } = {}) {
   const code = `GSR${++n}`.padEnd(10, 'X');
   q(`insert into private.invites (code_hash) values (private.hash_code('${code}'))`);
   const r = db.sql(`insert into auth.users (email, raw_user_meta_data)
-    values ('s${n}@example.test', '{"consent":"privacy-7","invite":"${code}","platform":"web","version":"2.33.0"}'::jsonb) returning id`, 'auth');
+    values ('s${n}@example.test', '{"consent":"privacy-8","invite":"${code}","platform":"web","version":"2.33.0"}'::jsonb) returning id`, 'auth');
   assert.ok(r.ok, r.err);
   const id = r.rows[0];
   if (name) q(`select public.save_card(${lit(name)}, null, null, null, false)`, id);
@@ -43,10 +43,10 @@ const answer = (who, g, u, yes) => q(`select public.answer_group_request('${g}',
 const member = (g, u) => count(`select count(*) from public.group_members where group_id = '${g}' and user_id = '${u}'`) === 1;
 const resetLimits = () => q('delete from private.limits');
 
-test('новая редакция согласия privacy-7: со старой поиск не работает', () => {
-  assert.equal(q(`select value from private.config where key = 'consent_version'`)[0], 'privacy-7');
+test('новая редакция согласия privacy-8: со старой поиск не работает', () => {
+  assert.equal(q(`select value from private.config where key = 'consent_version'`)[0], 'privacy-8');
   const me = account();
-  q(`update public.consents set withdrawn_at = now() where user_id = '${me}' and document = 'privacy-7'`);
+  q(`update public.consents set withdrawn_at = now() where user_id = '${me}' and document = 'privacy-8'`);
   fails(`select public.find_groups('колонна')`, me, /consent required/);
   fails(`select public.find_groups('колонна')`, 'anon', /permission denied/);
 });

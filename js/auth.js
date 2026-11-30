@@ -56,6 +56,7 @@ export const forget = () => {
     localStorage.removeItem('cabina-col-notes');
     localStorage.removeItem('cabina-trip-notices'); // отметки «коллега в поездке» — тоже чужие данные
     localStorage.removeItem('cabina-ai-history');
+    localStorage.removeItem('cabina-family-names'); // как я подписал близких в «Семье»
     for (const key of Object.keys(localStorage)) if (key.startsWith('cabina-owned-')) localStorage.removeItem(key);
   } catch {}
 };
