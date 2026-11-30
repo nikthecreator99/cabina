@@ -768,16 +768,14 @@ input[type="date"]::-webkit-date-and-time-value, input[type="time"]::-webkit-dat
 @keyframes nudge { 0%, 100% { transform: translateX(0); } 35%, 60% { transform: translateX(-70px); } }
 .swipe.nudge > .swipe-row { animation: nudge 1.8s ease-in-out 2; }
 .swipe.nudge .swipe-del { opacity: 1; }
-/* 2.49.1: подсказка «Поделиться с напарником» показывает удержание пальца: палец жмёт, кольцо заполняется, слева появляется кружок */
+/* 2.49.2: подсказка «Поделиться с напарником» показывает удержание пальца: палец прижимается, вокруг расходится кольцо */
 .swipe.hold-demo { position: relative; }
-.swipe.hold-demo::after { content: ""; position: absolute; z-index: 3; left: 58%; top: 50%; width: 46px; height: 46px; margin: -23px 0 0 -23px; border-radius: 50%; pointer-events: none;
-  background: radial-gradient(circle, rgba(255,255,255,.95) 0 9px, rgba(255,255,255,.35) 10px 100%); box-shadow: 0 0 0 0 rgba(255,255,255,.6);
-  animation: hold-press 2s ease-out infinite; }
-.swipe.hold-demo::before { content: ""; position: absolute; z-index: 3; left: 10px; top: 50%; width: 22px; height: 22px; margin-top: -11px; border-radius: 50%; pointer-events: none;
-  border: 2.5px solid #fff; background: var(--accent); opacity: 0; animation: hold-dot 2s ease-out infinite; }
-@keyframes hold-press { 0% { opacity: 0; transform: scale(1.4); } 15% { opacity: 1; transform: scale(1); box-shadow: 0 0 0 0 rgba(255,255,255,.6); } 60% { box-shadow: 0 0 0 16px rgba(255,255,255,0); } 80%, 100% { opacity: 0; transform: scale(.9); } }
-@keyframes hold-dot { 0%, 55% { opacity: 0; transform: scale(.4); } 65%, 90% { opacity: 1; transform: scale(1); } 100% { opacity: 0; } }
-@media (prefers-reduced-motion: reduce) { .swipe.hold-demo::after, .swipe.hold-demo::before { animation: none; opacity: 0; } }
+.swipe.hold-demo::after { content: ""; position: absolute; z-index: 3; left: 50%; top: 50%; width: 54px; height: 54px; margin: -27px 0 0 -27px; border-radius: 50%; pointer-events: none;
+  background: radial-gradient(circle, #fff 0 11px, rgba(255,255,255,.4) 12px 100%); border: 3px solid var(--accent);
+  animation: hold-press 1.8s ease-out infinite; }
+@keyframes hold-press { 0% { opacity: 0; transform: scale(1.5); box-shadow: 0 0 0 0 color-mix(in srgb, var(--accent) 60%, transparent); }
+  18% { opacity: 1; transform: scale(1); } 70% { opacity: 1; transform: scale(.92); box-shadow: 0 0 0 22px transparent; } 100% { opacity: 0; transform: scale(.92); } }
+@media (prefers-reduced-motion: reduce) { .swipe.hold-demo::after { animation: none; } }
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }
