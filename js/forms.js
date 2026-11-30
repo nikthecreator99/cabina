@@ -353,7 +353,7 @@ export function openTripForm(tripId) {
     </div>
     <div class="field">
       <div class="label-row"><div class="label" id="tf-route-cap">Участок</div><span class="why" id="tf-route-why">для километров, доплат и дома отдыха</span></div>
-      <div class="route-line" id="tf-route-line"><button class="pick" type="button" data-act="pick-route" id="tf-route">${I.route}<span class="grow" id="tf-route-label"></span>${I.right}</button><span id="tf-back-box"></span></div>
+      <div class="tf-route-line" id="tf-route-line"><button class="pick" type="button" data-act="pick-route" id="tf-route">${I.route}<span class="grow" id="tf-route-label"></span>${I.right}</button><span id="tf-back-box"></span></div>
     </div>
     <div class="field">
       <div class="label">Вид движения</div>
@@ -448,7 +448,7 @@ export function openTripForm(tripId) {
     $(el, '#tf-route').classList.toggle('is-sug', !!sug);
     $(el, '#tf-route-line').classList.toggle('has-ok', !!sug);
     const w = $(el, '#tf-route-why');
-    w.textContent = sug ? `обратно после отдыха в ${back.from}${sug === 'auto' ? ' — подставили сами' : ''}` : 'для километров, доплат и дома отдыха';
+    w.textContent = sug === 'auto' ? 'подставили обратный — верно?' : sug ? 'обратный — нажмите ✓, если так' : 'для километров, доплат и дома отдыха';
     w.classList.toggle('sug', !!sug);
     renderLegsParts(); // подсказки маршрута второго локомотива зависят от первого
   }

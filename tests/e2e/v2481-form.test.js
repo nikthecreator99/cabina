@@ -28,7 +28,7 @@ test('«Обратно» после отдыха в пункте оборота 
   const { context, page, errors } = await openApp(env);
   // в Ольховку приехали 14-го (почти неделю назад) — записываем обратную поездку только сейчас
   const f = await prep(page, [T('a', '2026-10-12T08:00', '2026-10-12T14:00'), T('b', '2026-10-14T02:00', '2026-10-14T08:00', { restType: 'turnaround', homeChoice: null })]);
-  assert.match(await f.locator('#tf-route-why').innerText(), /обратно после отдыха в Ольховка/);
+  assert.match(await f.locator('#tf-route-why').innerText(), /подставили обратный/);
   assert.equal(await f.locator('#tf-back-ok').count(), 1, 'рядом с полем — ✓');
   assert.match(await f.locator('#tf-route-label').innerText(), /Ольховка → Сосновка/);
   assert.equal(await f.locator('[data-act=tf-now]').count(), 0, 'кнопок «Сейчас» нет');

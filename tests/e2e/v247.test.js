@@ -40,7 +40,7 @@ test('новая поездка: «Обратно?», отдых после ко
   await f.locator('#tf-sd').waitFor();
   // после отдыха в Ольховке — обратный участок сразу в поле, рядом ✓ (2.49.1)
   assert.match(await f.locator('#tf-route-label').innerText(), /Ольховка → Сосновка/);
-  assert.match(await f.locator('#tf-route-why').innerText(), /обратно после отдыха в Ольховка/);
+  assert.match(await f.locator('#tf-route-why').innerText(), /подставили обратный/);
   assert.equal(await f.locator('#tf-back-ok').count(), 1);
   assert.equal(await f.locator('#tf-rest-field').isHidden(), true, 'вид отдыха — только когда есть конец работы');
   // явка вписывается руками (кнопки «Сейчас» убраны в 2.49)

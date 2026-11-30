@@ -768,6 +768,16 @@ input[type="date"]::-webkit-date-and-time-value, input[type="time"]::-webkit-dat
 @keyframes nudge { 0%, 100% { transform: translateX(0); } 35%, 60% { transform: translateX(-70px); } }
 .swipe.nudge > .swipe-row { animation: nudge 1.8s ease-in-out 2; }
 .swipe.nudge .swipe-del { opacity: 1; }
+/* 2.49.1: подсказка «Поделиться с напарником» показывает удержание пальца: палец жмёт, кольцо заполняется, слева появляется кружок */
+.swipe.hold-demo { position: relative; }
+.swipe.hold-demo::after { content: ""; position: absolute; z-index: 3; left: 58%; top: 50%; width: 46px; height: 46px; margin: -23px 0 0 -23px; border-radius: 50%; pointer-events: none;
+  background: radial-gradient(circle, rgba(255,255,255,.95) 0 9px, rgba(255,255,255,.35) 10px 100%); box-shadow: 0 0 0 0 rgba(255,255,255,.6);
+  animation: hold-press 2s ease-out infinite; }
+.swipe.hold-demo::before { content: ""; position: absolute; z-index: 3; left: 10px; top: 50%; width: 22px; height: 22px; margin-top: -11px; border-radius: 50%; pointer-events: none;
+  border: 2.5px solid #fff; background: var(--accent); opacity: 0; animation: hold-dot 2s ease-out infinite; }
+@keyframes hold-press { 0% { opacity: 0; transform: scale(1.4); } 15% { opacity: 1; transform: scale(1); box-shadow: 0 0 0 0 rgba(255,255,255,.6); } 60% { box-shadow: 0 0 0 16px rgba(255,255,255,0); } 80%, 100% { opacity: 0; transform: scale(.9); } }
+@keyframes hold-dot { 0%, 55% { opacity: 0; transform: scale(.4); } 65%, 90% { opacity: 1; transform: scale(1); } 100% { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .swipe.hold-demo::after, .swipe.hold-demo::before { animation: none; opacity: 0; } }
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }
@@ -2810,12 +2820,8 @@ html[data-text=xl] .ps-panel .ps-v-copy p { grid-column: 1 / -1; margin: 0; }
 .scan-demo { display:none; color:var(--text-2); font-size:.75em }
 @container (min-width: 22em) { .scan-demo { display:inline } }
 .layer:has([data-first]) .sheet-foot { display:grid; grid-template-columns:minmax(0,1fr) }
-.layer:has(.install-pointer:not(.point-top)) .sheet-foot { padding-bottom:calc(38px + env(safe-area-inset-bottom,0px)) }
 .install-steps { margin:0 0 18px; padding-inline-start:24px; line-height:1.45 }
 .install-steps li + li { margin-top:10px }
-.install-pointer { position:absolute; right:5%; bottom:0; font-size:30px; font-weight:700; color:var(--accent); pointer-events:none }
-.install-pointer.point-top { bottom:auto; top:0 }
-.install-pointer.point-share { right:50%; transform:translateX(50%) }
 
 .av-order {
   display: flex; align-items: center; gap: .7rem; min-height: 48px;
@@ -2853,11 +2859,13 @@ button.av-order { width: 100%; font: inherit; font-weight: 700; text-align: left
 .label-row > label, .label-row > .label { margin: 0; }
 .label-row .why { font-size: calc(13px * var(--fs)); color: var(--muted); font-weight: 500; text-align: right; }
 /* 2.49.1: «обратно» — участок сразу в поле, рядом маленькая ✓ (Никита: «просто подставь и кнопку подтверждения») */
-.route-line { display: flex; align-items: stretch; gap: 8px; }
-.route-line .pick { flex: 1; min-width: 0; }
+.tf-route-line { display: flex; align-items: stretch; gap: 8px; }
+.tf-route-line > span { display: flex; }
+.tf-route-line .pick { flex: 1; min-width: 0; }
+.tf-route-line .pick .grow, .tf-route-line .pick .pick-sub { white-space: normal; overflow-wrap: anywhere; }
 .pick.is-sug { border-color: color-mix(in srgb, var(--ok) 55%, var(--line-2)); background: color-mix(in srgb, var(--ok) 8%, var(--field)); }
 .label-row .why.sug { color: var(--ok); font-weight: 600; }
-.route-ok { flex: none; width: 54px; border-radius: 14px; display: grid; place-items: center; color: var(--ok); background: color-mix(in srgb, var(--ok) 14%, var(--card-solid)); border: 1.5px solid color-mix(in srgb, var(--ok) 60%, transparent); animation: route-ok-in .35s ease-out both; }
+.route-ok { flex: none; width: 50px; border-radius: 14px; display: grid; place-items: center; color: var(--ok); background: color-mix(in srgb, var(--ok) 14%, var(--card-solid)); border: 1.5px solid color-mix(in srgb, var(--ok) 60%, transparent); animation: route-ok-in .35s ease-out both; }
 .route-ok svg { width: 24px; height: 24px; }
 .route-ok:active { transform: scale(.94); }
 .route-ok.done { color: #fff; background: var(--ok); border-color: var(--ok); animation: route-ok-out .45s ease-in both; }

@@ -25,7 +25,7 @@ const noTour = async (page, why) => { await page.waitForTimeout(1500); assert.eq
 // уйти на другую вкладку и вернуться — новое посещение главной
 const revisitHome = async (page) => { await tab(page, 'profile'); await page.waitForSelector('.profile-card'); await tab(page, 'home'); await page.waitForSelector('.hero'); };
 
-test('подсказок меньше: в tours.js только нужные, у главной — два шага', () => {
+test('подсказок меньше: в tours.js только нужные, у главной — три шага (2.49.1)', () => {
   assert.ok(ALL_IDS.length <= 20, `подсказок ${ALL_IDS.length}`);
   for (const gone of ['search', 'tabs3', 'pending', 'awards3', 'stats', 'profile6', 'accountTile3', 'privacy1', 'pull', 'colleaguesPage1',
     'profileEdit3', 'avatar1', 'avatarChars1', 'extra', 'notes', 'docs', 'tripKind2', 'tripPlus', 'absStudy2', 'routeTimes', 'sickPay', 'slipPdf', 'fixTile', 'phonesTile', 'stats210']) {
@@ -39,22 +39,26 @@ test('по одной подсказке за посещение экрана; �
   const { context, page, errors } = await openApp(env, { tours: true });
   await seed(page, { routes: ROUTES, trips: [trip(1), trip(2), trip(3)], settings: { pay: PAY } });
   await page.reload(); await page.waitForSelector('.hero-pay .eye-btn');
-  // главная: меню и карточка месяца — и всё; «Выбор месяца», «Отвлечения», «Главная кнопка» больше не объясняем
-  await tourTitle(page, 'Меню ☰');
-  assert.equal(await text(page, '.tour-count'), '1 из 2');
+  // главная (2.49.1): настройки работы (участки и ставка), карточка месяца, новая поездка
+  await tourTitle(page, 'Сначала — настройки работы');
+  assert.match(await text(page, '.tour-card'), /участки[\s\S]*тарифная ставка/);
+  assert.equal(await text(page, '.tour-count'), '1 из 3');
   await page.locator('.tour .tour-next').click();
   await tourTitle(page, 'Ваш месяц');
   assert.doesNotMatch(await text(page, '.tour-card'), /Выбор месяца|Отвлечения|Главная кнопка/);
+  await page.locator('.tour .tour-next').click();
+  await tourTitle(page, 'Новая поездка');
   await closeTour(page);
   await noTour(page, 'следующая подсказка сразу не выскакивает');
-  // новое посещение — следующая подсказка
+  // новое посещение — следующая подсказка: поделиться с напарником (с показом удержания пальца)
   await revisitHome(page);
-  await tourTitle(page, 'Ваша поездка');
+  await tourTitle(page, 'Поделиться с напарником');
+  assert.match(await text(page, '.tour-card'), /Удержите палец[\s\S]*Заработок он не увидит/);
+  assert.equal(await page.locator('.swipe.hold-demo').count(), 1, 'палец «жмёт» на поездку');
   await closeTour(page);
   await noTour(page, 'и снова одна');
   await revisitHome(page);
-  await tourTitle(page, 'Отправить напарнику');
-  assert.match(await text(page, '.tour-card'), /Удержите палец[\s\S]*Заработок напарник не увидит/);
+  await tourTitle(page, 'Ваша поездка');
   await closeTour(page);
   await revisitHome(page);
   await tourTitle(page, 'Скрыть суммы');
@@ -66,17 +70,55 @@ test('по одной подсказке за посещение экрана; �
   await context.close();
 });
 
-test('«Отправить напарнику» не показываем, пока поездок меньше трёх; «Скрыть суммы» — если переворот выключен', async () => {
+test('«Поделиться с напарником» — с первой законченной поездки и раз в месяц «А вы знали?»; «Скрыть суммы» — если переворот включён', async () => {
   const { context, page, errors } = await openApp(env, { tours: true });
   await setDone(page, ['home2', 'swipe']);
-  await seed(page, { routes: ROUTES, trips: [trip(1), trip(2)], settings: { pay: PAY, flipHide: false } });
+  await seed(page, { routes: ROUTES, trips: [{ ...trip(9), end: '' }], settings: { pay: PAY, flipHide: false } });
   await page.reload(); await page.waitForSelector('.hero-pay .eye-btn');
-  await noTour(page, 'две поездки — рано; переворот выключен — про глаз не рассказываем');
-  await seed(page, { trips: [trip(3)] });
+  await noTour(page, 'только поездка «в пути» — рано; переворот выключен — про глаз не рассказываем');
+  await seed(page, { trips: [trip(1)] });
   await revisitHome(page);
-  await tourTitle(page, 'Отправить напарнику');
+  await tourTitle(page, 'Поделиться с напарником');
   await closeTour(page);
+  await revisitHome(page);
+  await noTour(page, 'через день не напоминаем');
+  // через месяц — «А вы знали?»
+  await page.clock.setFixedTime(new Date('2026-11-21T12:00:00+03:00'));
+  await revisitHome(page);
+  await tourTitle(page, 'А вы знали?');
+  assert.match(await text(page, '.tour-card'), /можно поделиться с напарником[\s\S]*Удержите палец/);
+  await closeTour(page);
+  // человек сам отправил поездки — следующее напоминание через месяц после этого
+  await page.clock.setFixedTime(new Date('2026-12-19T12:00:00+03:00'));
+  await page.evaluate(async () => (await import('./js/tour.js')).tourUsed('shareTrips'));
+  await page.clock.setFixedTime(new Date('2026-12-23T12:00:00+03:00'));
+  await revisitHome(page);
+  await noTour(page, 'отправлял 4 дня назад — не напоминаем');
   assert.deepEqual(errors, []);
+  await context.close();
+});
+
+test('«Настройки работы»: подсказка только о том, что не заполнено — участки и ставка; про выходной нет', async () => {
+  const { context, page, errors } = await openApp(env, { tours: true });
+  await setDone(page, ['home2', 'swipe', 'shareTrips']);
+  await page.reload(); await page.waitForSelector('.hero');
+  await page.locator('[data-page=work]').first().click();
+  await tourTitle(page, 'Участки');
+  assert.equal(await text(page, '.tour-count'), '1 из 2');
+  await page.locator('.tour .tour-next').click();
+  await tourTitle(page, 'Тарифная ставка');
+  assert.match(await text(page, '.tour-card'), /по фото расчётного листка/);
+  await closeTour(page);
+  // у кого ставка и участки уже есть — подсказки нет
+  const b = await openApp(env, { tours: true });
+  await setDone(b.page, ['home2', 'swipe', 'shareTrips']);
+  await seed(b.page, { routes: ROUTES, settings: { pay: PAY } });
+  await b.page.reload(); await b.page.waitForSelector('.hero');
+  await b.page.locator('[data-page=work]').first().click();
+  await noTour(b.page, 'всё заполнено — подсказывать нечего');
+  assert.equal(await b.page.evaluate(() => document.body.innerHTML.includes('Выходной') && !!document.querySelector('.tour')), false);
+  assert.deepEqual([...errors, ...b.errors], []);
+  await b.context.close();
   await context.close();
 });
 

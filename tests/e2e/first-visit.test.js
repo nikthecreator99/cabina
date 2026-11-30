@@ -10,10 +10,20 @@ test('Safari: подсказка по панели и начало работы 
   const { context, page } = await openApp(env, { onboard:false, guest:true,
     userAgent:'Mozilla/5.0 (iPhone; CPU iPhone OS 26_0 like Mac OS X) AppleWebKit/605.1.15 Version/26.0 Mobile/15E148 Safari/604.1' });
   await page.getByRole('button',{name:'Установить на телефон'}).click();
-  assert.equal(await page.locator('.point-more').count(),1);
-  await page.getByRole('button',{name:'На панели есть «Поделиться»'}).click();
-  assert.equal(await page.locator('.point-share').count(),1);
-  await page.getByRole('button',{name:'Продолжить',exact:true}).click();
+  // 2.49.1: стрелки к кнопкам Safari — ⋯ справа внизу, «Поделиться» в меню, «На экран „Домой“» вверху
+  await page.waitForSelector('.ig[data-mode=more]');
+  const ig = await page.locator('.ig').innerText();
+  for (const re of [/1\s*Нажмите/, /2\s*Поделиться/, /3\s*Листайте вниз: «На экран „Домой“»/]) assert.match(ig, re);
+  const arrow = await page.locator('.ig-at-br .ig-arrow').boundingBox();
+  assert.ok(Math.abs(390 - (arrow.x + arrow.width / 2) - 58) < 6, 'стрелка над «⋯» — около 58 px от правого края');
+  assert.ok(arrow.y + arrow.height > 844 - 8, 'стрелка у нижнего края страницы');
+  await page.getByRole('button',{name:'Внизу нет «⋯»?'}).click();
+  await page.waitForSelector('.ig[data-mode=share]');
+  const mid = await page.locator('.ig-at-bc .ig-arrow').boundingBox();
+  assert.ok(Math.abs(mid.x + mid.width / 2 - 195) < 4, 'классическая панель — «Поделиться» посередине');
+  await page.getByRole('button',{name:'Внизу есть «⋯»?'}).click();
+  await page.waitForSelector('.ig[data-mode=more]');
+  await page.locator('.ig [data-first=close]').click();
   // 2.49: дальше — «Свой машинист»
   await page.waitForSelector('#wl[data-step=me]');
   await page.locator('[data-wl=next]').click();
