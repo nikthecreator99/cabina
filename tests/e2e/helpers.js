@@ -34,7 +34,8 @@ export async function openApp(env, { onboard = true, tours = false, awards = fal
   await page.waitForSelector('.screen');
   if (onboard) {
     const skipInstall = page.getByRole('button', { name: 'Продолжить в браузере' });
-    if (await skipInstall.count()) await skipInstall.click();
+    // 2.50.1: кнопки установки появляются после первого круга анимации — ждём их, если показана анимация
+    if (await page.locator('.igi').count()) await skipInstall.click();
     await page.waitForSelector('#wl');
     await page.evaluate(() => history.back());
     await page.waitForSelector('.layer', { state: 'detached' });

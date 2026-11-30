@@ -31,7 +31,7 @@ import { renderCareer, careerClick, careerChange, loyaltyReminder, reminderHtml 
 import { medReminder, medBannerHtml, medClick } from './med.js';
 import { yearNagHtml, yearClick } from './year.js';
 import { openWelcome, openQuickStart, quickStartDue, startCardHtml, welcomeClick } from './welcome.js';
-import { guideModes, guideHtml } from './install-guide.js';
+import { guideModes, guideHtml, introHtml } from './install-guide.js';
 import { openRemind, restRemindKind } from './remind.js';
 import { renderAccount, accountClick, accountSubmit, accountEnter, accountRedirect, setAccountVersion, accountRowHtml, startSignup, startAccount } from './account.js';
 import { guestLockHtml } from './guest.js';
@@ -1144,26 +1144,27 @@ function mobileInstall() {
 // Keep all steps in one sheet, including when Android returns from its install dialog.
 function showFirstVisit(settingsOnly = false) {
   if (!settingsOnly && !mobileInstall()) { openWelcome(wctx); return; }
-  let step = settingsOnly ? 'guide' : 'install';
+  // 2.50.1: сначала — мини-анимация «иконка CABINA появляется на телефоне» (introHtml), потом шаги со стрелками
+  let step = 'install';
   let toWelcome = false;
   // «На экран „Домой“» — живая подсказка со стрелками к кнопкам браузера (2.49.1, install-guide.js)
   const modes = guideModes(navigator.userAgent, navigator.maxTouchPoints > 1 && /Macintosh/.test(navigator.userAgent));
   let mode = 0;
+  // страница не знает, что человек нажал «⋯» в Safari; если она хотя бы потеряла фокус — показываем все шаги сразу
+  const reveal = () => el.querySelector('.ig')?.classList.add('all');
   const el = openLayer('', { onClose: () => {
     window.removeEventListener('appinstalled', installed);
+    window.removeEventListener('blur', reveal);
     if (settingsOnly) return;
     if (toWelcome) setTimeout(() => openWelcome(wctx), 250); // дальше — «Свой машинист» (2.49)
     else { setOnboarded().catch(() => {}); scheduleTours(); }
   } });
-  const act = (id, label, primary = false) => `<button type="button" class="btn ${primary ? 'btn-primary' : 'btn-ghost'}" data-first="${id}">${label}</button>`;
+  window.addEventListener('blur', reveal);
   function draw() {
-    el.querySelector('.sheet, .ig')?.remove();
+    el.querySelector('.sheet, .ig, .igi')?.remove();
     el.classList.toggle('ig-layer', step === 'guide');
-    if (step === 'guide') { el.insertAdjacentHTML('beforeend', guideHtml(modes[mode], modes)); return; }
-    const title = 'Добро пожаловать';
-    const body = '<div class="onb-hero"><img src="icons/icon-192.png" alt=""><h2>CABINA</h2><p>Добавьте CABINA на главный экран, чтобы открывать журнал поездок в одно касание.</p></div>';
-    const foot = act('install','Установить на телефон',true) + act('next','Продолжить в браузере');
-    el.insertAdjacentHTML('beforeend',sheet({title,body,foot}));
+    el.classList.toggle('igi-layer', step === 'install');
+    el.insertAdjacentHTML('beforeend', step === 'guide' ? guideHtml(modes[mode], modes) : introHtml(settingsOnly));
   }
   function installed() {
     if (!settingsOnly) toWelcome = true;

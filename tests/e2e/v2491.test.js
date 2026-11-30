@@ -110,9 +110,10 @@ test('«На экран „Домой“» на 320 px с очень крупн�
   const page = await context.newPage();
   const errors = []; page.on('pageerror', (e) => errors.push(e.message));
   await page.goto(env.url);
-  await page.getByRole('button', { name: 'Установить на телефон' }).click();
+  await page.getByRole('button', { name: 'Добавить на экран «Домой»' }).click();
   await page.waitForSelector('.ig[data-mode=more]');
-  await page.waitForTimeout(500);
+  await page.evaluate(() => document.querySelector('.ig').classList.add('all')); // 2.50.1: шаги появляются по очереди — здесь все сразу
+  await page.waitForTimeout(700);
   const boxes = await page.evaluate(() => [...document.querySelectorAll('.ig-card, .ig-chip')].map((e) => { const r = e.getBoundingClientRect(); return { l: r.left, r: r.right, t: r.top, b: r.bottom }; }));
   for (const b of boxes) assert.ok(b.l >= 0 && b.r <= 320 + 1 && b.t >= 0 && b.b <= 548 + 1, JSON.stringify(b));
   for (let i = 0; i < boxes.length; i++) for (let j = i + 1; j < boxes.length; j++) {

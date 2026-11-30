@@ -1,8 +1,13 @@
 // «На экран „Домой“» — живая подсказка поверх страницы (2.49.1, просьба Никиты 29.11.2026: «меньше текста, стрелочки —
 // точно в настоящий интерфейс телефона: сначала на три точки, потом на „Поделиться“ и дальше»).
-// Честно: страница не видит панель браузера — она снаружи. Поэтому стрелки стоят там, где кнопки у обычной раскладки
-// браузера: Safari на iOS 26 — «⋯» справа внизу, меню «⋯» открывается справа, «Поделиться» в нём — первой строкой;
-// окно «Поделиться» сначала занимает нижнюю половину экрана, поэтому шаг «На экран „Домой“» — вверху.
+// 2.50.1 (Никита 30.11.2026, по фото с iPhone): сначала — мини-анимация на весь экран «на телефоне появляется иконка CABINA»
+// (`introHtml`), потом шаги появляются по очереди (сначала только шаг 1), карточка вверху крупнее и понятнее,
+// стрелка шага 2 — крупная, сверху, остриём в край меню над «Поделиться» (раньше уходила под меню), шаг 3 — кнопка
+// «Добавить на экран „Домой“».
+// Честно: страница не видит панель браузера и не знает, что человек нажал «⋯» — это кнопка самого Safari.
+// Поэтому шаги появляются по времени, а стрелки стоят там, где кнопки у обычной раскладки браузера: Safari на iOS 26 —
+// «⋯» справа внизу, меню «⋯» открывается справа, «Поделиться» в нём — первой строкой; окно «Поделиться» сначала
+// занимает нижнюю половину экрана, поэтому шаг 3 — вверху.
 // Другая раскладка (Safari до iOS 26, «⋯» снизу выключена, Chrome с адресом внизу) — кнопкой «Другая панель».
 // Ничего не отправляет и не хранит.
 import { I, small } from './ui.js';
@@ -24,20 +29,21 @@ export function guideModes(ua = navigator.userAgent, touchMac = false) {
 }
 
 const dots = '<span class="ig-dots" aria-hidden="true">⋮</span>';
+const ADD = 'Пролистайте вниз и нажмите <b>«Добавить на экран „Домой“»</b>';
 // Шаги каждой раскладки: где стоит метка (класс ig-at-…), куда смотрит стрелка, что написать — по 2–4 слова
 const STEPS = {
   more: [
-    { at: 'br', dir: 'down', t: `Нажмите ${small(I.more, 18)}` },
-    { at: 'menu', dir: 'right', t: 'Поделиться' },
-    { at: 'top', dir: 'down', t: 'Листайте вниз: <b>«На экран „Домой“»</b>, потом «Добавить»' },
+    { at: 'br', dir: 'down', t: `Нажмите ${small(I.more, 20)}` },
+    { at: 'menu', dir: 'down', t: `${small(I.share, 20)} Поделиться` },
+    { at: 'top', dir: '', t: ADD },
   ],
   share: [
-    { at: 'bc', dir: 'down', t: `Нажмите ${small(I.share, 18)}` },
-    { at: 'top', dir: 'down', t: 'Листайте вниз: <b>«На экран „Домой“»</b>, потом «Добавить»' },
+    { at: 'bc', dir: 'down', t: `Нажмите ${small(I.share, 20)}` },
+    { at: 'top', dir: '', t: ADD },
   ],
   ipad: [
-    { at: 'tr', dir: 'up', t: `Нажмите ${small(I.share, 18)}` },
-    { at: 'mid', dir: '', t: '<b>«На экран „Домой“»</b>, потом «Добавить»' },
+    { at: 'tr', dir: 'up', t: `Нажмите ${small(I.share, 20)}` },
+    { at: 'mid', dir: '', t: 'Нажмите <b>«Добавить на экран „Домой“»</b>' },
   ],
   top: [
     { at: 'tr', dir: 'up', t: `Нажмите ${dots}` },
@@ -49,16 +55,21 @@ const STEPS = {
   ],
 };
 const ALT = { more: 'Внизу нет «⋯»?', share: 'Внизу есть «⋯»?', top: 'Адрес сайта внизу?', bottom: 'Адрес сайта вверху?' };
-const ARROW = '<svg viewBox="0 0 40 56" width="34" height="48" aria-hidden="true"><path d="M20 4v42" fill="none" stroke="currentColor" stroke-width="4.5" stroke-linecap="round"/><path d="M8 34 20 48 32 34" fill="none" stroke="currentColor" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+const TAPS = { 2: '2 касания', 3: '3 касания' };
+const ARROW = '<svg viewBox="0 0 44 64" width="44" height="64" aria-hidden="true"><path d="M22 5v48" fill="none" stroke="currentColor" stroke-width="6" stroke-linecap="round"/><path d="M8 39 22 55 36 39" fill="none" stroke="currentColor" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 
 export function guideHtml(mode, modes) {
+  const steps = STEPS[mode] || [];
+  const sub = mode === 'safari' ? 'Откройте cabina-app.ru в Safari — там это делается в три касания.'
+    : mode === 'chrome' ? 'Откройте cabina-app.ru в Chrome: меню ⋮ → «Добавить на главный экран».'
+      : mode === 'none' ? 'Откройте cabina-app.ru на телефоне.'
+        : `Повторяйте за стрелками: ${TAPS[steps.length] || 'пара касаний'}`;
   const head = `<div class="ig-card" id="ig-card">
-      <img src="icons/icon-192.png" alt="" width="44" height="44">
-      <div class="ig-h"><b>CABINA на экран «Домой»</b><span>${mode === 'safari' ? 'Откройте cabina-app.ru в Safari — там это делается в три касания.' : mode === 'chrome' ? 'Откройте cabina-app.ru в Chrome: меню ⋮ → «Добавить на главный экран».' : mode === 'none' ? 'Откройте cabina-app.ru на телефоне.' : 'Откроется с иконки, как приложение'}</span></div>
+      <img src="icons/icon-192.png" alt="" width="56" height="56">
+      <div class="ig-h"><b>Добавляем CABINA на экран «Домой»</b><span>${sub}</span></div>
       <button type="button" class="icon-btn ig-x" data-first="close" aria-label="Закрыть">${I.x}</button>
       ${modes.length > 1 && ALT[mode] ? `<button type="button" class="ig-alt" data-first="pointer">${ALT[mode]}</button>` : ''}
     </div>`;
-  const steps = STEPS[mode] || [];
   const mark = (s, n) => `<div class="ig-step ig-at-${s.at}" data-n="${n + 1}" style="--d:${n}">
       ${s.dir ? `<span class="ig-arrow ig-${s.dir}">${ARROW}</span>` : ''}<span class="ig-chip"><i>${n + 1}</i><span>${s.t}</span></span></div>`;
   // карточка и шаги «вверху» — одной колонкой (её высота зависит от размера текста); остальные — у своих кнопок браузера
@@ -67,4 +78,28 @@ export function guideHtml(mode, modes) {
   const marks = steps.map((s, n) => (inCol(s) ? '' : mark(s, n))).join('');
   return `<section class="ig" role="dialog" aria-modal="true" aria-label="Как добавить CABINA на экран «Домой»" data-mode="${mode}" style="--n:${Math.max(steps.length, 1)}">
     <div class="ig-col">${head}${col}</div>${marks}</section>`;
+}
+
+// Мини-анимация «на телефоне появляется иконка CABINA» — до шагов (просьба Никиты 30.11.2026: «чтобы человек понимал,
+// что он сейчас будет делать»). Телефон нарисован условно: цветные плитки без чужих значков и надписей.
+const TILE_C = ['#5b8def', '#f2a541', '#4fbf8b', '#e0607e', '#8a7cf0', '#3fb6c9', '#f07a52', '#9bbf4f', '#c77ddb', '#58a6d8'];
+export function introHtml(settings = false) {
+  const tile = (c) => `<span class="igi-tile" style="--c:${c}"></span>`;
+  const grid = TILE_C.map(tile).join('') + '<span class="igi-slot"><span class="igi-app"><img src="icons/icon-192.png" alt=""></span><i>CABINA</i><span class="igi-tap"></span></span>';
+  return `<section class="igi" role="dialog" aria-modal="true" aria-labelledby="igi-t">
+    <div class="igi-stage" aria-hidden="true"><div class="igi-phone"><div class="igi-screen">
+      <span class="igi-notch"></span>
+      <div class="igi-grid">${grid}</div>
+      <div class="igi-dock">${['#4fbf8b', '#5b8def', '#f2a541', '#e0607e'].map(tile).join('')}</div>
+      <div class="igi-open"><img src="icons/icon-192.png" alt=""><b>CABINA</b></div>
+    </div></div></div>
+    <div class="igi-text">
+      <h2 id="igi-t">CABINA — на экран «Домой»</h2>
+      <p>Иконка встанет рядом с другими приложениями. Нажали — и CABINA открыта, как обычное приложение.</p>
+    </div>
+    <div class="igi-btns">
+      <button type="button" class="btn btn-primary btn-block igi-go" data-first="install">Добавить на экран «Домой»</button>
+      <button type="button" class="btn btn-ghost btn-block igi-later" data-first="next">${settings ? 'Не сейчас' : 'Продолжить в браузере'}</button>
+    </div>
+  </section>`;
 }
