@@ -127,19 +127,20 @@
 .ig-alt { grid-column: 1 / -1; justify-self: start; margin-left: 68px; padding: 2px 0 0; background: none; border: 0; color: var(--night); font-weight: 700; font-size: calc(15px * var(--fs)); text-decoration: underline; text-underline-offset: 3px; }
 .ig-step { position: absolute; display: flex; align-items: center; gap: 2px; animation: ig-show .5s ease-out calc(var(--d) * 2.6s) both; }
 .ig.all .ig-step { animation-delay: 0s; }
-.ig-step .ig-chip { animation: ig-focus calc(var(--n) * 2.6s) ease-in-out calc(var(--d) * 2.6s) infinite both; }
+.ig-step .ig-chip i { animation: ig-focus calc(var(--n) * 2.6s) ease-in-out calc(var(--d) * 2.6s) infinite both; }
 .ig-col .ig-step { position: static; flex-direction: column; }
-.ig-chip { display: inline-flex; align-items: center; gap: 10px; padding: 10px 14px 10px 10px; border-radius: 18px; background: #fff; color: #14161d; font-weight: 700;
-  font-size: calc(17px * var(--fs)); line-height: 1.25; box-shadow: 0 10px 26px rgba(0,0,0,.4); max-width: min(340px, calc(100vw - 24px)); }
-.ig-chip b { color: #14161d; }
+/* 2.51.3 (Никита: «метки не сочетаются с верхней плашкой») — метки как карточка вверху: тот же фон и рамка, номер — красный кружок */
+.ig-chip { display: inline-flex; align-items: center; gap: 10px; padding: 10px 14px 10px 10px; border-radius: 18px; background: var(--card-solid); color: var(--text);
+  border: 1px solid var(--line-2); font-weight: 700; font-size: calc(17px * var(--fs)); line-height: 1.25; box-shadow: 0 14px 30px rgba(0,0,0,.45); max-width: min(340px, calc(100vw - 24px)); }
+.ig-chip b { color: var(--text); }
 .ig-chip svg { vertical-align: -4px; }
 .ig-chip i { flex: none; width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; font-style: normal; font-size: 15px; font-weight: 800; color: #fff; background: var(--accent); }
 .ig-dots { display: inline-block; font-weight: 900; font-size: 20px; line-height: 1; transform: translateY(1px); }
-.ig-arrow { color: var(--accent); display: grid; place-items: center; }
+.ig-arrow { color: #fff; display: grid; place-items: center; }
 .ig-arrow svg { display: block; }
-.ig-down svg { animation: ig-bob-y .8s ease-in-out infinite alternate; }
-.ig-up svg { transform: rotate(180deg); animation: ig-bob-up .8s ease-in-out infinite alternate; }
-.ig-right svg { transform: rotate(-90deg); animation: ig-bob-x .8s ease-in-out infinite alternate; }
+.ig-down svg { animation: ig-bob-y 1.3s ease-in-out infinite alternate; }
+.ig-up svg { transform: rotate(180deg); animation: ig-bob-up 1.3s ease-in-out infinite alternate; }
+.ig-right svg { transform: rotate(-90deg); animation: ig-bob-x 1.3s ease-in-out infinite alternate; }
 /* «⋯» Safari iOS 26 — справа внизу, около 58 px от края (12 + 24 + 22); «⋮» Chrome — около 24 px */
 .ig-at-br { right: 12px; bottom: 4px; flex-direction: column-reverse; align-items: flex-end; }
 .ig-at-br .ig-arrow { margin-right: 24px; }
@@ -161,21 +162,23 @@
   .ig-col .ig-chip { font-size: calc(15px * var(--fs)); padding: 8px 12px 8px 8px; } }
 @keyframes ig-in { from { opacity: 0; transform: translateY(-10px); } to { opacity: 1; transform: none; } }
 @keyframes ig-show { from { opacity: 0; } to { opacity: 1; } }
-@keyframes ig-focus { 0%, 42%, 100% { transform: none; box-shadow: 0 10px 26px rgba(0,0,0,.4); }
-  8%, 30% { transform: scale(1.06); box-shadow: 0 10px 26px rgba(0,0,0,.4), 0 0 0 5px color-mix(in srgb, var(--accent) 70%, transparent); } }
-@keyframes ig-bob-y { from { transform: translateY(-4px); } to { transform: translateY(6px); } }
-@keyframes ig-bob-up { from { transform: rotate(180deg) translateY(-4px); } to { transform: rotate(180deg) translateY(6px); } }
-@keyframes ig-bob-x { from { transform: rotate(-90deg) translateY(-4px); } to { transform: rotate(-90deg) translateY(6px); } }
-@media (prefers-reduced-motion: reduce) { .ig-chip, .ig-arrow svg, .ig-card, .ig-step { animation: none !important; } }
+/* текущий шаг — номер чуть крупнее, без колец и свечения */
+@keyframes ig-focus { 0%, 40%, 100% { transform: none; } 12%, 28% { transform: scale(1.14); } }
+@keyframes ig-bob-y { from { transform: translateY(-3px); } to { transform: translateY(4px); } }
+@keyframes ig-bob-up { from { transform: rotate(180deg) translateY(-3px); } to { transform: rotate(180deg) translateY(4px); } }
+@keyframes ig-bob-x { from { transform: rotate(-90deg) translateY(-3px); } to { transform: rotate(-90deg) translateY(4px); } }
+@media (prefers-reduced-motion: reduce) { .ig-chip, .ig-chip i, .ig-arrow svg, .ig-card, .ig-step { animation: none !important; } }
 
 /* 2.50.1: мини-анимация перед подсказкой — на телефоне появляется иконка CABINA, её нажимают, CABINA открывается.
-   Один цикл — 6 с, по кругу. Своя тёмная сцена в обеих темах. Кнопки — только после первого круга (4,6 с).
+   Один цикл — 7 с, по кругу. Своя тёмная сцена в обеих темах. Кнопки — когда CABINA «открылась» (4,8 с).
+   2.51.3 (Никита: «телефон трясёт, иконка мигает»): телефон неподвижен, иконка мягко появляется на своём месте (без полёта и
+   отскоков), CABINA открывается из иконки (scale + opacity — плавно и на iPhone), к началу круга всё уже скрыто — без вспышек.
    Без свечения («неона») — решение Никиты 30.11.2026: «выдаёт нейросеть». */
 .igi-layer .scrim { background: #0b1020; backdrop-filter: none; -webkit-backdrop-filter: none; }
 .igi { position: fixed; inset: 0; z-index: 2; display: flex; flex-direction: column; align-items: center; justify-content: safe center; gap: 18px; overflow: auto;
   padding: calc(16px + env(safe-area-inset-top, 0px)) 20px calc(16px + env(safe-area-inset-bottom, 0px)); color: #fff; text-align: center;
   background: #0b1020; }
-.igi-stage { flex: none; animation: igi-float 6s ease-in-out infinite; }
+.igi-stage { flex: none; }
 .igi-phone { --w: min(210px, 54vw, 24vh); width: var(--w); aspect-ratio: 9 / 18.6; padding: calc(var(--w) * .035); border-radius: calc(var(--w) * .17); background: #1a1d26;
   box-shadow: 0 0 0 2px #3a3f4d, 0 30px 60px rgba(0,0,0,.55); }
 .igi-screen { position: relative; height: 100%; overflow: hidden; border-radius: calc(var(--w) * .14); padding: calc(var(--w) * .2) calc(var(--w) * .07) 0;
@@ -186,42 +189,49 @@
 .igi-dock { position: absolute; left: 6%; right: 6%; bottom: 4%; display: grid; grid-template-columns: repeat(4, 1fr); gap: calc(var(--w) * .055); padding: calc(var(--w) * .04);
   border-radius: calc(var(--w) * .1); background: rgba(255,255,255,.18); }
 .igi-slot { position: relative; aspect-ratio: 1; }
-.igi-app { position: absolute; inset: 0; z-index: 2; border-radius: 26%; overflow: hidden; box-shadow: 0 0 0 2px rgba(255,255,255,.0), 0 4px 10px rgba(0,0,0,.3);
-  animation: igi-fly 6s cubic-bezier(.3,.9,.3,1) infinite both; }
+.igi-app { position: absolute; inset: 0; z-index: 2; border-radius: 26%; overflow: hidden; box-shadow: 0 4px 10px rgba(0,0,0,.3); opacity: 0;
+  will-change: transform, opacity; backface-visibility: hidden; animation: igi-fly 7s linear infinite both; }
 .igi-app img { width: 100%; height: 100%; display: block; }
 .igi-slot i { position: absolute; left: 50%; top: 104%; transform: translateX(-50%); font-style: normal; font-weight: 700; font-size: calc(var(--w) * .052); letter-spacing: .02em;
-  white-space: nowrap; color: #fff; text-shadow: 0 1px 3px rgba(0,0,0,.6); animation: igi-label 6s ease infinite both; }
-.igi-tap { position: absolute; z-index: 3; left: 50%; top: 50%; width: 90%; aspect-ratio: 1; margin: -45% 0 0 -45%; border-radius: 50%; background: rgba(255,255,255,.55);
-  box-shadow: 0 0 0 3px rgba(255,255,255,.35); opacity: 0; animation: igi-tap 6s ease infinite both; }
-.igi-open { position: absolute; inset: 0; z-index: 4; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: calc(var(--w) * .05);
-  background: linear-gradient(180deg, #121a33, #0b1020); clip-path: circle(0% at 61% 38%); animation: igi-open 6s ease-in-out infinite both; }
+  white-space: nowrap; color: #fff; text-shadow: 0 1px 3px rgba(0,0,0,.6); opacity: 0; animation: igi-label 7s linear infinite both; }
+.igi-tap { position: absolute; z-index: 3; left: 50%; top: 50%; width: 80%; aspect-ratio: 1; margin: -40% 0 0 -40%; border-radius: 50%; background: rgba(255,255,255,.42);
+  border: 2px solid rgba(255,255,255,.75); opacity: 0; will-change: transform, opacity; animation: igi-tap 7s linear infinite both; }
+.igi-open { position: absolute; inset: 0; z-index: 4; border-radius: calc(var(--w) * .14); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: calc(var(--w) * .05);
+  background: linear-gradient(180deg, #121a33, #0b1020); opacity: 0; transform-origin: 61% 38%; will-change: transform, opacity; backface-visibility: hidden;
+  animation: igi-open 7s linear infinite both; }
 .igi-open img { width: 34%; border-radius: 26%; }
 .igi-open b { font-family: var(--font-display); letter-spacing: .22em; font-size: calc(var(--w) * .075); }
 .igi-text { max-width: 420px; display: flex; flex-direction: column; gap: 8px; }
 .igi-text h2 { margin: 0; font-family: var(--font-display); font-size: 26px; line-height: 1.15; font-weight: 800; text-wrap: balance; color: #fff; }
 .igi-text p { margin: 0; font-size: calc(17px * var(--fs)); line-height: 1.4; color: rgba(255,255,255,.82); text-wrap: balance; }
-.igi-btns { width: 100%; max-width: 420px; display: flex; flex-direction: column; gap: 8px; animation: igi-btns 4.6s step-end both; }
-.igi-btns > * { animation: igi-btns-in .4s ease-out 4.6s both; }
+.igi-btns { width: 100%; max-width: 420px; display: flex; flex-direction: column; gap: 8px; animation: igi-btns 4.8s step-end both; }
+.igi-btns > * { animation: igi-btns-in .5s ease-out 4.8s both; }
 .igi-go { min-height: 58px; font-size: calc(17px * var(--fs)); }
 .igi .igi-later { color: rgba(255,255,255,.85); background: transparent; border-color: rgba(255,255,255,.22); }
-/* иконка: появляется крупно над серединой экрана, «падает» на своё место, её нажимают — и CABINA открывается на весь экран */
+/* Круг 7 с: 0–0,6 с — экран без иконки; 0,6–1,6 с — иконка мягко появляется на месте; 2,2 с — подпись уже видна;
+   2,8–3,9 с — касание; 3,8–4,6 с — CABINA раскрывается из иконки; 4,6–6 с — открыта; 6–6,7 с — тает, под ней снова экран без иконки.
+   У каждого отрезка своя плавность (animation-timing-function в кадре), значения на 0 % и 100 % совпадают — стык кругов не виден. */
 @keyframes igi-fly {
-  0%, 6% { opacity: 0; transform: translate(-63%, 140%) scale(.5); box-shadow: 0 0 0 0 rgba(255,255,255,0); }
-  16% { opacity: 1; transform: translate(-63%, 140%) scale(2.3); box-shadow: 0 6px 14px rgba(0,0,0,.35); }
-  31% { transform: translate(0, 0) scale(1); }
-  35% { transform: scale(1.14); }
-  40%, 52% { transform: scale(1); box-shadow: 0 4px 10px rgba(0,0,0,.3); }
-  56% { transform: scale(.86); }
-  61%, 100% { opacity: 1; transform: scale(1); } }
-@keyframes igi-label { 0%, 34% { opacity: 0; } 40%, 100% { opacity: 1; } }
-@keyframes igi-tap { 0%, 48% { opacity: 0; transform: scale(1.5); } 54% { opacity: 1; transform: scale(1); } 58% { opacity: .9; transform: scale(.8); } 66%, 100% { opacity: 0; transform: scale(1.7); } }
-@keyframes igi-open { 0%, 60% { clip-path: circle(0% at 61% 38%); opacity: 1; } 72%, 90% { clip-path: circle(150% at 61% 38%); opacity: 1; } 97% { opacity: 0; clip-path: circle(150% at 61% 38%); } 100% { opacity: 0; clip-path: circle(0% at 61% 38%); } }
+  0%, 9% { opacity: 0; transform: translateY(14%) scale(.7); animation-timing-function: cubic-bezier(.2,.7,.2,1); }
+  23% { opacity: 1; transform: none; }
+  40% { transform: none; animation-timing-function: ease-in-out; }
+  45% { transform: scale(.9); animation-timing-function: ease-in-out; }
+  52% { transform: none; }
+  66% { opacity: 1; }
+  68%, 100% { opacity: 0; transform: none; } }
+@keyframes igi-label { 0%, 18% { opacity: 0; animation-timing-function: ease-out; } 28%, 66% { opacity: 1; } 68%, 100% { opacity: 0; } }
+@keyframes igi-tap { 0%, 38% { opacity: 0; transform: scale(1.25); animation-timing-function: ease-out; }
+  44% { opacity: 1; transform: scale(1); animation-timing-function: ease-in-out; } 49% { opacity: 1; transform: scale(.88); animation-timing-function: ease-in; }
+  56%, 100% { opacity: 0; transform: scale(1.1); } }
+@keyframes igi-open { 0%, 53% { opacity: 0; transform: scale(.16); animation-timing-function: linear; }
+  56% { opacity: 1; transform: scale(.3); animation-timing-function: cubic-bezier(.25,.6,.25,1); }
+  66% { opacity: 1; transform: none; } 86% { opacity: 1; transform: none; animation-timing-function: ease-in-out; }
+  96%, 100% { opacity: 0; transform: none; } }
 @keyframes igi-btns { 0% { visibility: hidden; } 100% { visibility: visible; } }
 @keyframes igi-btns-in { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
-@keyframes igi-float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-6px); } }
 @media (prefers-reduced-motion: reduce) {
   .igi-stage, .igi-app, .igi-slot i, .igi-tap, .igi-open, .igi-btns, .igi-btns > * { animation: none !important; }
-  .igi-app, .igi-slot i { opacity: 1; } .igi-tap { opacity: 0; } .igi-open { clip-path: circle(0% at 61% 38%); } }
+  .igi-app, .igi-slot i { opacity: 1; } .igi-tap, .igi-open { opacity: 0; } }
 @media (max-height: 600px) { .igi { gap: 12px; } .igi-phone { --w: min(160px, 44vw, 19vh); } .igi-text h2 { font-size: 22px; } .igi-text p { font-size: calc(15px * var(--fs)); } }
 
 /* 2.50.2: шаги «Настройки депо» и «Прошлые поездки» — как «Ставка»: картинка, крупная мысль, коротко (Никита 30.11.2026). Без свечения. */
