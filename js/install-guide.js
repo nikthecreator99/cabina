@@ -56,8 +56,9 @@ const STEPS = {
 };
 const ALT = { more: 'Внизу нет «⋯»?', share: 'Внизу есть «⋯»?', top: 'Адрес сайта внизу?', bottom: 'Адрес сайта вверху?' };
 const TAPS = { 2: '2 касания', 3: '3 касания' };
-// 2.51.3: стрелка белая и плотная — в тон карточке вверху (Никита: тонкая красная «не сочетается»); остриё по-прежнему на 55 / 64 высоты
-const ARROW = '<svg viewBox="0 0 44 64" width="44" height="64" aria-hidden="true"><path d="M22 7v26" fill="none" stroke="currentColor" stroke-width="11" stroke-linecap="round"/><path d="M8.5 32h27L22 53z" fill="currentColor" stroke="currentColor" stroke-width="4" stroke-linejoin="round"/></svg>';
+// 2.51.3: стрелка белая и тонкая, с аккуратным острием — в тон карточке вверху (Никита: красная «не сочетается», толстая — «грубо»);
+// остриё по-прежнему на 55 / 64 высоты
+const ARROW = '<svg viewBox="0 0 44 64" width="44" height="64" aria-hidden="true"><path d="M22 8v45M12 43.5 22 53.5 32 43.5" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 
 export function guideHtml(mode, modes) {
   const steps = STEPS[mode] || [];

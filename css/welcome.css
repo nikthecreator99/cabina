@@ -123,19 +123,22 @@
 .ig-card img { width: 56px; height: 56px; border-radius: 14px; box-shadow: 0 6px 16px rgba(0,0,0,.35); }
 .ig-h { display: flex; flex-direction: column; gap: 4px; }
 .ig-h b { font-family: var(--font-display); font-size: calc(18px * var(--fs)); line-height: 1.15; font-weight: 800; text-wrap: balance; }
-.ig-h span { font-size: calc(15px * var(--fs)); color: var(--text-2); line-height: 1.3; }
-.ig-alt { grid-column: 1 / -1; justify-self: start; margin-left: 68px; padding: 2px 0 0; background: none; border: 0; color: var(--night); font-weight: 700; font-size: calc(15px * var(--fs)); text-decoration: underline; text-underline-offset: 3px; }
+.ig-h span { font-size: calc(16px * var(--fs)); color: var(--text-2); line-height: 1.3; text-wrap: balance; }
+/* 2.51.3 (Никита: «синий цвет у „Внизу нет…“ не органично, много разных шрифтов»): одна гарнитура и один размер 16 для всего, кроме заголовка;
+   «Другая панель» — спокойная кнопка-плашка в цветах карточки */
+.ig-alt { grid-column: 1 / -1; justify-self: start; margin-left: 68px; min-height: 36px; padding: 6px 14px; border-radius: 99px; background: transparent; border: 1px solid var(--line-2);
+  color: var(--text-2); font: 600 calc(16px * var(--fs))/1.2 var(--font-body); }
 .ig-step { position: absolute; display: flex; align-items: center; gap: 2px; animation: ig-show .5s ease-out calc(var(--d) * 2.6s) both; }
 .ig.all .ig-step { animation-delay: 0s; }
 .ig-step .ig-chip i { animation: ig-focus calc(var(--n) * 2.6s) ease-in-out calc(var(--d) * 2.6s) infinite both; }
 .ig-col .ig-step { position: static; flex-direction: column; }
 /* 2.51.3 (Никита: «метки не сочетаются с верхней плашкой») — метки как карточка вверху: тот же фон и рамка, номер — красный кружок */
-.ig-chip { display: inline-flex; align-items: center; gap: 10px; padding: 10px 14px 10px 10px; border-radius: 18px; background: var(--card-solid); color: var(--text);
-  border: 1px solid var(--line-2); font-weight: 700; font-size: calc(17px * var(--fs)); line-height: 1.25; box-shadow: 0 14px 30px rgba(0,0,0,.45); max-width: min(340px, calc(100vw - 24px)); }
-.ig-chip b { color: var(--text); }
+.ig-chip { display: inline-flex; align-items: center; gap: 10px; padding: 9px 14px 9px 9px; border-radius: 16px; background: var(--card-solid); color: var(--text);
+  border: 1px solid var(--line-2); font: 600 calc(16px * var(--fs))/1.3 var(--font-body); box-shadow: 0 14px 30px rgba(0,0,0,.45); max-width: min(340px, calc(100vw - 24px)); }
+.ig-chip b { color: var(--text); font-weight: 700; }
 .ig-chip svg { vertical-align: -4px; }
-.ig-chip i { flex: none; width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; font-style: normal; font-size: 15px; font-weight: 800; color: #fff; background: var(--accent); }
-.ig-dots { display: inline-block; font-weight: 900; font-size: 20px; line-height: 1; transform: translateY(1px); }
+.ig-chip i { flex: none; width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; font-style: normal; font-size: 14px; font-weight: 700; color: #fff; background: var(--accent); }
+.ig-dots { display: inline-block; font-weight: 800; font-size: 1.15em; line-height: 1; }
 .ig-arrow { color: #fff; display: grid; place-items: center; }
 .ig-arrow svg { display: block; }
 .ig-down svg { animation: ig-bob-y 1.3s ease-in-out infinite alternate; }
@@ -152,14 +155,18 @@
 /* меню «⋯» в Safari 26 (фото Никиты, iPhone 402 px): открывается справа, верх меню — около 320 px над нижним краем страницы,
    значок «Поделиться» в первой строке — около 237 px от правого края. Стрелка сверху остриём в край меню над ним
    (меню рисует сам Safari поверх страницы — всё, что под ним, не видно), метка — справа от стрелки, над меню. */
-.ig-at-menu { left: calc(100% - 259px); bottom: min(320px, calc(100% - 320px)); flex-direction: row; align-items: flex-start; gap: 4px; }
-.ig-at-menu .ig-chip { margin-top: -8px; max-width: none; white-space: nowrap; }
+.ig-at-menu { left: calc(100% - 237px - 23px); bottom: calc(min(320px, calc(100% - 320px)) - 9px); flex-direction: column-reverse; align-items: flex-start; }
+.ig-at-menu .ig-arrow { margin-left: 1px; }
+.ig-at-menu .ig-chip { max-width: none; white-space: nowrap; }
 .ig-at-menu-a { left: 8px; top: 34%; flex-direction: row-reverse; }
 .ig-at-menu-a .ig-chip { max-width: 170px; font-size: calc(15px * min(var(--fs), 1.1)); }
 /* невысокий экран: карточка компактнее, чтобы шаги 2 и 3 не налезали друг на друга */
 @media (max-height: 640px) { .ig-card { grid-template-columns: 44px minmax(0, 1fr) 44px; padding: 10px 8px 10px 12px; gap: 4px 10px; } .ig-card img { width: 44px; height: 44px; }
   .ig-h b { font-size: calc(16px * var(--fs)); } .ig-h span { font-size: calc(14px * var(--fs)); } .ig-alt { margin-left: 54px; }
-  .ig-col .ig-chip { font-size: calc(15px * var(--fs)); padding: 8px 12px 8px 8px; } }
+  .ig-col .ig-chip { font-size: calc(15px * var(--fs)); padding: 8px 12px 8px 8px; }
+  /* невысокий экран: метка шага 2 — справа от стрелки, иначе налезет на шаг 3 */
+  .ig-at-menu { left: calc(100% - 259px); bottom: min(320px, calc(100% - 320px)); flex-direction: row; gap: 4px; } .ig-at-menu .ig-arrow { margin-left: 0; }
+  .ig-at-menu .ig-chip { margin-top: -6px; } }
 @keyframes ig-in { from { opacity: 0; transform: translateY(-10px); } to { opacity: 1; transform: none; } }
 @keyframes ig-show { from { opacity: 0; } to { opacity: 1; } }
 /* текущий шаг — номер чуть крупнее, без колец и свечения */
