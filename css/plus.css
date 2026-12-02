@@ -36,7 +36,7 @@
 
 .plus-h { padding: 0 .1rem; }
 .plus-plans { display: grid; grid-template-columns: 1fr 1fr; gap: .6rem; }
-@media (max-width: 359px) { .plus-plans { grid-template-columns: 1fr; } }
+@media (max-width: 339px) { .plus-plans { grid-template-columns: 1fr; } }
 :root[data-text="xl"] .plus-plans { grid-template-columns: 1fr; }
 .plus-plan {
   position: relative; display: grid; align-content: start; gap: .2rem; min-height: 6.5rem; padding: .85rem .9rem;
@@ -75,3 +75,14 @@
 .plus-seller p + p { margin-top: .5rem; }
 .plus-seller p { color: var(--text-2); }
 .plus-fine { color: var(--muted) !important; font-size: calc(13px * var(--fs)); }
+
+/* Снимки экранов (выдуманные данные): своя картинка для каждой темы */
+.plus-shot { margin: .9rem 0 0; border-radius: var(--r-sm); overflow: hidden; border: 1px solid var(--line-2); background: var(--bg); }
+.plus-shot img { display: block; width: 100%; height: auto; }
+.plus-shot .th-light { display: none; }
+:root[data-theme="light"] .plus-shot .th-light { display: block; }
+:root[data-theme="light"] .plus-shot .th-dark { display: none; }
+.plus-num {
+  display: inline-grid; place-items: center; width: 1.6rem; height: 1.6rem; margin-right: .5rem; border-radius: 8px; vertical-align: .1em;
+  background: var(--accent-soft); color: var(--accent); font: 800 calc(14px * var(--fs))/1 var(--font-body);
+}

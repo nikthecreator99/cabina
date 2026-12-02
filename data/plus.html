@@ -2,7 +2,7 @@
 <html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self' https://api.cabina-app.ru; object-src 'none'; base-uri 'none'; form-action 'none'">
 <title>CABINA Плюс — подписка</title>
-<meta name="description" content="CABINA Плюс — подписка на дополнительные функции приложения CABINA для железнодорожников: проверка расчётного листка и сверка с поездками. 149 ₽ в месяц или 1 190 ₽ в год, без автопродления.">
+<meta name="description" content="CABINA Плюс — подписка на дополнительные функции приложения CABINA для железнодорожников: проверка расчётного листка, расширенная статистика и курс ПТЭ. От 149 ₽ в месяц, без автопродления.">
 <link rel="stylesheet" href="../css/app.css"><link rel="stylesheet" href="../css/plus.css"><script src="../js/boot.js"></script></head>
 <body><main class="plus">
 <header class="plus-top"><a class="plus-back" href="../" aria-label="В CABINA">←</a><span class="plus-brand">CABINA</span></header>
@@ -10,36 +10,63 @@
 <section class="plus-hero">
   <p class="plus-badge">Подписка</p>
   <h1>CABINA <span>Плюс</span></h1>
-  <p class="plus-lead">Проверка расчётного листка: из чего сложилась зарплата и где расчёт не сошёлся с вашими поездками.</p>
+  <p class="plus-lead">Проверка расчётного листка, расширенная статистика и курс ПТЭ — в одной подписке.</p>
 </section>
 
-<section class="plus-card" aria-labelledby="what">
-  <h2 id="what">Что входит в Плюс</h2>
+<section class="plus-card" aria-labelledby="f-slip">
+  <h2 id="f-slip"><span class="plus-num">1</span>Проверка расчётного листка</h2>
   <ul class="plus-list">
-    <li><b>Разбор расчётного листка.</b> Загрузите PDF из сервисного портала или фото листка — CABINA покажет итог месяца и разложит зарплату по строкам: тариф, ночные, праздничные, переработка, доплаты, премия, удержания.</li>
-    <li><b>Сверка листка с поездками.</b> Часы, ночные, праздничные и переработка из листка сравниваются с тем, что вы записали в CABINA. Что не сошлось — сверху, с разницей в часах.</li>
-    <li><b>Прогноз премии по вашим листкам.</b> Ориентировочный заработок месяца считается по вашей средней премии, а не по общим 10 %.</li>
+    <li><b>Разбор листка.</b> Загрузите PDF из сервисного портала или фото листка — CABINA покажет итог месяца и разложит зарплату по строкам: тариф, ночные, переработка, доплаты, премия, районный и северная.</li>
+    <li><b>Сверка с поездками.</b> Часы, ночные и переработка из листка сравниваются с вашими записями в CABINA. Что не сошлось — сверху, с разницей.</li>
+    <li><b>Прогноз премии</b> по вашим листкам, а не по общим 10 %.</li>
   </ul>
-  <p class="plus-note">Листок разбирается прямо в телефоне и никуда не отправляется. Расчёты ориентировочные: итог — по вашему расчётному листку.</p>
+  <figure class="plus-shot"><img class="th-dark" src="../icons/plus/slip-dark.webp" alt="Пример: из чего сложилась зарплата — тариф, ночные, сверх нормы, доплаты, премии, районный"><img class="th-light" src="../icons/plus/slip-light.webp" alt=""></figure>
+  <p class="plus-note">Листок разбирается прямо в телефоне и никуда не отправляется.</p>
+</section>
+
+<section class="plus-card" aria-labelledby="f-stats">
+  <h2 id="f-stats"><span class="plus-num">2</span>Расширенная статистика</h2>
+  <ul class="plus-list">
+    <li><b>Отдых.</b> Сколько часов и раз вы провели в каждом доме отдыха, средний отдых, переотдых, домашний отдых.</li>
+    <li><b>Дни дома.</b> Свободные дни и самая долгая серия без выходного.</li>
+    <li><b>Локомотивы, плечи, время явки и напарники</b> за месяц, квартал, год и всё время.</li>
+  </ul>
+  <figure class="plus-shot"><img class="th-dark" src="../icons/plus/stats-dark.webp" alt="Пример: отдых по домам отдыха — часы, число раз, средний отдых"><img class="th-light" src="../icons/plus/stats-light.webp" alt=""></figure>
+</section>
+
+<section class="plus-card" aria-labelledby="f-learn">
+  <h2 id="f-learn"><span class="plus-num">3</span>Обучение: курс ПТЭ</h2>
+  <ul class="plus-list">
+    <li><b>120 коротких уроков</b> по Правилам технической эксплуатации: 1–2 минуты, 5–7 вопросов, после ответа — пункт и цитата из ПТЭ.</li>
+    <li><b>Ударный режим, опыт и повторение ошибок</b> — чтобы учиться понемногу каждый день.</li>
+  </ul>
+  <figure class="plus-shot"><img class="th-dark" src="../icons/plus/learn-dark.webp" alt="Карточка курса ПТЭ в приложении CABINA"><img class="th-light" src="../icons/plus/learn-light.webp" alt=""></figure>
+  <p class="plus-note">Вопросы составлены по тексту ПТЭ (приказ Минтранса России № 250) и сверены с ним; проверка опытным машинистом продолжается. Курс не заменяет обучение и аттестацию.</p>
 </section>
 
 <section class="plus-card plus-free" aria-labelledby="free">
   <h2 id="free">Бесплатно — навсегда</h2>
-  <p>Поездки, рабочие и ночные часы, норма, отдых и переотдых, ориентировочный заработок, статистика, коллеги и группы остаются бесплатными. Свои записи вы видите всегда, с подпиской и без неё.</p>
+  <p>Поездки, рабочие, ночные и праздничные часы, норма, отдых и переотдых на главном экране, режим труда и отдыха, ориентировочный заработок, коллеги и группы. Свои записи вы видите всегда, с подпиской и без неё.</p>
 </section>
 
 <section aria-labelledby="price">
   <h2 id="price" class="plus-h">Срок и цена</h2>
   <div class="plus-plans" role="radiogroup" aria-label="Срок подписки">
-    <label class="plus-plan"><input type="radio" name="plan" value="month" data-price="149" checked>
+    <label class="plus-plan"><input type="radio" name="plan" value="m1" data-price="149" checked>
       <span class="plus-plan-name">1 месяц</span><span class="plus-plan-price">149 ₽</span><span class="plus-plan-sub">30 дней</span></label>
-    <label class="plus-plan"><input type="radio" name="plan" value="year" data-price="1190">
-      <span class="plus-plan-name">1 год</span><span class="plus-plan-price">1 190 ₽</span><span class="plus-plan-sub">365 дней · ≈ 99 ₽ в месяц</span>
-      <span class="plus-plan-tag">2 месяца в подарок</span></label>
+    <label class="plus-plan"><input type="radio" name="plan" value="m3" data-price="399">
+      <span class="plus-plan-name">3 месяца</span><span class="plus-plan-price">399 ₽</span><span class="plus-plan-sub">90 дней · 133 ₽ в месяц</span>
+      <span class="plus-plan-tag">−11 %</span></label>
+    <label class="plus-plan"><input type="radio" name="plan" value="m6" data-price="699">
+      <span class="plus-plan-name">6 месяцев</span><span class="plus-plan-price">699 ₽</span><span class="plus-plan-sub">180 дней · 117 ₽ в месяц</span>
+      <span class="plus-plan-tag">−22 %</span></label>
+    <label class="plus-plan"><input type="radio" name="plan" value="m12" data-price="1190">
+      <span class="plus-plan-name">1 год</span><span class="plus-plan-price">1 190 ₽</span><span class="plus-plan-sub">365 дней · 99 ₽ в месяц</span>
+      <span class="plus-plan-tag">−33 %</span></label>
   </div>
   <p class="plus-once">Разовая оплата, <b>без автопродления</b>: деньги списываются один раз, подписка действует до даты окончания срока. Продлить — новой оплатой, когда захотите.</p>
-  <button class="btn btn-primary plus-pay" id="plus-pay" type="button" disabled>Оплатить 149 ₽</button>
-  <p class="plus-status" id="plus-status" role="status">Приём оплаты скоро откроется.</p>
+  <button class="btn btn-primary plus-pay" id="plus-pay" type="button">Оплатить 149 ₽</button>
+  <p class="plus-status" id="plus-status" role="status"></p>
 </section>
 
 <section class="plus-card" aria-labelledby="how">
@@ -53,7 +80,7 @@
 
 <nav class="plus-rows" aria-label="Документы">
   <details id="terms"><summary>Публичная оферта</summary>
-    <p>Редакция от 2 декабря 2026 года. Продавец указан внизу страницы. Предмет оферты — доступ к дополнительным функциям приложения CABINA («CABINA Плюс»), перечисленным на этой странице, в одном личном аккаунте CABINA на выбранный срок: 30 или 365 дней с момента оплаты.</p>
+    <p>Редакция от 2 декабря 2026 года. Продавец указан внизу страницы. Предмет оферты — доступ к дополнительным функциям приложения CABINA («CABINA Плюс»), перечисленным на этой странице, в одном личном аккаунте CABINA на выбранный срок: 30, 90, 180 или 365 дней с момента оплаты.</p>
     <p>Цена указана в рублях на этой странице. Оплата проходит через платёжный сервис ЮKassa (ООО НКО «ЮМани»). Оплата означает принятие этой редакции оферты. Подписка не продлевается сама, повторных списаний нет. CABINA не получает и не хранит данные банковской карты.</p>
     <p>Доступ предоставляется в электронном виде сразу после подтверждения платежа, доставка бесплатна. Если продавец изменит состав Плюса, уже оплаченный срок действует на прежних условиях или по вашему желанию деньги за оставшиеся дни возвращаются.</p>
   </details>
