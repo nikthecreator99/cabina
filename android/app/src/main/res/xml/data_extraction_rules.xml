@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Записи CABINA не уходят в облачную копию Google (это хранение за границей).
+     Перенос на новый телефон напрямую (кабелем или по Wi-Fi рядом) остаётся: данные идут из телефона в телефон. -->
+<data-extraction-rules>
+    <cloud-backup>
+        <exclude domain="root" path="." />
+        <exclude domain="file" path="." />
+        <exclude domain="database" path="." />
+        <exclude domain="sharedpref" path="." />
+        <exclude domain="external" path="." />
+    </cloud-backup>
+</data-extraction-rules>

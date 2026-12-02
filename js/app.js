@@ -1,4 +1,5 @@
 // CABINA — главный модуль: экраны, навигация, настройки.
+import { isNative, nativeTheme, nativeOn, nativeCall } from './native.js';
 import { I, esc, small, pageHead, openLayer, closeLayer, sheet, toast, confirmDialog, attachSwipe, attachLongPress, attachReorder, MONTHS, MONTHS_PREP, MONTHS_SHORT, WD, hm, whenShort, dayMonth, plural, fmtSize, layerCount, highlight, searchWords, normSearch } from './ui.js';
 import { S, loadAll, onChange, emit, timeNorms, statsOf, nowLocal, routeOf, locoLabel, locoKey, locosOf, saveSettings, setOnboarded, deleteNote, deleteTrip, isLive, isPending, tripNow, refreshLive, myPay, overRestByTrip, saveBackupInfo, EXTRA_KEYS, extraOrder, TEXT_SIZES, textSize } from './store.js';
 import { monthSummary, normSoFar, fmtDur, fmtHours, parseLocal, MIN, DAY, dateKeyOf } from './calc.js';
@@ -67,6 +68,7 @@ function applyTheme() {
   const t = S.settings.theme === 'light' ? 'light' : 'dark';
   document.documentElement.setAttribute('data-theme', t);
   document.querySelector('meta[name="theme-color"]')?.setAttribute('content', t === 'dark' ? '#07090f' : '#eef1f7');
+  nativeTheme(t);
   const z = textSize();
   if (z === 'm') document.documentElement.removeAttribute('data-text');
   else document.documentElement.setAttribute('data-text', z);
@@ -446,7 +448,7 @@ function renderExtra() {
       ${aiCardHtml()}
       <div class="panel ps-menu">
         ${payslipCard()}
-        <div class="extra-list" id="extra-list">${extraOrder().map((k) => rows[k]).join('')}</div>
+        <div class="extra-list" id="extra-list">${extraOrder().map((k) => (k === 'shop' && isNative() ? '' : rows[k])).join('')}</div>
       </div>
       <p class="hint extra-tip">Порядок можно поменять: удержите строку пальцем и двигайте вверх или вниз.</p>`;
   }
@@ -468,7 +470,7 @@ window.addEventListener('appinstalled', () => {
   if (page() === 'set-install') rerender();
 });
 window.addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); deferredInstall = e; if (['settings', 'set-install'].includes(page())) render(); });
-const isStandalone = () => installedThisVisit || window.matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+const isStandalone = () => isNative() || installedThisVisit || window.matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
 const isIOS = () => /iPhone|iPad|iPod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
 let storageInfo = null;
 async function refreshStorage() {
@@ -558,7 +560,7 @@ function renderSettings() {
   const warnData = !isMemoryMode() && !S.backup.lastAt && S.trips.length > 0;
   return `${pageHead('Настройки', { back: true })}
     ${accountRowHtml()}
-    <div class="panel set-list" id="set-list">${SET_SECTIONS.map(([id, t, ic, c]) => `<button class="row" data-act="go" data-page="${id}" id="${id}-row"><span class="ico" style="--c:${id === 'set-data' && (warnData || isMemoryMode()) ? 'var(--warn)' : c}">${ic}</span><div class="grow"><div class="t1">${t}</div><div class="t2">${esc(setSub(id))}</div></div>${small(I.right, 18)}</button>`).join('')}</div>`;
+    <div class="panel set-list" id="set-list">${SET_SECTIONS.filter(([id]) => !(id === 'set-install' && isNative())).map(([id, t, ic, c]) => `<button class="row" data-act="go" data-page="${id}" id="${id}-row"><span class="ico" style="--c:${id === 'set-data' && (warnData || isMemoryMode()) ? 'var(--warn)' : c}">${ic}</span><div class="grow"><div class="t1">${t}</div><div class="t2">${esc(setSub(id))}</div></div>${small(I.right, 18)}</button>`).join('')}</div>`;
 }
 function renderSetLook() {
   const s = S.settings;
@@ -1009,7 +1011,7 @@ app.addEventListener('click', async (e) => {
     case 'extra-vu45': V.extra = 'vu45'; render(); window.scrollTo(0, 0); break;
     case 'extra-fix': V.extra = 'fix'; render(); window.scrollTo(0, 0); break;
     // «Назад» со страницы магазина перезагружает приложение — вернуть человека в «Ещё» (только эта вкладка браузера, 30 мин)
-    case 'extra-shop': leave('data/shop.html'); break;
+    case 'extra-shop': if (!isNative()) leave('data/shop.html'); break;
     case 'extra-phones': V.extra = 'phones'; V.phonesQ = ''; V.phonesGroup = null; render(); window.scrollTo(0, 0); break;
     case 'phones-group': V.phonesGroup = b.dataset.g; V.phonesQ = ''; render(); window.scrollTo(0, 0); break;
     case 'phones-up': V.phonesGroup = null; render(); window.scrollTo(0, 0); break;
@@ -1344,6 +1346,21 @@ async function start() {
     if (!layerCount() && page() !== 'payslip') rerender();
   });
   registerSW();
+  if (isNative()) nativeOn('App', 'backButton', nativeBack);
+}
+
+// Системная кнопка «Назад» в приложении для Android: как «Назад» на экране, а не выход из CABINA.
+// Порядок: подсказка → окно → экран → вкладка «Главная» → свернуть приложение (данные и экран остаются как были).
+function nativeBack() {
+  if (document.querySelector('.lock')) { nativeCall('App', 'minimizeApp').catch(() => {}); return; }
+  const tour = document.querySelector('.tour .tour-skip');
+  if (tour) { tour.click(); return; }
+  if (layerCount()) { history.back(); return; }
+  const onScreen = app.querySelector('.page-head [data-act="back"], .page-head [data-act="extra-back"], .page-head [data-act="doc-back"]');
+  if (onScreen) { onScreen.click(); return; }
+  if (V.pages.length) { back(); return; }
+  if (V.tab !== 'home') { V.tab = 'home'; V.pages = []; window.scrollTo(0, 0); render(); return; }
+  nativeCall('App', 'minimizeApp').catch(() => {});
 }
 
 // ---------------------------------------------------------------- обновление с описанием изменений
@@ -1395,6 +1412,8 @@ async function showWhatsNew() {
 }
 
 function registerSW() {
+  // В приложении (Android) файлы уже в телефоне, новая версия приходит через магазин приложений
+  if (isNative()) return;
   let inFrame = false;
   try { inFrame = window.top !== window; } catch { inFrame = true; }
   if (!('serviceWorker' in navigator) || inFrame) return;

@@ -8,9 +8,18 @@
     "test:e2e": "node --test --test-concurrency=1 tests/e2e/*.test.js",
     "test:all": "npm test && npm run test:e2e",
     "test:server": "node --test --test-concurrency=1 server/tests/*.test.js",
-    "serve": "node tests/serve.js"
+    "serve": "node tests/serve.js",
+    "app:www": "node scripts/app-www.mjs",
+    "app:sync": "node scripts/app-www.mjs && cap sync android"
   },
   "devDependencies": {
+    "@capacitor/cli": "8.6.2",
     "playwright": "1.56.1"
+  },
+  "dependencies": {
+    "@capacitor/android": "8.6.2",
+    "@capacitor/app": "8.1.2",
+    "@capacitor/core": "8.6.2",
+    "@capacitor/share": "8.0.3"
   }
 }

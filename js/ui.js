@@ -1,4 +1,5 @@
 // Общие элементы интерфейса: иконки, форматирование, слои (листы/диалоги), тосты.
+import { isNative, nativeSave } from './native.js';
 const sv = (d, extra = '') => `<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" ${extra}>${d}</svg>`;
 
 export const I = {
@@ -320,6 +321,8 @@ async function downloadsNs() {
 }
 // Возвращает 'saved' | 'declined' | 'failed'
 export async function saveToDevice(blob, filename) {
+  // приложение для Android: системное окно «Сохранить как…» (WebView не умеет скачивать файлы)
+  if (isNative()) return nativeSave(blob, filename);
   if (inFrame) {
     const ns = await downloadsNs();
     if (ns) {

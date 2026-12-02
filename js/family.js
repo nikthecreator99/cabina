@@ -8,6 +8,7 @@ import { I, esc, small, pageHead, openLayer, closeLayer, sheet, toast, confirmDi
 import { rpc } from './auth.js';
 import { legalReady } from './legal.js';
 import { qrSvg } from './share.js';
+import { isNative, SITE } from './native.js';
 import { privacyOf } from './profile.js';
 import {
   colSnap, colSub, colMine, colRerender, colError, colFamilyChanged, loadColleagues, ensureConsent, ensureCard, snapOrSay,
@@ -18,7 +19,7 @@ const F = { busy: false };
 const NAMES = 'cabina-family-names';
 const CODE_RE = /^[0-9A-F]{20}$/;
 export const FAMILY_PAGE = 'data/family.html';
-export const familyUrl = (code, base = location.href) => `${new URL(FAMILY_PAGE, new URL('/', base)).href}#family=${code}`;
+export const familyUrl = (code, base = isNative() ? SITE : location.href) => `${new URL(FAMILY_PAGE, new URL('/', base)).href}#family=${code}`;
 
 // ---------------------------------------------------------------- подписи близких (только в телефоне)
 function readNames() {

@@ -6,6 +6,7 @@ import { S, saveProfile } from './store.js';
 import * as A from './avatar.js';
 import { session, myRole, API, accessToken } from './auth.js';
 import { countOf } from './awards.js';
+import { isNative } from './native.js';
 
 // ---- Премиум. Код открытый, поэтому это удобство для разработчика, а не защита: платного здесь ничего нет.
 const PREM_KEY = 'cabina-premium-dev';
@@ -300,7 +301,8 @@ function sections() {
   for (const [section, sku] of Object.entries(selected)) {
     const index = list.findIndex(entry => entry.id === section);
     const item = shopCatalog?.[sku];
-    if (index < 0 || !item || E.prem || ownedItems().includes(sku)) continue;
+    // в приложении из магазина (RuStore) оплаты нет — кнопки «Оформить» тоже (решение Никиты 30.11.2026)
+    if (index < 0 || !item || E.prem || ownedItems().includes(sku) || isNative()) continue;
     const id = 'buy-' + sku;
     list.splice(index + 1, 0, { id, html: () =>
       `<div class="av-sec" data-sec="${id}" data-h="${hash(id + item.price + item.name)}"><button class="av-order" data-act="av-order" data-sku="${esc(sku)}" aria-label="Оформить: ${esc(item.name)} за ${item.price} ₽">${I.bag}<span>Оформить за ${item.price} ₽</span>${I.right}</button><p class="av-order-note">${esc(A.ownNote(sku, item.name))}</p></div>` });
@@ -433,8 +435,8 @@ async function confirmSave() {
     const ok = await confirmDialog({
       title: 'Это Премиум',
       text: ch
-        ? `${ch.name} — премиум-персонаж${rest.length ? ` (и ещё: ${rest.join(', ')})` : ''}. Его можно примерить и купить кнопкой под выбранным предметом.${lockTxt} Сохранить человека с той же одеждой?`
-        : `Премиум-детали (${parts.join(', ')}) можно примерить и купить кнопкой под выбранным предметом.${lockTxt} Снять их и сохранить остальное?`,
+        ? `${ch.name} — премиум-персонаж${rest.length ? ` (и ещё: ${rest.join(', ')})` : ''}. ${isNative() ? 'Его можно примерить, а сохранить — только с Премиумом.' : 'Его можно примерить и купить кнопкой под выбранным предметом.'}${lockTxt} Сохранить человека с той же одеждой?`
+        : `Премиум-детали (${parts.join(', ')}) ${isNative() ? 'можно примерить, а сохранить — только с Премиумом.' : 'можно примерить и купить кнопкой под выбранным предметом.'}${lockTxt} Снять их и сохранить остальное?`,
       ok: ch ? 'Сохранить человека' : 'Снять и сохранить', cancel: 'Ещё примерю', danger: false,
     });
     if (!ok) return null;

@@ -8,6 +8,7 @@ import { I, esc, openLayer, closeLayer, sheet, toast, plural, uid, small } from 
 import { S, saveRoute, saveSettings, stationKey, STATIONS_MAX } from './store.js';
 import { fmtDur } from './calc.js';
 import { b64u, unb64u, pipe, canZip, qrSvg, openReceive } from './share.js';
+import { linkBase } from './native.js';
 
 const JSON_MAX = 64 * 1024;
 const CODE_MAX = 8000;
@@ -51,7 +52,7 @@ export async function encodeDepot(payload = depotPayload()) {
   if (canZip()) return `z${b64u(await pipe(raw, new CompressionStream('deflate-raw'), JSON_MAX * 2))}`;
   return `j${b64u(raw)}`;
 }
-export const depotUrl = (code) => `${location.origin}${location.pathname}#d=${code}`;
+export const depotUrl = (code) => `${linkBase()}#d=${code}`;
 export function depotCodeFrom(text) {
   const s = String(text || '').trim();
   const m = /#d=([A-Za-z0-9_-]+)/.exec(s) || /^([zj][A-Za-z0-9_-]{8,})$/.exec(s);

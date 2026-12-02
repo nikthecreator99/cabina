@@ -5,12 +5,14 @@
 // Поездки, заработок, отвлечения, документы и телефон — никогда.
 // Вход хранится в localStorage, а не в базе приложения: так он не попадает в резервную копию.
 import { CONSENT_VERSION, legalReady } from './legal.js';
+import { isNative, nativeOS, linkBase } from './native.js';
 
 export const API = 'https://api.cabina-app.ru';
 // Публичный ключ приложения (роль anon). Его видят все: доступ к данным ограничивают правила базы (RLS).
 // Ключ service_role в приложение не кладём никогда.
 export const ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJyb2xlIjoiYW5vbiIsImlzcyI6InN1cGFiYXNlIiwiaWF0IjoxNzkzNzE5NzkzLCJleHAiOjIxMDkwNzk3OTN9.NDITlginJlyY3ZOSevkEfUwTiJH6dgjJi9sFqdSCp3M';
-export const PLATFORM = 'web';
+// 'web' — сайт, 'android' / 'ios' — приложение из магазина (сервер принимает эти три слова)
+export const PLATFORM = nativeOS();
 export const PASS_MIN = 10;
 const KEY = 'cabina-account';
 const TOUCH_KEY = 'cabina-account-touch';
@@ -40,7 +42,8 @@ export function session() {
 // (код открытый). Отметка cabina-test-member — только для автотестов на своём компьютере (localhost).
 export function isGuest() {
   if (!legalReady() || typeof document === 'undefined' || session()) return false; // вне браузера (расчёты в автотестах) гостя нет
-  try { if (/^(localhost|127\.0\.0\.1)$/.test(globalThis.location?.hostname || '') && localStorage.getItem('cabina-test-member')) return false; } catch {}
+  // приложение для Android тоже открыто по адресу https://localhost — там отметка не действует
+  try { if (!isNative() && /^(localhost|127\.0\.0\.1)$/.test(globalThis.location?.hostname || '') && localStorage.getItem('cabina-test-member')) return false; } catch {}
   return true;
 }
 function store(s) {
@@ -157,7 +160,7 @@ export function inviteFromHash(hash) {
   const code = m ? normInvite(m[1]) : '';
   return inviteOk(code) ? code : null;
 }
-export const inviteUrl = (code, loc = globalThis.location) => `${loc.origin}${loc.pathname}#invite=${code}`;
+export const inviteUrl = (code, loc = globalThis.location) => `${isNative() ? linkBase() : `${loc.origin}${loc.pathname}`}#invite=${code}`;
 export function rememberInvite(code) { try { if (inviteOk(code)) localStorage.setItem(INVITE_KEY, JSON.stringify({ code, at: Date.now() })); } catch {} }
 export function savedInvite(now = Date.now()) {
   try {

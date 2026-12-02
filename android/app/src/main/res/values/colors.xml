@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- фон приложения в тёмной теме (как theme-color сайта) -->
+    <color name="cabina_bg">#07090F</color>
+    <color name="colorPrimary">#07090F</color>
+    <color name="colorPrimaryDark">#07090F</color>
+    <color name="colorAccent">#FF3D3D</color>
+</resources>

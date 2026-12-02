@@ -6,6 +6,7 @@ import { I, esc, openLayer, closeLayer, sheet, toast, uid, whenShort } from './u
 import { dateText as uiDate } from './career.js';
 import { nowLocal } from './store.js';
 import { MIN } from './calc.js';
+import { isNative, nativeOpen } from './native.js';
 
 // Смещение часового пояса из настроек относительно UTC, мс (как в colleagues.js, без кругового импорта)
 const tzOff = () => Math.round((nowLocal() - Date.now()) / 900000) * 900000;
@@ -51,6 +52,8 @@ export function alarmAt({ at, date, before }) {
 
 function download(text, name) {
   const blob = new Blob([text], { type: 'text/calendar;charset=utf-8' });
+  // приложение для Android: файл события сразу открывается календарём телефона
+  if (isNative()) { nativeOpen(blob, `${name}.ics`, 'text/calendar').then((ok) => { if (!ok) toast('Не нашлось календаря, который откроет событие', { error: true }); }); return; }
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
   a.href = url; a.download = `${name}.ics`; a.rel = 'noopener';

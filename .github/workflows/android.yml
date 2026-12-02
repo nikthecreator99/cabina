@@ -1,0 +1,47 @@
+# Сборка приложения CABINA для Android (проверочная, debug) — на серверах GitHub, где есть Android SDK.
+# Готовый файл app-debug.apk лежит в «Artifacts» запуска 14 дней: его можно поставить на телефон Android для проверки.
+# Для RuStore нужна подписанная сборка (release) — её делает Никита у себя своим ключом; ключа здесь нет и быть не должно.
+name: Android APK
+
+on:
+  push:
+    branches: ['main', 'claude/**']
+    paths: ['android/**', 'js/**', 'css/**', 'fonts/**', 'icons/**', 'data/**', 'index.html', 'manifest.webmanifest', 'sw.js',
+      'capacitor.config.json', 'package.json', 'package-lock.json', 'scripts/app-www.mjs', '.github/workflows/android.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: android-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  apk:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Пакеты (версии закреплены в package-lock.json)
+        run: npm ci --ignore-scripts
+      - name: Файлы приложения в android/
+        run: npm run app:sync
+      - name: Сборка APK
+        working-directory: android
+        run: ./gradlew assembleDebug --no-daemon --stacktrace
+      - uses: actions/upload-artifact@v4
+        with:
+          name: cabina-android-debug
+          path: android/app/build/outputs/apk/debug/app-debug.apk
+          retention-days: 14
+          if-no-files-found: error

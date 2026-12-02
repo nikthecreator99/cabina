@@ -1,8 +1,8 @@
 // CABINA Семья (2.50): свой маленький service worker только для /data/family* — чтобы приложение с главного экрана
 // открывалось и без интернета (последний статус — из телефона). Страница — сначала из сети (свежая версия), без сети — из кэша.
 // Основной sw.js этих адресов не трогает. Новая версия файлов — поменять FAMILY_V.
-const FAMILY_V = 'cabina-family-v1';
-const FILES = ['family.html', '../js/family-app.js', '../js/auth.js', '../js/legal.js', '../js/status-line.js', '../js/ui.js', '../js/avatar.js', '../css/family.css'];
+const FAMILY_V = 'cabina-family-v2';
+const FILES = ['family.html', '../js/family-app.js', '../js/auth.js', '../js/native.js', '../js/legal.js', '../js/status-line.js', '../js/ui.js', '../js/avatar.js', '../css/family.css'];
 self.addEventListener('install', (e) => { e.waitUntil(caches.open(FAMILY_V).then((c) => c.addAll(FILES)).then(() => self.skipWaiting())); });
 self.addEventListener('activate', (e) => {
   e.waitUntil(caches.keys().then((keys) => Promise.all(keys.filter((k) => k.startsWith('cabina-family-') && k !== FAMILY_V).map((k) => caches.delete(k)))).then(() => self.clients.claim()));

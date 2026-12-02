@@ -13,3 +13,10 @@ id_ed25519*
 *.dump
 cabina-*.tar
 cabina-backups/
+
+# Приложение Android (Capacitor): копия сайта для сборки и то, что собирается само
+www/
+# Ключ подписи приложения и пароли к нему — никогда в репозиторий
+*.jks
+*.keystore
+keystore.properties

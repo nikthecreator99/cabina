@@ -1,0 +1,15 @@
+{
+  "appId": "ru.cabinaapp",
+  "appName": "CABINA",
+  "webDir": "www",
+  "server": {
+    "androidScheme": "https",
+    "hostname": "localhost"
+  },
+  "android": {
+    "allowMixedContent": false,
+    "captureInput": false,
+    "webContentsDebuggingEnabled": false
+  },
+  "backgroundColor": "#07090f"
+}

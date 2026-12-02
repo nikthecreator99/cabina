@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Какие файлы приложение может отдать другим приложениям. Только свои временные папки:
+     share/ — файл для «Поделиться» и «Сохранить» (стирается перед следующим разом и при запуске),
+     Pictures/ — снимок с камеры, когда человек фотографирует QR-код. -->
+<paths xmlns:android="http://schemas.android.com/apk/res/android">
+    <cache-path name="share" path="share/" />
+    <external-files-path name="camera" path="Pictures/" />
+</paths>

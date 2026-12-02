@@ -10,6 +10,7 @@ import { parseLocal, fmtLocal, MIN, validateTrip, fmtDur, closePass, legsOf, LEG
 import { stationKey } from './rest.js';
 import { awardSnapshot, awardNews, celebrate } from './awards.js';
 import { I, esc, small, uid, openLayer, closeLayer, sheet, toast, plural, dayMonth, hm, WD, MONTHS } from './ui.js';
+import { linkBase } from './native.js';
 
 export const SHARE_MAX = 40; // поездок за один раз
 // 2.19.2 (просьба Никиты): код и ссылка действуют сутки. Напарники делятся после совместной поездки — суток хватает,
@@ -88,7 +89,8 @@ export async function encodeTrips(trips, absNow = Date.now()) {
   if (canZip()) return `z${b64u(await pipe(raw, new CompressionStream('deflate-raw'), JSON_MAX * 2))}`;
   return `j${b64u(raw)}`;
 }
-export const shareUrl = (code) => `${location.origin}${location.pathname}#t=${code}`;
+// в приложении для Android адрес страницы — https://localhost, поэтому ссылка ведёт на сайт (linkBase в native.js)
+export const shareUrl = (code) => `${linkBase()}#t=${code}`;
 
 // Код из текста: ссылка целиком, только «#t=…» или сам код
 export function codeFrom(text) {

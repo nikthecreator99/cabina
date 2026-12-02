@@ -3,6 +3,7 @@ import { I, esc, openLayer, closeLayer, sheet, confirmDialog, promptDialog, acti
 import { S, addFile, saveFileMeta, deleteFiles, getBlob, emit } from './store.js';
 import { isQuotaError } from './db.js';
 import { fmtDate } from './forms.js';
+import { isNative, nativeOpen } from './native.js';
 
 export const docState = { folder: null };
 const thumbs = new Map(); // id -> objectURL
@@ -138,6 +139,8 @@ async function openExternal(f) {
   if (!type) { await downloadFile(f); return; }
   const b = await getBlob(f.id);
   if (!b) throw new Error('нет данных');
+  // приложение для Android: открыть в просмотрщике телефона (тип — тот же простой список, что и для вкладки)
+  if (isNative()) { if (!(await nativeOpen(new Blob([b.data], { type }), f.name, type.split(';')[0]))) await downloadFile(f); return; }
   const url = URL.createObjectURL(new Blob([b.data], { type }));
   const w = window.open(url, '_blank');
   if (!w) { downloadFile(f); }

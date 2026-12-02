@@ -18,6 +18,7 @@ import { awardSnapshot, awardNews, celebrate, grantGroupAward } from './awards.j
 import { rpc, errorText } from './auth.js';
 import { legalReady } from './legal.js';
 import { qrSvg } from './share.js';
+import { isNative, linkBase } from './native.js';
 import { picSvg, openPicEditor, normPic } from './grp-pic.js';
 import {
   colSnap, colSub, colMine, colSync, colRerender, colGo, colBack, colMarkStatusCleared, loadColleagues, ensureConsent, ensureCard, snapOrSay,
@@ -38,7 +39,7 @@ export function groupFromHash(hash) {
   const c = m ? normGroupCode(m[1]) : '';
   return groupCodeOk(c) ? c : null;
 }
-export const groupUrl = (code, loc = globalThis.location) => `${loc.origin}${loc.pathname}#group=${code}`;
+export const groupUrl = (code, loc = globalThis.location) => `${isNative() ? linkBase() : `${loc.origin}${loc.pathname}`}#group=${code}`;
 
 export function groupError(r) {
   if (!r) return OFFLINE;

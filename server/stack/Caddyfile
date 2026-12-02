@@ -50,16 +50,18 @@ api.cabina-app.ru {
 	import secure
 	header Permissions-Policy "camera=(), microphone=(), geolocation=(), payment=(), usb=()"
 
-	# Запросы из браузера разрешены только приложению с https://cabina-app.ru
-	@ours header Origin https://cabina-app.ru
+	# Запросы из браузера разрешены только самой CABINA: сайту https://cabina-app.ru и приложению для Android
+	# (оно открывает те же файлы внутри телефона по адресу https://localhost — так устроен Capacitor; адрес не меняется).
+	# В ответ — тот адрес, с которого пришёл запрос, но только один из этих двух.
+	@ours header_regexp Origin ^https://(cabina-app\.ru|localhost)$
 	header @ours {
 		defer
-		Access-Control-Allow-Origin "https://cabina-app.ru"
+		Access-Control-Allow-Origin "{http.request.header.Origin}"
 		Vary "Origin"
 	}
 	@preflight {
 		method OPTIONS
-		header Origin https://cabina-app.ru
+		header_regexp Origin ^https://(cabina-app\.ru|localhost)$
 	}
 	handle @preflight {
 		header Access-Control-Allow-Methods "GET, POST, PUT, PATCH, DELETE, OPTIONS"
