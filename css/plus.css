@@ -28,8 +28,9 @@
   box-shadow: 0 10px 28px rgba(120, 30, 20, .35);
 }
 .plus-scene {
-  position: absolute; inset: 0; width: 100%; height: 100%; z-index: -2; object-fit: cover; object-position: 40% 70%;
-  transform-origin: 75% 60%; animation: plus-drift 14s ease-in-out infinite alternate;
+  /* картинка шире шапки и прижата влево: солнце (69 % ширины, 58 % высоты) — справа от «Плюс», по середине шапки */
+  position: absolute; left: 0; top: 50%; width: 136%; height: auto; margin-top: -39.4%; z-index: -2;
+  transform-origin: 69% 58%; animation: plus-drift 14s ease-in-out infinite alternate;
 }
 .plus-hero::before { /* затемнение слева — под текстом */
   content: ''; position: absolute; inset: 0; z-index: -1;
