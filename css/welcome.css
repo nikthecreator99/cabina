@@ -19,9 +19,9 @@
 
 .wl-hero { display: flex; flex-direction: column; align-items: center; gap: 8px; text-align: center; padding: 4px 0 6px; color: #fff; }
 .wl-hero img { width: 72px; height: 72px; border-radius: 20px; box-shadow: 0 10px 30px rgba(0,0,0,.35); }
-.wl-hero h2 { margin: 0; font-family: var(--font-display); letter-spacing: .2em; font-size: 22px; }
+.wl-hero h2 { margin: 0; font-family: var(--font-display); letter-spacing: .2em; font-size: calc(22px / var(--sys, 1)); }
 .wl-hero p { margin: 0; max-width: 32ch; font-size: calc(15px * var(--fs)); line-height: 1.4; text-shadow: 0 1px 8px rgba(0,0,0,.35); }
-.wl-title { margin: 6px 0 0; text-align: center; font-family: var(--font-display); font-weight: 700; font-size: 21px; line-height: 1.2; text-wrap: balance; color: #fff; text-shadow: 0 1px 10px rgba(0,0,0,.35); }
+.wl-title { margin: 6px 0 0; text-align: center; font-family: var(--font-display); font-weight: 700; font-size: calc(21px / var(--sys, 1)); line-height: 1.2; text-wrap: balance; color: #fff; text-shadow: 0 1px 10px rgba(0,0,0,.35); }
 .wl[data-step="account"] .wl-title { color: var(--text); text-shadow: none; }
 .wl-sub { margin: -6px 0 0; text-align: center; color: var(--text-2); font-size: calc(15px * var(--fs)); }
 .wl-c { text-align: center; margin: 0; }
@@ -83,7 +83,7 @@
 .wl-slip-paper i.s { width: 62%; }
 .wl-slip-paper i.hit, .wl-slip-paper i.hit2 { height: auto; padding: 3px 5px; margin: -2px -5px; border-radius: 5px; background: color-mix(in srgb, var(--warn) 38%, #fff); }
 .wl-slip-paper i.hit2 { background: color-mix(in srgb, var(--night) 26%, #fff); }
-.wl-slip-paper i b { font-size: 10px; line-height: 1.1; font-weight: 700; color: #23262f; font-style: normal; }
+.wl-slip-paper i b { font-size: calc(10px / var(--sys, 1)); line-height: 1.1; font-weight: 700; color: #23262f; font-style: normal; }
 .wl-slip-scan { position: absolute; left: 0; right: 0; top: 0; height: 26px; pointer-events: none;
   background: linear-gradient(180deg, transparent, color-mix(in srgb, var(--accent) 35%, transparent) 70%, var(--accent) 100%);
   opacity: .8; animation: wl-scan 2.6s ease-in-out infinite; }
@@ -91,16 +91,16 @@
 .wl-slip-out { position: relative; display: flex; flex-direction: column; gap: 8px; }
 .wl-slip-chip { display: flex; flex-direction: column; padding: 7px 12px; border-radius: 12px; background: var(--card-solid); border: 1px solid var(--line-2);
   box-shadow: 0 6px 16px rgba(0,0,0,.18); animation: wl-chip 2.6s ease-out infinite; }
-.wl-slip-chip small { font-size: 11px; color: var(--muted); font-weight: 600; }
-.wl-slip-chip b { font-size: 17px; color: var(--text); white-space: nowrap; }
+.wl-slip-chip small { font-size: calc(11px / var(--sys, 1)); color: var(--muted); font-weight: 600; }
+.wl-slip-chip b { font-size: calc(17px / var(--sys, 1)); color: var(--text); white-space: nowrap; }
 .wl-slip-chip:first-child b { color: var(--ok); }
 .wl-slip-chip.c2 { animation-delay: .25s; }
 .wl-slip-chip.c3 { animation-delay: .5s; }
 @keyframes wl-chip { 0%, 30% { opacity: .25; transform: translateX(-10px); } 45%, 92% { opacity: 1; transform: none; } 100% { opacity: .25; } }
-.wl-slip-eg { align-self: flex-end; font-size: 11px; color: var(--muted); }
+.wl-slip-eg { align-self: flex-end; font-size: calc(11px / var(--sys, 1)); color: var(--muted); }
 .wl-rate-txt { margin-top: 4px; text-align: center; display: flex; flex-direction: column; gap: 6px; }
 .wl-eyebrow { color: var(--warn); font-weight: 700; font-size: calc(14px * var(--fs)); }
-.wl-big { margin: 0; font-family: var(--font-display); font-size: 24px; line-height: 1.15; font-weight: 800; text-wrap: balance; }
+.wl-big { margin: 0; font-family: var(--font-display); font-size: calc(24px / var(--sys, 1)); line-height: 1.15; font-weight: 800; text-wrap: balance; }
 .wl-lead { margin: 0 !important; font-size: calc(17px * var(--fs)); line-height: 1.35 !important; color: var(--text-2); text-wrap: balance; }
 .wl-safe { align-self: center; display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px; border-radius: 14px; max-width: 100%; font-size: calc(13px * var(--fs)); font-weight: 600;
   color: var(--ok); background: color-mix(in srgb, var(--ok) 12%, transparent); text-align: center; }
@@ -108,7 +108,7 @@
 .wl-go { min-height: 58px; font-size: calc(17px * var(--fs)); white-space: nowrap; }
 .wl-qs .sheet-foot .wl-skip { align-self: center; width: auto; background: none; border-color: transparent; color: var(--text-2); }
 @media (max-width: 350px) { .wl-slip { gap: 10px; height: 150px; } .wl-slip-paper { width: 104px; height: 140px; padding: 12px 9px; gap: 7px; }
-  .wl-slip-chip { padding: 6px 9px; } .wl-slip-chip b { font-size: 15px; } .wl-big { font-size: 21px; } }
+  .wl-slip-chip { padding: 6px 9px; } .wl-slip-chip b { font-size: calc(15px / var(--sys, 1)); } .wl-big { font-size: calc(21px / var(--sys, 1)); } }
 @media (prefers-reduced-motion: reduce) { .wl-slip-scan, .wl-slip-chip { animation: none; } .wl-slip-scan { display: none; } }
 
 /* 2.49.1: «На экран „Домой“» — стрелки к кнопкам браузера (js/install-guide.js). Панель браузера — вне страницы:
@@ -137,7 +137,7 @@
   border: 1px solid var(--line-2); font: 600 calc(16px * var(--fs))/1.3 var(--font-body); box-shadow: 0 14px 30px rgba(0,0,0,.45); max-width: min(340px, calc(100vw - 24px)); }
 .ig-chip b { color: var(--text); font-weight: 700; }
 .ig-chip svg { vertical-align: -4px; }
-.ig-chip i { flex: none; width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; font-style: normal; font-size: 14px; font-weight: 700; color: #fff; background: var(--accent); }
+.ig-chip i { flex: none; width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; font-style: normal; font-size: calc(14px / var(--sys, 1)); font-weight: 700; color: #fff; background: var(--accent); }
 .ig-dots { display: inline-block; font-weight: 800; font-size: 1.15em; line-height: 1; }
 .ig-arrow { color: #fff; display: grid; place-items: center; }
 .ig-arrow svg { display: block; }
@@ -209,7 +209,7 @@
 .igi-open img { width: 34%; border-radius: 26%; }
 .igi-open b { font-family: var(--font-display); letter-spacing: .22em; font-size: calc(var(--w) * .075); }
 .igi-text { max-width: 420px; display: flex; flex-direction: column; gap: 8px; }
-.igi-text h2 { margin: 0; font-family: var(--font-display); font-size: 26px; line-height: 1.15; font-weight: 800; text-wrap: balance; color: #fff; }
+.igi-text h2 { margin: 0; font-family: var(--font-display); font-size: calc(26px / var(--sys, 1)); line-height: 1.15; font-weight: 800; text-wrap: balance; color: #fff; }
 .igi-text p { margin: 0; font-size: calc(17px * var(--fs)); line-height: 1.4; color: rgba(255,255,255,.82); text-wrap: balance; }
 .igi-btns { width: 100%; max-width: 420px; display: flex; flex-direction: column; gap: 8px; animation: igi-btns 4.8s step-end both; }
 .igi-btns > * { animation: igi-btns-in .5s ease-out 4.8s both; }
@@ -239,13 +239,13 @@
 @media (prefers-reduced-motion: reduce) {
   .igi-stage, .igi-app, .igi-slot i, .igi-tap, .igi-open, .igi-btns, .igi-btns > * { animation: none !important; }
   .igi-app, .igi-slot i { opacity: 1; } .igi-tap, .igi-open { opacity: 0; } }
-@media (max-height: 600px) { .igi { gap: 12px; } .igi-phone { --w: min(160px, 44vw, 19vh); } .igi-text h2 { font-size: 22px; } .igi-text p { font-size: calc(15px * var(--fs)); } }
+@media (max-height: 600px) { .igi { gap: 12px; } .igi-phone { --w: min(160px, 44vw, 19vh); } .igi-text h2 { font-size: calc(22px / var(--sys, 1)); } .igi-text p { font-size: calc(15px * var(--fs)); } }
 
 /* 2.50.2: шаги «Настройки депо» и «Прошлые поездки» — как «Ставка»: картинка, крупная мысль, коротко (Никита 30.11.2026). Без свечения. */
 .wl-qs[data-step="depot"] .wl-qs-body, .wl-qs[data-step="trips"] .wl-qs-body { gap: 16px; }
 .wl-dep { position: relative; margin: 4px auto 0; width: 100%; max-width: 280px; display: grid; grid-template-columns: auto 1fr auto; align-items: center; row-gap: 12px; }
 .wl-ph { display: flex; flex-direction: column; align-items: center; gap: 4px; }
-.wl-ph small { font-size: 11px; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: .06em; }
+.wl-ph small { font-size: calc(11px / var(--sys, 1)); font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: .06em; }
 .wl-ph-scr { width: 84px; height: 124px; border-radius: 16px; border: 3px solid #2a3146; background: #f4f1ea; display: grid; place-items: center; box-shadow: 0 10px 24px rgba(0,0,0,.3); }
 .wl-ph-b .wl-ph-scr { background: #1b2233; }
 .wl-qr { display: block; width: 58px; height: 58px; color: #1b2233; }
@@ -272,19 +272,19 @@
 .wl-duo { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
 .wl-duo li { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-radius: 14px; background: var(--card-solid); border: 1px solid var(--line);
   font-size: calc(15px * var(--fs)); line-height: 1.3; }
-.wl-duo i { flex: none; width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; background: var(--accent); color: #fff; font-style: normal; font-weight: 800; font-size: 14px; }
+.wl-duo i { flex: none; width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; background: var(--accent); color: #fff; font-style: normal; font-weight: 800; font-size: calc(14px / var(--sys, 1)); }
 
 .wl-trp { margin: 4px auto 0; width: 100%; max-width: 330px; height: 150px; display: flex; align-items: center; justify-content: center; gap: 12px; }
 .wl-files { position: relative; width: 96px; height: 120px; flex: none; }
 .wl-files span { position: absolute; left: 10px; width: 74px; height: 92px; border-radius: 10px; background: #f4f1ea; color: #23262f; display: flex; align-items: flex-end; justify-content: center;
-  padding-bottom: 10px; font-weight: 800; font-size: 14px; box-shadow: 0 8px 18px rgba(0,0,0,.28); border-top: 10px solid var(--c); animation: wl-file 3.6s ease-in-out infinite; }
+  padding-bottom: 10px; font-weight: 800; font-size: calc(14px / var(--sys, 1)); box-shadow: 0 8px 18px rgba(0,0,0,.28); border-top: 10px solid var(--c); animation: wl-file 3.6s ease-in-out infinite; }
 .wl-files .f1 { --c: var(--ok); top: 0; transform: rotate(-9deg) translateX(-10px); --r: -9deg; --x: -10px; }
 .wl-files .f2 { --c: var(--warn); top: 12px; transform: rotate(3deg); --r: 3deg; --x: 0px; animation-delay: .25s; }
 .wl-files .f3 { --c: var(--accent); top: 24px; transform: rotate(10deg) translateX(10px); --r: 10deg; --x: 10px; animation-delay: .5s; }
 @keyframes wl-file { 0%, 22% { transform: rotate(var(--r)) translateX(var(--x)); opacity: 1; } 36% { transform: rotate(0) translateX(70px) scale(.6); opacity: 0; } 37% { opacity: 0; transform: rotate(var(--r)) translateX(var(--x)) scale(.9); } 50%, 100% { opacity: 1; transform: rotate(var(--r)) translateX(var(--x)); } }
 .wl-trp-arr { color: var(--accent); display: grid; }
 .wl-month { width: 132px; padding: 10px; border-radius: 14px; background: var(--card-solid); border: 1px solid var(--line-2); box-shadow: 0 10px 24px rgba(0,0,0,.25); display: flex; flex-direction: column; gap: 7px; }
-.wl-month-h { display: flex; align-items: center; gap: 7px; font-size: 13px; }
+.wl-month-h { display: flex; align-items: center; gap: 7px; font-size: calc(13px / var(--sys, 1)); }
 .wl-month-h img { border-radius: 6px; }
 .wl-month i { display: flex; align-items: center; gap: 6px; height: 14px; animation: wl-row 3.6s ease-out infinite; }
 .wl-month i b { width: 14px; height: 14px; border-radius: 4px; background: color-mix(in srgb, var(--ok) 60%, transparent); }

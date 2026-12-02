@@ -54,7 +54,7 @@ import { initNotices, bellHtml, renderNotices, noticesEnter, noticesClick, notic
 import { initSupport, renderSupport, supportEnter, supportClick, supportRowHtml, loadSupport, checkAdminSupport } from './support.js';
 import { initLearn, renderLearn, renderLearnRoad, renderLearnModules, renderLearnMe, learnClick, learnAfter, learnResume, streakNagHtml, streakNudgeNow, streakClick } from './learn.js';
 
-export const VERSION = '2.52.1';
+export const VERSION = '2.52.2';
 const app = document.getElementById('app');
 // tab — вкладка нижнего меню; pages — открытые поверх неё экраны (последний — текущий)
 const V = { tab: 'home', pages: [], y: 2026, m: 10, extra: null, notesQ: '', tripQ: '', phonesQ: '', phonesGroup: null, sel: null, helpQ: '', helpOpen: new Set() };
@@ -63,13 +63,41 @@ const page = () => V.pages[V.pages.length - 1] || null;
 const p2 = (n) => String(n).padStart(2, '0');
 
 // ---------------------------------------------------------------- тема
+// Крупный шрифт телефона (2.52.2): Chrome на Android увеличивает весь текст страницы по настройке «Размер шрифта»
+// телефона, а рамки кнопок и строк — нет, и вёрстка разъезжалась. Узнаём, во сколько раз браузер увеличил текст
+// (ширина надписи на странице против той же надписи на холсте — холст браузер не увеличивает), и включаем
+// ту же раскладку, что у своего «крупного» / «очень крупного» текста, а свой множитель уменьшаем, чтобы текст
+// не увеличился дважды. Получается больший из двух размеров: телефона или выбранного в CABINA, но не больше SYS_MAX
+// (на телефонах шрифт можно увеличить вдвое — экраны CABINA при этом не помещаются; мельче можно раздвинуть пальцами).
+const FS = { m: 1, l: 1.15, xl: 1.3 };
+const SYS_MAX = 1.3;
+function sysTextScale() {
+  try {
+    if (/^(localhost|127\.0\.0\.1)$/.test(location.hostname)) { const t = +localStorage.getItem('cabina-test-sysscale'); if (t) return t; }
+    const el = document.createElement('div');
+    el.setAttribute('aria-hidden', 'true');
+    el.style.cssText = 'position:absolute;left:0;top:0;opacity:0;pointer-events:none;white-space:nowrap;font:400 40px/1 sans-serif;letter-spacing:0';
+    el.textContent = 'MMMMMMMMMM';
+    document.body.appendChild(el);
+    const dom = el.getBoundingClientRect().width;
+    el.remove();
+    const cx = document.createElement('canvas').getContext('2d');
+    cx.font = '400 40px sans-serif';
+    const r = dom / cx.measureText('MMMMMMMMMM').width;
+    return Number.isFinite(r) && r > 1.05 && r < 3 ? Math.round(r * 100) / 100 : 1;
+  } catch { return 1; }
+}
 function applyTheme() {
   const t = S.settings.theme === 'light' ? 'light' : 'dark';
   document.documentElement.setAttribute('data-theme', t);
   document.querySelector('meta[name="theme-color"]')?.setAttribute('content', t === 'dark' ? '#07090f' : '#eef1f7');
-  const z = textSize();
-  if (z === 'm') document.documentElement.removeAttribute('data-text');
-  else document.documentElement.setAttribute('data-text', z);
+  const z = textSize(), sys = sysTextScale(), eff = Math.max(FS[z], Math.min(sys, SYS_MAX));
+  const level = eff >= 1.25 ? 'xl' : eff >= 1.1 ? 'l' : 'm';
+  if (level === 'm') document.documentElement.removeAttribute('data-text');
+  else document.documentElement.setAttribute('data-text', level);
+  // --sys — во сколько раз телефон увеличил текст: размеры без множителя --fs делят на него, где нужно ровно столько пикселей
+  if (sys > 1) { document.documentElement.style.setProperty('--fs', String(Math.round(eff / sys * 1000) / 1000)); document.documentElement.style.setProperty('--sys', String(sys)); }
+  else { document.documentElement.style.removeProperty('--fs'); document.documentElement.style.removeProperty('--sys'); }
 }
 
 // ---------------------------------------------------------------- небо
@@ -162,7 +190,7 @@ function tripRow(t, mk, payCtx) {
   <button class="trip swipe-row ${live ? 'is-live' : ''}" data-act="trip" data-id="${esc(t.id)}"${sel ? ` aria-pressed="${sel === 'true'}"${sel === 'off' ? ' data-off="1"' : ''}` : ''}>
     ${sel ? '<span class="sel-dot" aria-hidden="true"></span>' : ''}<div class="date-block"><div class="d">${s.getUTCDate()}</div><div class="mo">${MONTHS_SHORT[s.getUTCMonth()]}</div><div class="wd">${WD[s.getUTCDay()]}</div></div>
     <div class="trip-mid">
-      <div class="trip-time">${pending ? `Явка в ${hm(st.start)}` : `${hm(st.start)} — ${live ? 'сейчас' : hm(st.end)}`}</div>
+      <div class="trip-time">${pending ? `Явка в <span class="nw">${hm(st.start)}</span>` : `<span class="nw">${hm(st.start)} —</span> <span class="nw">${live ? 'сейчас' : hm(st.end)}</span>`}</div>
       <div class="trip-route${locos.length > 1 || (t.legs || []).length ? ' multi' : ''}">${small(I.route, 15)}<span>${route ? esc(route) : 'Участок не указан'}</span></div>
       ${chips ? `<div class="chips">${chips}</div>` : ''}
     </div>
@@ -1339,6 +1367,7 @@ async function start() {
   app.addEventListener('click', (e) => { if (e.target instanceof HTMLInputElement && e.target.type === 'file') picking = true; }, true);
   document.addEventListener('visibilitychange', () => {
     if (document.visibilityState !== 'visible') return;
+    applyTheme(); // могли поменять размер шрифта в настройках телефона
     colleaguesWake();
     if (picking) { picking = false; return; }
     if (!layerCount() && page() !== 'payslip') rerender();
