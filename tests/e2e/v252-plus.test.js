@@ -11,7 +11,8 @@ after(async () => { await env?.stop(); });
 const overflow = (page) => page.evaluate(() => {
   const bad = [];
   if (document.documentElement.scrollWidth > innerWidth + 1) bad.push('страница ' + document.documentElement.scrollWidth);
-  for (const el of document.querySelectorAll('.plus-plan, .plus-feat summary, .plus-pay, .plus-hero')) if (el.scrollWidth > el.clientWidth + 1) bad.push(el.className + ' ' + el.scrollWidth + '>' + el.clientWidth);
+  // картинка шапки нарочно шире шапки (солнце справа от надписи) и обрезана — проверяем текст шапки
+  for (const el of document.querySelectorAll('.plus-plan, .plus-feat summary, .plus-pay, .plus-hero-in')) if (el.scrollWidth > el.clientWidth + 1) bad.push(el.className + ' ' + el.scrollWidth + '>' + el.clientWidth);
   return bad;
 });
 
