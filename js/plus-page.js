@@ -24,13 +24,18 @@ back.addEventListener('click', (e) => {
 const pay = document.querySelector('#plus-pay');
 const status = document.querySelector('#plus-status');
 const plan = () => document.querySelector('input[name=plan]:checked');
+const payTxt = document.querySelector('#plus-pay-txt');
+const payTerm = document.querySelector('#plus-pay-term');
 function update() {
-  pay.textContent = 'Оплатить ' + fmt(Number(plan().dataset.price));
+  payTxt.textContent = 'Оплатить ' + fmt(Number(plan().dataset.price));
+  payTerm.textContent = plan().dataset.term;
   status.textContent = '';
 }
 // Пока оплата не подключена, кнопка честно отвечает: войти в аккаунт / оплата подключается. Денег не берём.
 pay.addEventListener('click', () => {
   const signed = !!session()?.sub;
+  // ответ — над кнопкой, у выбора срока: прокрутить к нему
+  requestAnimationFrame(() => status.scrollIntoView({ block: 'center', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }));
   if (!signed) { status.textContent = 'Чтобы оплатить, войдите в аккаунт CABINA: Настройки → «Настройки аккаунта». Подписка привязывается к аккаунту.'; return; }
   if (!PAY_LIVE) { status.textContent = 'Оплата картой и через СБП подключается. Загляните чуть позже — деньги сейчас не списываются.'; return; }
 });
