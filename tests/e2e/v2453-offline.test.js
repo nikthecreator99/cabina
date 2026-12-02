@@ -21,20 +21,20 @@ async function drag(page, { x = 195, y0 = 200, y1 = 420, steps = 12 } = {}) {
   await cdp.detach();
 }
 
-test('без интернета «Ещё» → «Магазин» не уходит со страницы и говорит проверить подключение', async () => {
+test('без интернета «Ещё» → «CABINA Плюс» не уходит со страницы и говорит проверить подключение', async () => {
   const { context, page, errors } = await openApp(env);
   await page.locator('.tab[data-tab=extra]').click();
   await context.setOffline(true);
   await page.locator('#extra-list > .row[data-key=shop]').click();
   await page.locator('.toast.err').waitFor();
   assert.match(await text(page, '.toast.err'), /только с интернетом\. Проверьте подключение к интернету/);
-  assert.doesNotMatch(page.url(), /shop\.html/);
+  assert.doesNotMatch(page.url(), /plus\.html/);
   assert.ok(await page.locator('#extra-list').isVisible(), 'приложение живо, «Ещё» на месте');
   assert.deepEqual(errors.filter((e) => !netErr(e)), []);
   await context.close();
 });
 
-test('связь пропала по дороге в магазин — страница «Нет интернета» с кнопкой назад, а не белый экран', async () => {
+test('связь пропала по дороге на страницу CABINA Плюс — страница «Нет интернета» с кнопкой назад, а не белый экран', async () => {
   for (const scheme of ['dark', 'light']) {
     const own = await startEnv(); // свой сайт: его «выключим» — запросы service worker настройка offline в Chromium не трогает
     const { context, page } = await openApp(own, { sw: true });
@@ -43,7 +43,7 @@ test('связь пропала по дороге в магазин — стра
     await page.emulateMedia({ colorScheme: scheme });
     await page.setViewportSize({ width: 320, height: 640 });
     own.server.close(); own.server.closeAllConnections(); // сайт не отвечает — как без интернета
-    await page.goto(own.url + 'data/shop.html');
+    await page.goto(own.url + 'data/plus.html');
     assert.equal(await page.locator('h1').innerText(), 'Нет интернета');
     assert.match(await page.locator('main').innerText(), /Проверьте подключение к интернету/);
     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), 320);
@@ -53,16 +53,6 @@ test('связь пропала по дороге в магазин — стра
     await context.close();
     await own.browser.close();
   }
-});
-
-test('страница магазина без ответа сервера — «Нет связи», а не пустое ожидание', async () => {
-  const context = await env.browser.newContext({ viewport: { width: 390, height: 800 }, locale: 'ru-RU', serviceWorkers: 'block' });
-  await context.route('https://api.cabina-app.ru/**', (r) => r.abort('internetdisconnected'));
-  const page = await context.newPage();
-  await page.goto(env.url + 'data/shop.html');
-  await page.locator('#status:not(:empty)').waitFor();
-  assert.equal(await page.locator('#status').innerText(), 'Нет связи. Проверьте подключение к интернету.');
-  await context.close();
 });
 
 test('свайп вниз без интернета: светофор красный, «Проверьте подключение к интернету», индикатор прячется', async () => {

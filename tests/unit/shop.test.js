@@ -6,28 +6,17 @@ import { policyHtml, consentHtml } from '../../js/legal.js';
 
 const read = path => readFileSync(new URL('../../' + path, import.meta.url), 'utf8');
 
-test('цены публичной витрины совпадают с серверным каталогом', () => {
-  const html = read('data/shop.html');
-  const catalog = JSON.parse(read('data/shop-catalog.json'));
-  assert.equal(Object.keys(catalog).length, 7);
-  for (const [sku, item] of Object.entries(catalog)) {
-    const article = html.split('data-sku="' + sku + '">')[1].split('</article>')[0];
-    assert.ok(article.includes('<strong>' + item.price + ' ₽</strong>'));
-    assert.ok(article.includes(item.name));
-  }
-});
-
-test('политика для магазина — тот же текст, что в приложении, страницы магазина под CSP', () => {
+test('политика для страницы CABINA Плюс — тот же текст, что в приложении, страницы под CSP (2.52: магазина больше нет)', () => {
   const privacy = read('data/shop-privacy.html');
   assert.ok(privacy.includes('src="../js/shop-privacy.js"'));
   assert.ok(read('js/shop-privacy.js').includes("import { policyHtml } from './legal.js'"));
   const csp = html => html.match(/http-equiv="Content-Security-Policy" content="([^"]+)"/)?.[1] || '';
-  for (const page of [privacy, read('data/shop.html')]) {
+  for (const page of [privacy, read('data/plus.html')]) {
     assert.match(csp(page), /script-src 'self';/);
     assert.match(csp(page), /object-src 'none'/);
   }
-  // форма оплаты уходит только в Робокассу
-  assert.match(csp(read('data/shop.html')), /form-action https:\/\/auth\.robokassa\.ru$/);
+  // оплата пока не подключена: формы никуда не уходят
+  assert.match(csp(read('data/plus.html')), /form-action 'none'/);
   assert.match(csp(privacy), /form-action 'none'/);
 });
 

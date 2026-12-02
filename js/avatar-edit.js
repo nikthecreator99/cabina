@@ -285,25 +285,17 @@ function rewardNote(r) {
     <div class="av-rwtxt">${small(I.gift, 20)}<div><b>Только за приглашения.</b> ${esc(r.name)} — ${rwName(r.n)}, сейчас засчитано ${n}. Примерить можно, надеть — когда засчитают ${r.n}.</div></div>
     <button class="btn btn-primary" data-act="av-invite">${small(I.share, 18)} Отправить приглашение</button></section>`;
 }
-let shopCatalog;
-function loadShopCatalog() {
-  if (shopCatalog) return;
-  fetch('data/shop-catalog.json').then(response => {
-    if (!response.ok) throw Error();
-    return response.json();
-  }).then(items => { shopCatalog = items; refresh(); }).catch(() => {});
-}
-
 function sections() {
   const list = baseSections();
-  const selected = { sex: E.a.sex, bg: E.a.bg, hat: E.a.hat, more: E.a.mazut && 'mazut' };
-  for (const [section, sku] of Object.entries(selected)) {
-    const index = list.findIndex(entry => entry.id === section);
-    const item = shopCatalog?.[sku];
-    if (index < 0 || !item || E.prem || ownedItems().includes(sku)) continue;
-    const id = 'buy-' + sku;
-    list.splice(index + 1, 0, { id, html: () =>
-      `<div class="av-sec" data-sec="${id}" data-h="${hash(id + item.price + item.name)}"><button class="av-order" data-act="av-order" data-sku="${esc(sku)}" aria-label="Оформить: ${esc(item.name)} за ${item.price} ₽">${I.bag}<span>Оформить за ${item.price} ₽</span>${I.right}</button><p class="av-order-note">${esc(A.ownNote(sku, item.name))}</p></div>` });
+  // Надета премиум-вещь без права — одна кнопка «Доступно в CABINA Плюс» под разделом первой такой вещи
+  // (с 2.52 поштучных покупок нет: персонажи и оформление — в подписке; страница data/plus.html).
+  if (!E.prem) {
+    const owned = ownedItems();
+    const at = [['sex', A.isChar(E.a.sex) && !owned.includes(E.a.sex)], ['bg', A.isPremiumBg(E.a.bg) && !owned.includes(E.a.bg)],
+      ['hat', A.isPremiumHat(E.a.hat) && !owned.includes(E.a.hat)], ['more', E.a.mazut && !owned.includes('mazut')]].find(([, on]) => on);
+    const index = at ? list.findIndex((entry) => entry.id === at[0]) : -1;
+    if (index >= 0) list.splice(index + 1, 0, { id: 'plus', html: () =>
+      `<div class="av-sec" data-sec="plus" data-h="plus"><button class="av-order" data-act="av-order" aria-label="Открыть CABINA Плюс">${I.medal}<span>Доступно в CABINA Плюс</span>${I.right}</button><p class="av-order-note">Примерять можно сколько угодно. Носить премиум-персонажей и оформление — с подпиской CABINA Плюс.</p></div>` });
   }
   const locks = A.lockedRewards(E.a, rewardsOpen());
   for (const r of locks) {
@@ -316,7 +308,6 @@ const panelHtml = () => sections().map((x) => x.html()).join('');
 
 export function renderAvatarEdit() {
   if (!E.a) start();
-  loadShopCatalog();
   return `<div class="av-top"><div class="page-head">
       <button class="icon-btn" data-act="av-close" aria-label="Закрыть">${I.x}</button>
       <h1>Мой персонаж</h1>
@@ -433,8 +424,8 @@ async function confirmSave() {
     const ok = await confirmDialog({
       title: 'Это Премиум',
       text: ch
-        ? `${ch.name} — премиум-персонаж${rest.length ? ` (и ещё: ${rest.join(', ')})` : ''}. Его можно примерить и купить кнопкой под выбранным предметом.${lockTxt} Сохранить человека с той же одеждой?`
-        : `Премиум-детали (${parts.join(', ')}) можно примерить и купить кнопкой под выбранным предметом.${lockTxt} Снять их и сохранить остальное?`,
+        ? `${ch.name} — премиум-персонаж${rest.length ? ` (и ещё: ${rest.join(', ')})` : ''}. Примерять можно сколько угодно, носить — с подпиской CABINA Плюс.${lockTxt} Сохранить человека с той же одеждой?`
+        : `Премиум-детали (${parts.join(', ')}) можно примерять сколько угодно, носить — с подпиской CABINA Плюс.${lockTxt} Снять их и сохранить остальное?`,
       ok: ch ? 'Сохранить человека' : 'Снять и сохранить', cancel: 'Ещё примерю', danger: false,
     });
     if (!ok) return null;
@@ -496,7 +487,7 @@ export async function avatarClick(act, b, ctx) {
   else if (act === 'av-invite') await inviteFromAvatar(ctx);
   // «Оформить» (2.43.1, просьба Никиты): в оформление уходит настроенный персонаж (картинка покупки), а «Назад» оттуда
   // возвращает в редактор с той же примеркой. Только в этой вкладке браузера (sessionStorage), никуда не отправляется.
-  else if (act === 'av-order' && /^[a-z]+$/.test(b.dataset.sku || '')) ctx.leave(`data/shop.html?item=${b.dataset.sku}`, { look: E.a, group: E.group });
+  else if (act === 'av-order') ctx.leave('data/plus.html', { look: E.a, group: E.group });
   return true;
 }
 
@@ -507,7 +498,6 @@ export function welcomeAvatarHtml(look) {
     start();
     if (look && typeof look === 'object') { E.a = norm(look); E.base = JSON.stringify(E.a); }
   }
-  loadShopCatalog();
   return `<div id="wl-av"><div class="av-top"><div class="av-stage" id="av-stage">${stageHtml()}</div>
       <div class="av-groups" id="av-groups" role="tablist">${groupsHtml()}</div></div>
     <div class="av-panel" id="av-panel">${panelHtml()}</div></div>`;
@@ -522,7 +512,7 @@ export async function welcomeAvatarTake() {
 }
 export const welcomeAvatarDrop = () => { E.a = null; };
 export async function welcomeAvatarClick(act, b) {
-  if (act === 'av-order') { toast('Купить можно после первого запуска: Профиль → персонаж → «Оформить»'); return; }
+  if (act === 'av-order') { toast('CABINA Плюс можно оформить после первого запуска: Профиль → персонаж'); return; }
   if (act === 'av-invite') { toast('Приглашения — с аккаунтом. Вещь можно примерить, надеть — когда коллеги придут'); return; }
   if (act === 'av-save' || act === 'av-close' || act === 'av-open') return;
   await avatarClick(act, b, { back() {}, go() {} });

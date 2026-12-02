@@ -436,8 +436,8 @@ function renderExtra() {
           <div class="grow"><div class="t1">Закрепление состава</div><div class="t2">Сколько башмаков и ручных тормозных осей нужно на уклоне</div></div>${small(I.right, 18)}</button>`,
       help: `<button class="row" data-act="go" data-page="help" id="extra-help" data-key="help"><span class="ico" style="--c:var(--accent)">${I.help}</span>
           <div class="grow"><div class="t1">Помощь и поддержка</div><div class="t2">Спросите своими словами: отдых, заработок, данные</div></div>${small(I.right, 18)}</button>`,
-      shop: `<button class="row" data-act="extra-shop" data-key="shop"><span class="ico" style="--c:var(--accent)">${I.bag}</span>
-          <div class="grow"><div class="t1">Магазин</div><div class="t2">Персонажи, фоны и детали для профиля</div></div>${small(I.right, 18)}</button>`,
+      shop: `<button class="row" data-act="extra-shop" data-key="shop"><span class="ico" style="--c:var(--accent)">${I.medal}</span>
+          <div class="grow"><div class="t1">CABINA Плюс</div><div class="t2">Листок, статистика, обучение и премиум-персонажи</div></div>${small(I.right, 18)}</button>`,
       ideas: legalReady() ? ideasRowHtml('extra-ideas').replace('<button class="row"', '<button class="row" data-key="ideas"') : '',
     };
     // один общий список; порядок меняется удержанием пальца (2.21) и хранится в настройках
@@ -869,8 +869,8 @@ attachLongPress(app, '.swipe > .trip.swipe-row', (row) => { if (!V.sel && V.tab 
 const BACK_KEY = 'cabina-back';
 const BACK_MIN = 30;
 function leave(href, extra = {}) {
-  // Магазин работает только с интернетом: без сети не уходим со страницы (иначе в приложении на телефоне — белый экран без «Назад»)
-  if (navigator.onLine === false) { toast('Магазин открывается только с интернетом. Проверьте подключение к интернету.', { error: true }); return; }
+  // Страница CABINA Плюс работает только с интернетом: без сети не уходим со страницы (иначе в приложении на телефоне — белый экран без «Назад»)
+  if (navigator.onLine === false) { toast('CABINA Плюс открывается только с интернетом. Проверьте подключение к интернету.', { error: true }); return; }
   const to = new URL(href, location.href);
   const pages = V.pages.filter((p) => p !== 'avatar' && PAGES[p]);
   try { sessionStorage.setItem(BACK_KEY, JSON.stringify({ t: Date.now(), url: to.pathname + to.search, tab: V.tab, pages, ...extra })); } catch {}
@@ -1009,7 +1009,7 @@ app.addEventListener('click', async (e) => {
     case 'extra-vu45': V.extra = 'vu45'; render(); window.scrollTo(0, 0); break;
     case 'extra-fix': V.extra = 'fix'; render(); window.scrollTo(0, 0); break;
     // «Назад» со страницы магазина перезагружает приложение — вернуть человека в «Ещё» (только эта вкладка браузера, 30 мин)
-    case 'extra-shop': leave('data/shop.html'); break;
+    case 'extra-shop': leave('data/plus.html'); break;
     case 'extra-phones': V.extra = 'phones'; V.phonesQ = ''; V.phonesGroup = null; render(); window.scrollTo(0, 0); break;
     case 'phones-group': V.phonesGroup = b.dataset.g; V.phonesQ = ''; render(); window.scrollTo(0, 0); break;
     case 'phones-up': V.phonesGroup = null; render(); window.scrollTo(0, 0); break;
