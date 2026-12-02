@@ -37,7 +37,13 @@ test('нет «По фото», «Получить от напарника» б�
   for (const t of ['когда пришли на работу', 'для заметок, наград', 'для доплаты за тяжёлый', 'пусто — поездка «в пути»', 'для километров, доплат']) assert.ok(!body.includes(t), `нет «${t}»`);
   assert.equal(await f.locator('.tf-sec').count(), 3, 'три блока: время, участок, локомотив');
   await imp.click();
-  await page.waitForFunction(() => /напарника/i.test(document.querySelector('#layers .layer:not(.closing) .sheet-title, #layers .layer:not(.closing) h2')?.textContent || ''));
+  await page.waitForFunction(() => /напарника/i.test([...document.querySelectorAll('#layers .layer:not(.closing)')].at(-1)?.querySelector('h2')?.textContent || ''));
+  // «Назад» (стрелка, не крестик) возвращает в форму, введённое не теряется
+  const head = top(page).locator('.sheet-head [data-close]');
+  assert.equal(await head.getAttribute('aria-label'), 'Назад');
+  await head.click();
+  await page.waitForFunction(() => document.querySelectorAll('#layers .layer:not(.closing)').length === 1);
+  assert.equal(await top(page).locator('#tf-sd').count(), 1, 'форма поездки на месте');
   assert.deepEqual(errors, []);
   await context.close();
 });

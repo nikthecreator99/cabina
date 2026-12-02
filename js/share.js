@@ -355,7 +355,7 @@ export function openReceive(opts = {}) {
   let stream = null; let timer = 0; let busy = false;
   const stop = () => { clearInterval(timer); timer = 0; stream?.getTracks().forEach((t) => t.stop()); stream = null; };
   const el = openLayer(sheet({
-    title: opts.title || 'Получить от напарника', tall: true,
+    title: opts.title || 'Получить от напарника', tall: true, back: !!opts.under,
     body: `<p class="t2">${opts.intro || 'Напарник выбирает поездки (удержать палец на поездке) → «Поделиться» и показывает QR-код.'}</p>
       <div class="cam-wrap" id="rc-cam" hidden><video id="rc-video" playsinline muted></video><div class="cam-frame"></div></div>
       <button class="btn btn-primary" data-act="rc-cam" id="rc-cam-btn">${I.camera} Сканировать камерой</button>
@@ -394,6 +394,7 @@ export function openReceive(opts = {}) {
     try {
       const res = await decodeShare(code, nowLocal() + 6 * 60 * MIN);
       closeLayer(el);
+      if (opts.under) closeLayer(opts.under); // открыто из формы новой поездки: форма больше не нужна, поездки придут из присланного
       openImportPreview(res);
     } catch (ex) { err(ex.message); } finally { busy = false; }
   };

@@ -1086,7 +1086,7 @@ export function openTripForm(tripId) {
       refreshAll(); return;
     }
     const act = b.dataset.act;
-    if (act === 'tf-receive') { closeLayer(el); openReceive(); return; }
+    if (act === 'tf-receive') { openReceive({ under: el }); return; } // 2.51.3: форма остаётся под окном, «Назад» возвращает в неё
     if (act === 'tf-back') {
       if (!back) return;
       setSec(F, await backSection());
