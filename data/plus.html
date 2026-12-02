@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self' https://api.cabina-app.ru; object-src 'none'; base-uri 'none'; form-action 'none'">
+<title>CABINA Плюс — подписка</title>
+<meta name="description" content="CABINA Плюс — подписка на дополнительные функции приложения CABINA для железнодорожников: проверка расчётного листка и сверка с поездками. 149 ₽ в месяц или 1 190 ₽ в год, без автопродления.">
+<link rel="stylesheet" href="../css/app.css"><link rel="stylesheet" href="../css/plus.css"><script src="../js/boot.js"></script></head>
+<body><main class="plus">
+<header class="plus-top"><a class="plus-back" href="../" aria-label="В CABINA">←</a><span class="plus-brand">CABINA</span></header>
+
+<section class="plus-hero">
+  <p class="plus-badge">Подписка</p>
+  <h1>CABINA <span>Плюс</span></h1>
+  <p class="plus-lead">Проверка расчётного листка: из чего сложилась зарплата и где расчёт не сошёлся с вашими поездками.</p>
+</section>
+
+<section class="plus-card" aria-labelledby="what">
+  <h2 id="what">Что входит в Плюс</h2>
+  <ul class="plus-list">
+    <li><b>Разбор расчётного листка.</b> Загрузите PDF из сервисного портала или фото листка — CABINA покажет итог месяца и разложит зарплату по строкам: тариф, ночные, праздничные, переработка, доплаты, премия, удержания.</li>
+    <li><b>Сверка листка с поездками.</b> Часы, ночные, праздничные и переработка из листка сравниваются с тем, что вы записали в CABINA. Что не сошлось — сверху, с разницей в часах.</li>
+    <li><b>Прогноз премии по вашим листкам.</b> Ориентировочный заработок месяца считается по вашей средней премии, а не по общим 10 %.</li>
+  </ul>
+  <p class="plus-note">Листок разбирается прямо в телефоне и никуда не отправляется. Расчёты ориентировочные: итог — по вашему расчётному листку.</p>
+</section>
+
+<section class="plus-card plus-free" aria-labelledby="free">
+  <h2 id="free">Бесплатно — навсегда</h2>
+  <p>Поездки, рабочие и ночные часы, норма, отдых и переотдых, ориентировочный заработок, статистика, коллеги и группы остаются бесплатными. Свои записи вы видите всегда, с подпиской и без неё.</p>
+</section>
+
+<section aria-labelledby="price">
+  <h2 id="price" class="plus-h">Срок и цена</h2>
+  <div class="plus-plans" role="radiogroup" aria-label="Срок подписки">
+    <label class="plus-plan"><input type="radio" name="plan" value="month" data-price="149" checked>
+      <span class="plus-plan-name">1 месяц</span><span class="plus-plan-price">149 ₽</span><span class="plus-plan-sub">30 дней</span></label>
+    <label class="plus-plan"><input type="radio" name="plan" value="year" data-price="1190">
+      <span class="plus-plan-name">1 год</span><span class="plus-plan-price">1 190 ₽</span><span class="plus-plan-sub">365 дней · ≈ 99 ₽ в месяц</span>
+      <span class="plus-plan-tag">2 месяца в подарок</span></label>
+  </div>
+  <p class="plus-once">Разовая оплата, <b>без автопродления</b>: деньги списываются один раз, подписка действует до даты окончания срока. Продлить — новой оплатой, когда захотите.</p>
+  <button class="btn btn-primary plus-pay" id="plus-pay" type="button" disabled>Оплатить 149 ₽</button>
+  <p class="plus-status" id="plus-status" role="status">Приём оплаты скоро откроется.</p>
+</section>
+
+<section class="plus-card" aria-labelledby="how">
+  <h2 id="how">Как подключить</h2>
+  <ol class="plus-steps">
+    <li>Войдите в аккаунт CABINA (почта и пароль) — подписка привязывается к аккаунту.</li>
+    <li>Выберите срок и нажмите «Оплатить». Оплата — банковской картой или через СБП на защищённой странице платёжного сервиса ЮKassa.</li>
+    <li>Плюс включается сразу после оплаты в этом аккаунте. Чек придёт на вашу почту. Сменили телефон — войдите в тот же аккаунт.</li>
+  </ol>
+</section>
+
+<nav class="plus-rows" aria-label="Документы">
+  <details id="terms"><summary>Публичная оферта</summary>
+    <p>Редакция от 2 декабря 2026 года. Продавец указан внизу страницы. Предмет оферты — доступ к дополнительным функциям приложения CABINA («CABINA Плюс»), перечисленным на этой странице, в одном личном аккаунте CABINA на выбранный срок: 30 или 365 дней с момента оплаты.</p>
+    <p>Цена указана в рублях на этой странице. Оплата проходит через платёжный сервис ЮKassa (ООО НКО «ЮМани»). Оплата означает принятие этой редакции оферты. Подписка не продлевается сама, повторных списаний нет. CABINA не получает и не хранит данные банковской карты.</p>
+    <p>Доступ предоставляется в электронном виде сразу после подтверждения платежа, доставка бесплатна. Если продавец изменит состав Плюса, уже оплаченный срок действует на прежних условиях или по вашему желанию деньги за оставшиеся дни возвращаются.</p>
+  </details>
+  <details id="returns"><summary>Отказ и возврат</summary>
+    <p>Вы можете отказаться от подписки в любой момент: напишите на <a href="mailto:cabina.help@mail.ru">cabina.help@mail.ru</a> с почты аккаунта, укажите дату оплаты и сумму. Деньги за оставшиеся полные дни подписки вернём в течение 10 дней, доступ к Плюсу прекратится.</p>
+    <p>Если Плюс не включился, деньги списались дважды или функция не работает по нашей вине — вернём всю сумму. Деньги возвращаются тем же способом, которым вы платили; срок зачисления зависит от банка. Обязательные права покупателя по законодательству РФ сохраняются.</p>
+  </details>
+  <a href="shop-privacy.html?from=plus">Политика обработки персональных данных</a>
+</nav>
+
+<footer class="plus-card plus-seller" id="seller">
+  <h2>Продавец</h2>
+  <p>Самозанятый Григорьев Никита Сергеевич<br>ИНН 291802561037 · г. Няндома</p>
+  <p><a href="mailto:cabina.help@mail.ru">cabina.help@mail.ru</a><br><a href="tel:+79523014338">+7 952 301-43-38</a></p>
+  <p class="plus-fine">CABINA — независимый проект для железнодорожников. Не является официальной системой ОАО «РЖД».</p>
+</footer>
+</main><script type="module" src="../js/plus-page.js"></script></body></html>
