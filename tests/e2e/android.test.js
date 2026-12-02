@@ -220,6 +220,9 @@ test('Android: размер текста — по системному «Раз�
   // человек сам выбрал «Обычный» — системный размер больше не мешает
   await openSettings(page, 'set-look');
   await page.locator('#text-seg [data-v=m]').click();
+  await page.locator('#text-seg [data-v=m][aria-pressed=true]').waitFor();
+  await page.waitForFunction(async () => (await import('./js/store.js')).S.settings.textSize === 'm');
+  await page.waitForTimeout(300);
   await page.reload(); await page.waitForSelector('.screen');
   await page.waitForTimeout(300);
   assert.equal(await size(), 'm');
