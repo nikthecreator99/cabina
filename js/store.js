@@ -305,7 +305,18 @@ export function extraOrder(saved = S.settings.extraOrder) {
 
 // Размер текста (2.21.6): 'm' обычный, 'l' крупный, 'xl' очень крупный
 export const TEXT_SIZES = [{ id: 'm', name: 'Обычный' }, { id: 'l', name: 'Крупный' }, { id: 'xl', name: 'Очень крупный' }];
-export const textSize = (v = S.settings?.textSize) => (TEXT_SIZES.some((x) => x.id === v) ? v : 'm');
+// Размер, который человек сам не выбирал, — системный (приложение для Android, `setSystemText`), на сайте — обычный
+let sysText = 'm';
+const okText = (v) => TEXT_SIZES.some((x) => x.id === v);
+export const textSize = (v = S.settings?.textSize) => (okText(v) ? v : sysText);
+// true — размер на экране от этого поменялся
+export function setSystemText(z) {
+  if (!okText(z) || z === sysText) return false;
+  const was = textSize();
+  sysText = z;
+  try { localStorage.setItem('cabina-text', textSize()); } catch {}
+  return textSize() !== was;
+}
 
 function readBonusRecords(meta) {
   S.bonusRecords = meta.filter(r => isBonusRecord(r.id));

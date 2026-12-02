@@ -99,6 +99,19 @@ async function share(data = {}) {
   }
 }
 
+// Размер текста по системному «Размеру шрифта» Android. Сам WebView увеличивал бы только буквы (рамки и кнопки — нет),
+// поэтому в MainActivity это выключено, а здесь системный размер превращается в свой размер CABINA (раздел 7 CLAUDE.md):
+// до 1,1 — обычный, до 1,25 — крупный, дальше — очень крупный. Ответ — 'm' | 'l' | 'xl' или null (не узнали).
+export const textFromScale = (scale) => {
+  const n = Number(scale);
+  if (!Number.isFinite(n) || n <= 0) return null;
+  return n >= 1.25 ? 'xl' : n >= 1.1 ? 'l' : 'm';
+};
+export async function nativeTextSize() {
+  if (!isNative()) return null;
+  try { return textFromScale((await nativeCall('CabinaFiles', 'fontScale'))?.scale); } catch { return null; }
+}
+
 // Строка состояния (время, батарея) — светлые значки на тёмной теме и тёмные на светлой
 export function nativeTheme(theme) {
   if (!isNative()) return;

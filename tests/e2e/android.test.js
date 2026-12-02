@@ -28,6 +28,7 @@ function fakeCapacitor() {
         return { uri: `file:///data/user/0/ru.cabinaapp/cache/share/${opts.name}` };
       }
       if (plugin === 'CabinaFiles' && method === 'save') return { saved: !window.__saveDeclined };
+      if (plugin === 'CabinaFiles' && method === 'fontScale') return { scale: Number(localStorage.getItem('test-font-scale') || 1) };
       if (plugin === 'Share' && method === 'share' && window.__shareFails) throw new Error(window.__shareFails);
       return {};
     },
@@ -182,6 +183,46 @@ test('сайт: без Capacitor всё как раньше — ссылки о�
   await openSettings(page);
   assert.equal(await page.locator('#set-install-row').count(), 1);
   assert.ok(!(await page.evaluate(() => document.documentElement.classList.contains('native'))));
+  assert.deepEqual(errors, []);
+  await context.close();
+});
+
+test('Android: размер текста — по системному «Размеру шрифта», пока человек не выбрал свой; экран не шире телефона', async () => {
+  const { page, errors, context } = await open();
+  const size = () => page.evaluate(() => document.documentElement.getAttribute('data-text') || 'm');
+  assert.equal(await size(), 'm', 'обычный шрифт телефона — обычный текст');
+  await seed(page, { trips: [{ id: 't-fs', routeLabel: 'Сортировочная → Узловая', start: '2026-10-20T07:08', end: '2026-10-20T11:21', restType: 'turnaround' }] });
+  for (const [scale, want] of [['1.15', 'l'], ['1.3', 'xl'], ['1.5', 'xl'], ['0.9', 'm']]) {
+    await page.evaluate((v) => localStorage.setItem('test-font-scale', v), scale);
+    await page.reload(); await page.waitForSelector('.screen');
+    await page.waitForFunction((w) => (document.documentElement.getAttribute('data-text') || 'm') === w, want);
+    assert.equal(await page.evaluate(() => localStorage.getItem('cabina-text')), want, 'запомнено для следующего запуска');
+  }
+  // следующий запуск — сразу нужного размера: прежний ответ телефона берётся до отрисовки
+  await page.evaluate(() => localStorage.setItem('test-font-scale', '1.3'));
+  await page.reload(); await page.waitForSelector('.screen');
+  await page.waitForFunction(() => document.documentElement.getAttribute('data-text') === 'xl');
+  await page.reload(); await page.waitForSelector('.screen');
+  assert.equal(await size(), 'xl', 'первый кадр уже крупный — экран не перестраивается');
+  // крупный текст телефона — ничего не вылезает: карточка поездки, месяц, заголовок списка (360 и 320 px)
+  for (const width of [360, 320]) {
+    await page.setViewportSize({ width, height: 760 });
+    await page.locator('.tab[data-tab=home]').click();
+    await page.locator('.trip').first().waitFor();
+    assert.ok(await fits(page), `${width} px: без прокрутки вбок`);
+    const clash = await page.evaluate(() => {
+      const t = document.querySelector('.trip'); const r = t.getBoundingClientRect();
+      const kids = [...t.querySelectorAll('.trip-time, .dur, .trip-right')].map((e) => e.getBoundingClientRect());
+      return kids.some((k) => k.right > r.right + 1);
+    });
+    assert.equal(clash, false, `${width} px: время и часы поездки внутри карточки`);
+  }
+  // человек сам выбрал «Обычный» — системный размер больше не мешает
+  await openSettings(page, 'set-look');
+  await page.locator('#text-seg [data-v=m]').click();
+  await page.reload(); await page.waitForSelector('.screen');
+  await page.waitForTimeout(300);
+  assert.equal(await size(), 'm');
   assert.deepEqual(errors, []);
   await context.close();
 });

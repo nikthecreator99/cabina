@@ -48,3 +48,11 @@ test('native.js вне приложения ничего не включает; 
   assert.equal(safeName('квиток: «октябрь».pdf'), 'квиток_ «октябрь».pdf');
   assert.equal(safeName('x'.repeat(300)).length, 120);
 });
+
+test('Android: системный «Размер шрифта» → размер текста CABINA', async () => {
+  const { textFromScale } = await import('../../js/native.js');
+  assert.deepEqual([0.85, 1, 1.09, 1.1, 1.15, 1.24, 1.25, 1.3, 1.5, 2].map(textFromScale), ['m', 'm', 'm', 'l', 'l', 'l', 'xl', 'xl', 'xl', 'xl']);
+  assert.equal(textFromScale(undefined), null);
+  assert.equal(textFromScale('мусор'), null);
+  assert.equal(textFromScale(0), null);
+});

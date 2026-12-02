@@ -294,7 +294,7 @@ button.stat:active { transform: scale(.98); }
 /* Секции и списки */
 .sec-head { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; margin-top: 8px; }
 .sec-head h2 { margin: 0; font-size: calc(21px * var(--fs)); font-weight: 800; letter-spacing: -.01em; }
-.sec-head .meta { font-size: calc(13px * var(--fs)); color: var(--muted); }
+.sec-head .meta { font-size: calc(13px * var(--fs)); color: var(--muted); white-space: nowrap; }
 .list { display: flex; flex-direction: column; gap: 10px; }
 .trip {
   display: grid; grid-template-columns: 52px minmax(0, 1fr) auto; gap: 12px; align-items: center;
@@ -459,7 +459,9 @@ button.row { width: 100%; text-align: left; }
 @keyframes pop { from { transform: scale(.94); opacity: 0; } }
 .dialog h3 { margin: 0; font-size: calc(19px * var(--fs)); }
 .dialog p { margin: 0; color: var(--text-2); font-size: calc(15px * var(--fs)); }
-.dialog .btns { display: flex; gap: 10px; }
+.dialog .btns { display: flex; gap: 10px; flex-wrap: wrap; }
+/* Кнопки окна — поровну, а длинная («Зарегистрироваться» крупным текстом на 320 px) уходит строкой ниже, а не за край окна */
+.dialog .btns > .btn { flex: 1 1 0; min-width: min(max-content, 100%); }
 
 /* Поля форм */
 .field { display: flex; flex-direction: column; gap: 8px; }

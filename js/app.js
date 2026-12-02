@@ -1,7 +1,7 @@
 // CABINA — главный модуль: экраны, навигация, настройки.
-import { isNative, nativeTheme, nativeOn, nativeCall } from './native.js';
+import { isNative, nativeTheme, nativeOn, nativeCall, nativeTextSize } from './native.js';
 import { I, esc, small, pageHead, openLayer, closeLayer, sheet, toast, confirmDialog, attachSwipe, attachLongPress, attachReorder, MONTHS, MONTHS_PREP, MONTHS_SHORT, WD, hm, whenShort, dayMonth, plural, fmtSize, layerCount, highlight, searchWords, normSearch } from './ui.js';
-import { S, loadAll, onChange, emit, timeNorms, statsOf, nowLocal, routeOf, locoLabel, locoKey, locosOf, saveSettings, setOnboarded, deleteNote, deleteTrip, isLive, isPending, tripNow, refreshLive, myPay, overRestByTrip, saveBackupInfo, EXTRA_KEYS, extraOrder, TEXT_SIZES, textSize } from './store.js';
+import { S, loadAll, onChange, emit, timeNorms, statsOf, nowLocal, routeOf, locoLabel, locoKey, locosOf, saveSettings, setOnboarded, deleteNote, deleteTrip, isLive, isPending, tripNow, refreshLive, myPay, overRestByTrip, saveBackupInfo, EXTRA_KEYS, extraOrder, TEXT_SIZES, textSize, setSystemText } from './store.js';
 import { monthSummary, normSoFar, fmtDur, fmtHours, parseLocal, MIN, DAY, dateKeyOf } from './calc.js';
 import { yearInfo, officialYears, mergeCalendarData, normWeek } from './calendar.js';
 import { openTripForm, openDayOffEdit, openAbsenceForm, openAbsenceList, openNoteForm, openLocoNotesSheet, ABS_TYPES, setNavigator, setTariffsOpener, fmtDate } from './forms.js';
@@ -1303,6 +1303,8 @@ async function start() {
   // отсчёт для напоминания о резервной копии — с первого запуска этой версии
   if (!S.backup.since) saveBackupInfo({ since: Date.now() }).catch(() => {});
   await loadTours();
+  // приложение для Android: системный размер текста с прошлого запуска — сразу, без перестройки экрана (свежий — ниже)
+  if (isNative()) { try { setSystemText(localStorage.getItem('cabina-text')); } catch { /* обычный */ } }
   applyTheme();
   initMoney();
   initLock();
@@ -1346,7 +1348,12 @@ async function start() {
     if (!layerCount() && page() !== 'payslip') rerender();
   });
   registerSW();
-  if (isNative()) nativeOn('App', 'backButton', nativeBack);
+  if (isNative()) {
+    nativeOn('App', 'backButton', nativeBack);
+    // размер текста — по системному «Размеру шрифта», пока человек не выбрал свой в «Оформлении»; в следующий раз boot.js
+    // поставит его до отрисовки (cabina-text), так что перестроится экран только при первом запуске или после смены размера
+    nativeTextSize().then((z) => { if (setSystemText(z)) { applyTheme(); if (!layerCount()) rerender(); } });
+  }
 }
 
 // Системная кнопка «Назад» в приложении для Android: как «Назад» на экране, а не выход из CABINA.

@@ -25,7 +25,8 @@ import java.io.OutputStream;
  * write — положить файл во временную папку кэша приложения share/ (её видит только «Поделиться», см. res/xml/file_paths.xml);
  * save — «Сохранить как…» системным окном Android: человек сам выбирает, куда; разрешений на память телефона не нужно;
  * open — открыть файл в другом приложении (PDF, календарь);
- * clear — стереть временную папку (при каждом запуске).
+ * clear — стереть временную папку (при каждом запуске);
+ * fontScale — системный размер шрифта (чтобы выбрать размер текста CABINA).
  * Никуда ничего не отправляет.
  */
 @CapacitorPlugin(name = "CabinaFiles")
@@ -78,6 +79,14 @@ public class CabinaFilesPlugin extends Plugin {
         } catch (Exception e) {
             call.reject("write failed");
         }
+    }
+
+    // Системный «Размер шрифта» Android (1 — обычный, 1.15, 1.3 … — крупнее): CABINA выбирает по нему свой размер текста
+    @PluginMethod
+    public void fontScale(PluginCall call) {
+        JSObject r = new JSObject();
+        r.put("scale", (double) getContext().getResources().getConfiguration().fontScale);
+        call.resolve(r);
     }
 
     @PluginMethod
