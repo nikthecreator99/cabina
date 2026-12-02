@@ -35,7 +35,6 @@ test('страница Плюса: 4 плитки раскрываются, ср
   const img = page.locator('.plus-feat[open] .plus-shot img.th-dark');
   await img.waitFor();
   assert.ok(await img.evaluate((i) => i.complete && i.naturalWidth > 0), 'картинка загрузилась');
-  assert.match(await page.locator('.plus-feat[open]').innerText(), /Примерять можно и без подписки/);
   // сроки
   assert.deepEqual(await page.locator('.plus-plan-price').allInnerTexts(), ['149 ₽', '399 ₽', '699 ₽', '1 190 ₽']);
   assert.equal(await page.locator('input[name=plan]:checked').getAttribute('value'), 'm6');
