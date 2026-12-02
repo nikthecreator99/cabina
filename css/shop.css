@@ -95,3 +95,13 @@
 .catalog .seller-req { margin: 0; padding: 0 .85rem .75rem; color: var(--text-2); line-height: 1.45; }
 .checkout .checkout-note { margin: -.2rem .15rem 0; color: var(--text-2); font-size: calc(14px * var(--fs)); line-height: 1.4; }
 .checkout .checkout-info p, .checkout .checkout-info h2 { overflow-wrap: break-word; hyphens: auto; }
+
+/* Публичная оферта (data/oferta.html, 2.52.1) — обычный документ */
+.store.oferta { max-width: 42rem; line-height: 1.5; }
+.oferta h1 { font: 800 clamp(1.4rem, 6vw, 2rem)/1.15 var(--font-body); margin: .8rem 0 .3rem; }
+.oferta h2 { font-size: calc(18px * var(--fs)); margin: 1.4rem 0 .4rem; }
+.oferta p, .oferta li { font-size: calc(16px * var(--fs)); color: var(--text); }
+.oferta ul { padding-left: 1.2rem; }
+.oferta-table { width: 100%; border-collapse: collapse; margin: .5rem 0; font-size: calc(16px * var(--fs)); }
+.oferta-table th, .oferta-table td { text-align: left; padding: .45rem .5rem; border-bottom: 1px solid var(--line-2); }
+.oferta-table td:last-child, .oferta-table th:last-child { text-align: right; white-space: nowrap; }

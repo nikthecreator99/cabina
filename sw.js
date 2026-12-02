@@ -1,6 +1,6 @@
 // Service worker CABINA: приложение работает без интернета после первого открытия.
 // Пользовательские данные (IndexedDB) service worker не трогает.
-const VERSION = 'cabina-v2.52.0';
+const VERSION = 'cabina-v2.52.1';
 const SHELL = [
   './', 'index.html', 'manifest.webmanifest', 'css/app.css', 'css/welcome.css',
   'js/boot.js', 'js/app.js', 'js/ui.js', 'js/store.js', 'js/db.js', 'js/calc.js', 'js/checks.js', 'js/remind.js', 'js/depot.js', 'js/table.js', 'js/blocknot.js', 'js/sqlite-read.js', 'js/calendar.js', 'js/forms.js', 'js/trip-photos.js', 'js/meters.js', 'js/docs.js', 'js/backup.js', 'js/sun.js', 'js/tour.js', 'js/tours.js',
@@ -52,7 +52,7 @@ self.addEventListener('fetch', (e) => {
   // «Нет интернета» с кнопкой назад, а не белый экран (2.45.3, просьба Никиты: «зависает без интернета»)
   // CABINA Семья (2.50) — отдельное приложение со своим service worker (data/family-sw.js): здесь не подменяем
   if (url.pathname.startsWith('/data/family')) return;
-  if (['/data/plus.html', '/data/shop-privacy.html'].includes(url.pathname)) {
+  if (['/data/plus.html', '/data/oferta.html', '/data/shop-privacy.html'].includes(url.pathname)) {
     e.respondWith(netOr(req, 10000).catch(() => offlinePage()));
     return;
   }

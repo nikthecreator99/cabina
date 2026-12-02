@@ -105,3 +105,23 @@ test('320 px с очень крупным текстом в обеих тема�
     await context.close();
   }
 });
+
+test('2.52.1: «Публичная оферта» — отдельная страница со сроками и ценами, назад — к Плюсу; 320 px с очень крупным текстом в обеих темах', async () => {
+  for (const theme of ['dark', 'light']) {
+    const { context, page, errors } = await plusPage({ width: 320, theme, text: 'xl' });
+    await page.locator('a#terms').click();
+    await page.waitForURL(/\/data\/oferta\.html$/);
+    const text = await page.locator('main').innerText();
+    for (const s of ['Публичная оферта на подписку CABINA Плюс', '149 ₽', '399 ₽', '699 ₽', '1 190 ₽', 'ЮKassa', 'не продлевается сама', 'Григорьев Никита Сергеевич']) assert.ok(text.includes(s), s);
+    assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), theme + ': без прокрутки вбок');
+    assert.ok(await page.evaluate(() => getComputedStyle(document.body).backgroundColor !== 'rgba(0, 0, 0, 0)' || getComputedStyle(document.documentElement).backgroundColor !== 'rgba(0, 0, 0, 0)'), 'фон темы');
+    await page.locator('a[href="shop-privacy.html"]').click();
+    await page.waitForURL(/shop-privacy\.html$/);
+    assert.match(await page.locator('#policy').innerText(), /ЮKassa/);
+    await page.goBack();
+    await page.locator('a[href="plus.html"]').click();
+    await page.waitForURL(/\/data\/plus\.html$/);
+    assert.deepEqual(errors, []);
+    await context.close();
+  }
+});
