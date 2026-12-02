@@ -26,8 +26,22 @@ const status = document.querySelector('#plus-status');
 const plan = () => document.querySelector('input[name=plan]:checked');
 const payTxt = document.querySelector('#plus-pay-txt');
 const payTerm = document.querySelector('#plus-pay-term');
+// Цена на кнопке «добегает» до новой при смене срока (0,35 с); «Уменьшить движение» — сразу
+const still = matchMedia('(prefers-reduced-motion: reduce)');
+let shown = 0, raf = 0;
+function showPrice(to) {
+  cancelAnimationFrame(raf);
+  if (still.matches || !shown) { shown = to; payTxt.textContent = 'Оплатить ' + fmt(to); return; }
+  const from = shown, t0 = performance.now();
+  const step = (t) => {
+    const k = Math.min(1, (t - t0) / 350), v = Math.round(from + (to - from) * (1 - (1 - k) ** 3));
+    shown = v; payTxt.textContent = 'Оплатить ' + fmt(v);
+    if (k < 1) raf = requestAnimationFrame(step);
+  };
+  raf = requestAnimationFrame(step);
+}
 function update() {
-  payTxt.textContent = 'Оплатить ' + fmt(Number(plan().dataset.price));
+  showPrice(Number(plan().dataset.price));
   payTerm.textContent = plan().dataset.term;
   status.textContent = '';
 }
