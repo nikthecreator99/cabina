@@ -120,7 +120,7 @@
 /* Кнопка оплаты — всегда внизу экрана */
 .plus-bar { position: fixed; left: 0; right: 0; bottom: 0; z-index: 5; padding: .7rem 1rem calc(.7rem + env(safe-area-inset-bottom)); background: linear-gradient(180deg, transparent, var(--bg) 40%); }
 .plus-pay {
-  display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 0 .45rem; width: 100%; max-width: 32rem; min-height: 58px; margin: 0 auto; padding: .4rem 1rem;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: .05rem; width: 100%; max-width: 32rem; min-height: 62px; margin: 0 auto; padding: .45rem 1rem;
   border: 0; border-radius: 18px; cursor: pointer; color: #fff; position: relative; overflow: hidden;
   font: 800 calc(19px * var(--fs))/1.2 var(--font-body);
   background: linear-gradient(180deg, #2ec874, #17a85a 55%, #0f8a49);
@@ -130,7 +130,7 @@
 :root[data-theme="light"] .plus-pay { box-shadow: inset 0 1px 0 rgba(255, 255, 255, .3), 0 10px 22px rgba(15, 120, 70, .25); }
 .plus-pay:active { transform: scale(.985); }
 .plus-pay:focus-visible { outline: 3px solid var(--text); outline-offset: 3px; }
-.plus-dot { opacity: .9; }
+.plus-pay-sub { font-weight: 600; font-size: calc(15px * var(--fs)); opacity: .92; }
 .plus-pay::after {
   content: ''; position: absolute; top: 0; bottom: 0; left: -40%; width: 30%;
   background: linear-gradient(100deg, transparent, rgba(255, 255, 255, .3), transparent); transform: skewX(-20deg);
