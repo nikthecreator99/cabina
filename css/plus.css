@@ -23,28 +23,32 @@
 /* Шапка: закат над путями, тёмная в обеих темах */
 .plus-hero {
   position: relative; overflow: hidden; isolation: isolate; color: #fff; min-height: 6.6rem;
-  border-radius: 22px; border: 1px solid rgba(255, 255, 255, .12); background: #120709;
-  box-shadow: 0 10px 28px rgba(120, 30, 20, .35);
+  border-radius: 22px; border: 1px solid rgba(255, 255, 255, .12); background: linear-gradient(180deg, #0c1826, #040907 70%);
+  box-shadow: 0 10px 24px rgba(0, 0, 0, .3);
 }
 .plus-scene {
-  /* картинка шире шапки и прижата влево: солнце (69 % ширины, 58 % высоты) — справа от «Плюс», по середине шапки */
-  position: absolute; left: 0; top: 50%; width: 136%; height: auto; margin-top: -39.4%; z-index: -2;
-  transform-origin: 69% 58%; animation: plus-drift 14s ease-in-out infinite alternate;
+  /* тепловоз и солнце — справа, слева тёмный лес под надписью (картинка Никиты 03.12.2026, без логотипов и номеров) */
+  /* картинка сдвинута вправо, чтобы тепловоз не уходил под «Плюс»; левый край растворяется в тёмном фоне шапки */
+  position: absolute; top: 0; right: -3%; width: auto; height: 100%; max-width: none; z-index: -2;
+  -webkit-mask-image: linear-gradient(90deg, transparent, #000 18%); mask-image: linear-gradient(90deg, transparent, #000 18%);
+  transform-origin: 75% 55%; animation: plus-drift 14s ease-in-out infinite alternate;
 }
 .plus-hero::before { /* затемнение слева — под текстом */
   content: ''; position: absolute; inset: 0; z-index: -1;
-  background: linear-gradient(90deg, rgba(10, 6, 10, .6) 0%, rgba(10, 6, 10, .3) 50%, transparent 78%), linear-gradient(0deg, rgba(10, 6, 10, .35), transparent 40%);
+  background: linear-gradient(90deg, rgba(6, 8, 14, .55) 0%, rgba(6, 8, 14, .2) 45%, transparent 62%);
 }
-@keyframes plus-drift { from { transform: scale(1); } to { transform: scale(1.07) translateX(-1.5%); } }
+@keyframes plus-drift { from { transform: scale(1); } to { transform: scale(1.05); } }
 .plus-hero-in { position: relative; padding: .85rem 1.1rem .95rem; max-width: 22rem; }
 .plus-badge { font-size: calc(16px * var(--fs)); color: rgba(255, 255, 255, .9); font-weight: 500; }
-.plus-hero h1 { margin: .1rem 0 0; font: 800 clamp(1.65rem, 8.2vw, 2.25rem)/1.08 var(--font-display); letter-spacing: -.01em; text-shadow: 0 2px 10px rgba(0, 0, 0, .45); }
+.plus-hero h1 { margin: .1rem 0 0; font: 800 clamp(1.45rem, 6.8vw, 2.1rem)/1.08 var(--font-display); letter-spacing: -.01em; text-shadow: 0 2px 10px rgba(0, 0, 0, .45); }
 
 /* Плитки «что входит» */
-.plus-feats { display: grid; gap: .55rem; }
-.plus-feat { background: var(--card-solid); border: 1px solid var(--line-2); border-radius: 16px; overflow: hidden; transition: border-color .2s; }
-:root[data-theme="light"] .plus-feat { box-shadow: 0 2px 10px rgba(20, 32, 64, .06); }
-.plus-feat[open] { border-color: color-mix(in srgb, var(--c) 55%, transparent); }
+/* одна карточка, строки через тонкую линию (макет Никиты 03.12.2026) */
+.plus-feats { background: var(--card-solid); border: 1px solid var(--line-2); border-radius: 18px; overflow: hidden; }
+:root[data-theme="light"] .plus-feats { box-shadow: 0 2px 10px rgba(20, 32, 64, .06); }
+.plus-feat { transition: background .2s; }
+.plus-feat + .plus-feat { border-top: 1px solid var(--line-2); }
+.plus-feat[open] { background: color-mix(in srgb, var(--c) 6%, transparent); }
 .plus-feat summary { display: flex; align-items: center; gap: .85rem; padding: .6rem .9rem; cursor: pointer; list-style: none; min-height: 56px; }
 .plus-feat summary::-webkit-details-marker { display: none; }
 .plus-feat summary::after {
@@ -52,8 +56,8 @@
   transform: rotate(45deg); transition: transform .2s;
 }
 .plus-feat[open] summary::after { transform: rotate(135deg); }
-.plus-ico { display: grid; place-items: center; width: 34px; height: 34px; flex: none; color: var(--c); }
-.plus-ico svg { width: 32px; height: 32px; }
+.plus-ico { display: grid; place-items: center; width: 46px; height: 46px; flex: none; border-radius: 13px; background: color-mix(in srgb, var(--c) 18%, transparent); }
+.plus-ico img { width: 34px; height: 34px; }
 .plus-feat-txt { display: grid; gap: .1rem; min-width: 0; }
 .plus-feat-txt b { font: 800 calc(16.5px * var(--fs))/1.25 var(--font-body); }
 .plus-feat-txt small { color: var(--text-2); font-size: calc(14px * var(--fs)); line-height: 1.3; }
@@ -75,7 +79,8 @@
 .plus-note { margin-top: .7rem !important; color: var(--muted); font-size: calc(13px * var(--fs)); }
 
 /* Сроки */
-.plus-h { margin: .2rem .05rem .55rem; font: 800 calc(22px * var(--fs))/1.15 var(--font-display); }
+.plus-h { margin: .2rem .05rem 0; font: 800 calc(22px * var(--fs))/1.15 var(--font-display); }
+.plus-h-sub { margin: .15rem .05rem .6rem !important; color: var(--text-2); font-size: calc(15px * var(--fs)); }
 .plus-plans { display: grid; grid-template-columns: 1fr 1fr; gap: .6rem; }
 @media (max-width: 339px) { .plus-plans { grid-template-columns: 1fr; } }
 .plus-plan {
