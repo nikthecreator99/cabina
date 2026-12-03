@@ -1,16 +1,16 @@
 /* «CABINA Плюс» (data/plus.html): страница подписки — по макету Никиты из ChatGPT (02.12.2026, жирный вариант).
    Коротко до оплаты: шапка-закат, три плитки (раскрываются: подробности и снимок экрана), сроки 2×2, кнопка оплаты внизу.
-   Лёгкое свечение у выбранного срока и кнопки — осознанное исключение из правила «без неона», только на этой странице. */
+   Выбранный тариф и кнопка — зелёные (03.12.2026, Никита: красный отталкивает от покупки), без свечения — только тень вниз. */
 .plus {
-  --plus-red: #ff3d3d; --plus-sel-bg: linear-gradient(160deg, #4a1414, #2a0d10 70%);
-  --plus-sel-glow: 0 0 0 1px rgba(255, 80, 70, .5), 0 0 20px rgba(255, 50, 40, .35);
+  --plus-pick: #2fd07f; --plus-sel-bg: linear-gradient(160deg, #0f3d27, #0b2418 70%);
+  --plus-sel-glow: 0 8px 18px rgba(0, 0, 0, .35);
   --plus-green: #39d98a;
   max-width: 34rem; margin: auto; padding: max(.6rem, env(safe-area-inset-top)) 1rem calc(104px + env(safe-area-inset-bottom));
   display: grid; gap: .75rem; overflow-wrap: break-word;
 }
 :root[data-theme="light"] .plus {
-  --plus-sel-bg: linear-gradient(160deg, #ffe3e3, #fff1f1 70%);
-  --plus-sel-glow: 0 0 0 1px rgba(224, 40, 46, .35), 0 8px 20px rgba(224, 40, 46, .18);
+  --plus-pick: #13a05c; --plus-sel-bg: linear-gradient(160deg, #dcf7e8, #f0fbf5 70%);
+  --plus-sel-glow: 0 8px 18px rgba(16, 120, 70, .16);
   --plus-green: #12a35f;
 }
 .plus a { color: var(--accent); }
@@ -87,9 +87,9 @@
 .plus-plan:active { transform: scale(.97); }
 .plus-plan input { position: absolute; opacity: 0; pointer-events: none; }
 .plus-radio { position: absolute; top: .75rem; right: .75rem; width: 22px; height: 22px; border-radius: 50%; border: 2px solid var(--muted); transition: background .2s, border-color .2s; }
-.plus-plan:has(input:checked) { border: 2px solid var(--plus-red); background: var(--plus-sel-bg); box-shadow: var(--plus-sel-glow); animation: plus-pick .3s ease-out; }
+.plus-plan:has(input:checked) { border: 2px solid var(--plus-pick); background: var(--plus-sel-bg); box-shadow: var(--plus-sel-glow); animation: plus-pick .3s ease-out; }
 .plus-plan:has(input:checked) .plus-radio {
-  border-color: var(--plus-red); background: var(--plus-red) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cpath d='M5 10.5l3.2 3L15 6.8' fill='none' stroke='white' stroke-width='2.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center / 80% no-repeat;
+  border-color: var(--plus-pick); background: var(--plus-pick) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cpath d='M5 10.5l3.2 3L15 6.8' fill='none' stroke='white' stroke-width='2.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center / 80% no-repeat;
 }
 .plus-plan:has(input:focus-visible) { outline: 2px solid var(--accent); outline-offset: 3px; }
 @keyframes plus-pick { 50% { transform: scale(1.03); } }
@@ -118,11 +118,11 @@
   display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 0 .45rem; width: 100%; max-width: 32rem; min-height: 58px; margin: 0 auto; padding: .4rem 1rem;
   border: 0; border-radius: 18px; cursor: pointer; color: #fff; position: relative; overflow: hidden;
   font: 800 calc(19px * var(--fs))/1.2 var(--font-body);
-  background: linear-gradient(180deg, #ff6a5a, #f02a2a 55%, #c9161e);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .3), 0 0 18px rgba(255, 50, 40, .4), 0 8px 18px rgba(0, 0, 0, .3);
+  background: linear-gradient(180deg, #2ec874, #17a85a 55%, #0f8a49);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .3), 0 8px 18px rgba(0, 0, 0, .3);
   transition: transform .12s;
 }
-:root[data-theme="light"] .plus-pay { box-shadow: inset 0 1px 0 rgba(255, 255, 255, .3), 0 10px 22px rgba(224, 40, 46, .3); }
+:root[data-theme="light"] .plus-pay { box-shadow: inset 0 1px 0 rgba(255, 255, 255, .3), 0 10px 22px rgba(15, 120, 70, .25); }
 .plus-pay:active { transform: scale(.985); }
 .plus-pay:focus-visible { outline: 3px solid var(--text); outline-offset: 3px; }
 .plus-dot { opacity: .9; }
