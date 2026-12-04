@@ -14,6 +14,7 @@ import { hasAvatar, avatarRights } from './avatar-edit.js';
 import { awardsStripHtml } from './awards.js';
 import { isGuest } from './auth.js';
 import { guestProfileHtml } from './guest.js';
+import { plusProfileHtml } from './plus-tag.js';
 
 const CLASSES = ['3', '2', '1'];
 // Должность в профиле: для расчёта заработка важны только помощник и машинист, «Другая» — для поиска коллег
@@ -124,6 +125,7 @@ export function renderProfile(colleagues = '', bell = '') {
       </div>
       ${st ? statusHtml(st) : ''}
     </section>
+    ${plusProfileHtml()}
     ${colleagues}
     ${awardsStripHtml()}
     </div>`;

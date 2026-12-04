@@ -951,6 +951,7 @@ app.addEventListener('click', async (e) => {
   const b = e.target.closest('[data-act]');
   if (!b) return;
   const { act, id } = b.dataset;
+  if (act === 'plus-go') { leave('data/plus.html'); return; } // «Подключить ПЛЮС» и «доступно с ПЛЮС» (plus-tag.js, только администратор)
   if (await learnClick(act, b)) return;
   if (await workClick(act, b, ctx)) return;
   // «Меня можно найти» и «Статус» — с согласием и сервером, поэтому раньше обычных переключателей профиля

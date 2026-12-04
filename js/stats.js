@@ -16,6 +16,7 @@ import { openYear, yearTripCount } from './year.js';
 import { matesStats } from './mates.js';
 import { rtoCheck } from './rto.js';
 import { rtoBlockHtml, openRtoDetails, exportRtoPdf } from './rto-view.js';
+import { plusTag } from './plus-tag.js';
 
 const MONTHS_DAT = ['январю', 'февралю', 'марту', 'апрелю', 'маю', 'июню', 'июлю', 'августу', 'сентябрю', 'октябрю', 'ноябрю', 'декабрю'];
 const ROMAN = ['I', 'II', 'III', 'IV'];
@@ -257,7 +258,7 @@ function homeDaysHtml(H) {
   if (!H || !H.days) return '';
   const sameMonth = new Date(H.best.from).getUTCMonth() === new Date(H.best.to).getUTCMonth();
   const range = H.best.n > 1 ? (sameMonth ? `${new Date(H.best.from).getUTCDate()}–${dayMonth(H.best.to)}` : `${dayMonth(H.best.from)} – ${dayMonth(H.best.to)}`) : '';
-  return block('Дни дома', `<div class="kv-grid">
+  return block(`Дни дома${plusTag()}`, `<div class="kv-grid">
     ${kv('Свободных дней', H.free, `из ${H.days} ${plural(H.days, 'прошедшего дня', 'прошедших дней', 'прошедших дней')}`)}
     ${H.best.n > 1 ? kv('Дольше всего без выходного', `${H.best.n} ${plural(H.best.n, 'день', 'дня', 'дней')}`, range) : ''}
   </div><div class="hint">Свободный день — целые сутки без поездки и без отдыха в доме отдыха. Дни отвлечений сюда не входят.</div>`, 'st-home');
@@ -414,7 +415,7 @@ function tripsView(R) {
   }
   if (R.arms.length) {
     const max = R.arms[0][1];
-    html += block('Плечи', `<div class="rows">${R.arms.map(([label, n]) => `<div class="r bar-r"><span class="grow">${esc(label)}</span><b>${n}</b><i style="width:${(n / max) * 100}%"></i></div>`).join('')}</div>`);
+    html += block(`Плечи${plusTag()}`, `<div class="rows">${R.arms.map(([label, n]) => `<div class="r bar-r"><span class="grow">${esc(label)}</span><b>${n}</b><i style="width:${(n / max) * 100}%"></i></div>`).join('')}</div>`);
   }
   if (R.houseN || R.home.n) {
     let b = '';
@@ -423,14 +424,14 @@ function tripsView(R) {
       b += `<div class="rows">${R.houses.map((h) => `<div class="r st-house"><div class="grow"><span class="${h.unknown ? 'muted' : ''}">${esc(h.name)}</span><small>${h.n} ${plural(h.n, 'раз', 'раза', 'раз')} · ср. ${fmtDur(h.total / h.n, { short: true })}</small>${h.overN ? `<small class="over">Переотдых ${fmtDur(h.over, { short: true })} · ${h.overN} ${plural(h.overN, 'раз', 'раза', 'раз')}${h.overRub > 0 ? ` · <span class="money">≈ ${fmtRub(h.overRub)}</span>` : ''}</small>` : ''}</div><b>${fmtDur(h.total, { short: true })}</b></div>`).join('')}</div>`;
     }
     if (R.home.n) b += `<div class="kv-grid">${kv('Домашний отдых', fmtDur(R.home.total, { short: true }), `${R.home.n} ${plural(R.home.n, 'раз', 'раза', 'раз')}`)}${kv('В среднем', fmtDur(R.home.total / R.home.n, { short: true }))}</div>`;
-    html += block('Отдых', `${b}<div class="hint">От окончания поездки до начала следующей.${R.overN ? ' Переотдых — сверх привезённого рабочего времени.' : ''}</div>`);
+    html += block(`Отдых${plusTag()}`, `${b}<div class="hint">От окончания поездки до начала следующей.${R.overN ? ' Переотдых — сверх привезённого рабочего времени.' : ''}</div>`);
   }
   if (R.count) html += homeDaysHtml(homeDays(ST));
-  if (R.series.length) html += block('Локомотивы', locosHtml(R.series));
-  if (R.mates.length) html += block('С кем ездил', matesHtml(R.mates), 'st-mates-b');
+  if (R.series.length) html += block(`Локомотивы${plusTag()}`, locosHtml(R.series));
+  if (R.mates.length) html += block(`С кем ездил${plusTag()}`, matesHtml(R.mates), 'st-mates-b');
   if (R.count >= 1 && R.callTop) { // с первой поездки (Никита, 05.11.2026; до 2.21.9 — от 3)
     const items = R.calls.map((v, i) => ({ v, label: i % 2 ? '' : String(i * 2), full: callRange(i * 2) }));
-    html += block('Время явки', `<div class="kv-grid">${kv('Чаще всего вызывают', callRange(R.callTop.from, true), `${R.callTop.n} из ${R.count} ${plural(R.count, 'явки', 'явок', 'явок')}`)}</div>
+    html += block(`Время явки${plusTag()}`, `<div class="kv-grid">${kv('Чаще всего вызывают', callRange(R.callTop.from, true), `${R.callTop.n} из ${R.count} ${plural(R.count, 'явки', 'явок', 'явок')}`)}</div>
       ${barChart(items, { fmt: (v) => `${v} ${plural(v, 'явка', 'явки', 'явок')}`, id: 'ch-calls' })}`);
   }
   if (R.count) html += `<button class="btn btn-ghost" data-act="st-recap">${I.share} Итоги картинкой</button>`;

@@ -15,6 +15,7 @@ import { avatarHtml } from './profile.js';
 import { session } from './auth.js';
 import { legalReady } from './legal.js';
 import { sendIdea, IDEA_MAX } from './ideas.js';
+import { plusTag } from './plus-tag.js';
 
 let ctx = { rerender: () => {}, go: () => {} };
 export function initLearn(c) { ctx = { ...ctx, ...c }; warmCovers(); }
@@ -196,7 +197,7 @@ export function renderLearn() {
     <div class="lr-course">
       ${cover ? `<img class="lr-cover" src="${cover}" alt="" width="658" height="485" decoding="sync" draggable="false">` : ''}
       <button class="lr-course-main" data-act="lr-road" aria-label="${esc(go)}">
-        <span class="lr-course-txt"><span class="lr-kicker">Твой курс</span><span class="lr-title">${esc(c.title)}</span><span class="lr-sub">${esc(c.name)}</span></span>
+        <span class="lr-course-txt"><span class="lr-kicker">Твой курс</span><span class="lr-title">${esc(c.title)}</span><span class="lr-sub">${esc(c.name)}</span>${plusTag('lr-plus')}</span>
       </button>
       <div class="lr-course-foot lr-prog">
         <div class="bar${p >= 1 ? ' full' : ''}"><i class="${p > 0 ? 'on' : ''}" style="width:${p > 0 ? Math.max(2, p * 100).toFixed(1) : 0}%"></i></div>
@@ -250,7 +251,7 @@ function buildHtml(list, last) {
 function modHtml(m, mi, s) {
   const { done, total } = modCount(m, s);
   return `<div class="rd-mod" data-mod="${mi + 1}" data-title="${esc(m.title)}" data-src="${esc(m.src)}" data-done="${done}" data-total="${total}">
-    <span class="rd-mod-k">Модуль ${mi + 1}</span><b>${esc(m.title)}</b><span class="rd-mod-s">${done ? `${lessonsText(done, total)} пройдено` : `${total} ${plural(total, 'урок', 'урока', 'уроков')} · ${esc(m.src)}`}</span></div>`;
+    <span class="rd-mod-k">Модуль ${mi + 1}</span>${mi ? plusTag() : ''}<b>${esc(m.title)}</b><span class="rd-mod-s">${done ? `${lessonsText(done, total)} пройдено` : `${total} ${plural(total, 'урок', 'урока', 'уроков')} · ${esc(m.src)}`}</span></div>`;
 }
 // карточка модуля наверху (по макету: красная книга «ПТЭ», модуль, название, полоска «2 из 10 уроков»)
 function modCardHtml(m, mi, s) {
@@ -575,7 +576,7 @@ export function renderLearnModules() {
         <div class="grow"><div class="t1">${esc(t.title)}</div><div class="t2">${sub} · ${esc(t.src)}</div></div>${st === 'soon' ? '' : small(I.right, 18)}</button>`;
     }).join('');
     const done = m.topics.filter((t) => { const tp = L.topicProgress(t, s, opts()); return tp.total && tp.done === tp.total; }).length;
-    return `<section class="lr-mod"><div class="lr-mod-h"><span class="lr-mod-n num">${mi + 1}</span><div class="grow"><b>${esc(m.title)}</b><small>${esc(m.src)}</small></div><span class="lr-mod-p num">${done}/${m.topics.length}</span></div>
+    return `<section class="lr-mod"><div class="lr-mod-h"><span class="lr-mod-n num">${mi + 1}</span><div class="grow"><b>${esc(m.title)}</b><small>${esc(m.src)}</small>${mi ? plusTag() : ''}</div><span class="lr-mod-p num">${done}/${m.topics.length}</span></div>
       <div class="panel">${rows}</div></section>`;
   }).join('');
   const any = Object.keys(s.done).some((id) => find(id));

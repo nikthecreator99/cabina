@@ -5,6 +5,7 @@ import {paySet,rateOn} from './pay.js';
 import {parsePayslip,months} from './payslip-parse.js';
 import {auditPayslip,rub,takeHome} from './payslip-report.js';
 import {readPayslip} from './payslip-reader.js';
+import {plusTag} from './plus-tag.js';
 import {breakdown,breakdownHtml,compareRowHtml,compareVerdict,factsHtml,moneyHtml,slipFacts,verdict,verdictHtml} from './payslip-view.js';
 const title='Расчётный листок';
 const slipArt='<img class="ps-art" src="icons/payslip.webp" alt="" width="320" height="320">';
@@ -42,7 +43,7 @@ function clearDocument() {
 }
 export function payslipCard() {
   return `<button class="ps-link ps-feature" data-act="go" data-page="payslip">
-    <span class="ps-feature-copy"><strong>${title}</strong><span>Начисления, удержания и сумма на руки</span>
+    <span class="ps-feature-copy">${plusTag()}<strong>${title}</strong><span>Начисления, удержания и сумма на руки</span>
       <span class="btn btn-primary ps-cta">Проверить ${small(I.right,18)}</span>
     </span>${slipArt}</button>`;
 }

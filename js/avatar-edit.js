@@ -6,6 +6,7 @@ import { S, saveProfile } from './store.js';
 import * as A from './avatar.js';
 import { session, myRole, API, accessToken } from './auth.js';
 import { countOf } from './awards.js';
+import { plusTag } from './plus-tag.js';
 
 // ---- Премиум. Код открытый, поэтому это удобство для разработчика, а не защита: платного здесь ничего нет.
 const PREM_KEY = 'cabina-premium-dev';
@@ -170,7 +171,7 @@ function baseSections() {
   // «Кто вы»: мужчина, женщина или премиум-персонажи (робот, конь, скелет) — у каждого своя фраза
   const who = () => {
     const open = E.chars || !!ch;
-    return `<div class="av-chips">${chip('av-set', 'sex', 'm', 'Мужчина', a.sex === 'm')}${chip('av-set', 'sex', 'f', 'Женщина', f)}<button class="av-chip prem" data-act="av-chars" aria-pressed="${open}" aria-expanded="${open}">Премиум</button></div>` +
+    return `<div class="av-chips">${chip('av-set', 'sex', 'm', 'Мужчина', a.sex === 'm')}${chip('av-set', 'sex', 'f', 'Женщина', f)}<button class="av-chip prem" data-act="av-chars" aria-pressed="${open}" aria-expanded="${open}">Премиум</button>${plusTag()}</div>` +
       (open ? `<div class="av-chars">${row('chars', A.CHARS.map((c) => tile('sex', c.id, c.name, { variant: { hat: null, glasses: null, goggles: false, defenders: false }, prem: c.premium })).join(''))}${ch ? `<p class="av-say">«${esc(ch.say)}»</p>` : ''}</div>` : '');
   };
   const cTiles = (k, list, variant, crop = 'face') => () => row(k, list.map((x) => tile(k, x.id, x.name, { variant, crop })).join(''));
