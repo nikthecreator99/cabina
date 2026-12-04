@@ -890,7 +890,7 @@ document.querySelector('.tabbar').addEventListener('click', (e) => {
 
 // ---------------------------------------------------------------- действия
 const swipe = attachSwipe(app);
-attachReorder(app, '#extra-list', '.row', async (keys) => { await saveSettings({ extraOrder: [...keys, ...extraOrder().filter((k) => !keys.includes(k))].filter((k) => EXTRA_KEYS.includes(k)) }); toast('Порядок сохранён'); });
+attachReorder(app, '#extra-list', '.row', async (keys) => { await saveSettings({ extraOrder: [...keys, ...extraOrder().filter((k) => !keys.includes(k))].filter((k) => EXTRA_KEYS.includes(k)), extraPlusTop: true }); toast('Порядок сохранён'); });
 attachLongPress(app, '.swipe > .trip.swipe-row', (row) => { if (!V.sel && V.tab === 'home' && !V.pages.length) startSel(row.dataset.id); });
 // Уход на страницу магазина (2.42.4, 2.43.1): «Назад» оттуда перезагружает приложение, поэтому запоминаем, где были —
 // вкладку, экраны и (из редактора персонажа) примерку. sessionStorage — только эта вкладка, 30 минут, никуда не уходит.

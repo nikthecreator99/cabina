@@ -16,14 +16,14 @@ const openIds = (page) => page.locator('#help-found details.faq[open]').evaluate
 
 async function openHelp(page) {
   await tab(page, 'extra');
-  await page.locator('#extra-list > .row').first().click();
+  await page.locator('#extra-list > .row[data-key=help]').click();
   await page.waitForSelector('#help-q');
 }
 
 test('«Ещё»: «Помощь и поддержка» — первой; «как считает…» — подсказки при наборе; дописал с ошибками — открыт нужный ответ; в сеть ничего не уходит', async () => {
   const { context, page, errors } = await openApp(env);
   await tab(page, 'extra');
-  assert.equal(await page.locator('#extra-list > .row').first().getAttribute('data-key'), 'help');
+  assert.equal(await page.locator('#extra-list > .row').nth(1).getAttribute('data-key'), 'help', 'с 2.53 первая — «CABINA Плюс», за ней помощь');
   assert.match(await text(page, '#extra-help'), /Помощь и поддержка/);
   await openHelp(page);
   assert.match(await text(page, '.screen'), /Спросите своими словами[\s\S]*никуда не уходит, пока вы сами не нажмёте[\s\S]*Частые вопросы/i);

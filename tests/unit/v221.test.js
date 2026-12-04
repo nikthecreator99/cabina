@@ -40,10 +40,13 @@ test('скелет: у глаз «Уставшие» больше нет под�
 
 test('«Ещё»: порядок — сохранённый, новые пункты в конце, чужое отбрасывается', () => {
   assert.deepEqual(extraOrder(undefined), EXTRA_KEYS);
-  assert.deepEqual(extraOrder(['help', 'phones']), ['help', 'phones', 'notes', 'docs', 'fix', 'vu45', 'ideas', 'shop']);
-  assert.deepEqual(extraOrder(['fix', '<img>', 'fix', 7, 'notes']), ['fix', 'notes', 'help', 'docs', 'phones', 'vu45', 'ideas', 'shop']);
+  assert.deepEqual(extraOrder(['help', 'phones'], true), ['help', 'phones', 'shop', 'notes', 'docs', 'fix', 'vu45', 'ideas']);
+  assert.deepEqual(extraOrder(['fix', '<img>', 'fix', 7, 'notes'], true), ['fix', 'notes', 'shop', 'help', 'docs', 'phones', 'vu45', 'ideas']);
+  // 2.53: сохранённый до этого порядок — «Плюс» наверх один раз, пока человек сам не поменяет порядок
+  assert.deepEqual(extraOrder(['help', 'phones', 'shop']), ['shop', 'help', 'phones', 'notes', 'docs', 'fix', 'vu45', 'ideas']);
+  assert.equal(EXTRA_KEYS[0], 'shop');
   assert.deepEqual(extraOrder('notes'), EXTRA_KEYS);
-  S.settings = { extraOrder: ['ideas'] };
+  S.settings = { extraOrder: ['ideas'], extraPlusTop: true };
   assert.equal(extraOrder()[0], 'ideas');
 });
 

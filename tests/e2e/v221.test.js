@@ -157,14 +157,15 @@ test('«Ещё»: все пункты одним списком, порядок 
   const { context, page, errors } = await openApp(env);
   const cdp = await context.newCDPSession(page);
   await tab(page, 'extra');
-  // с 2.44 «Помощь и поддержка» — первой (решение Никиты 26.11.2026)
-  assert.deepEqual(await extraKeys(page), ['help', 'notes', 'docs', 'phones', 'fix', 'vu45', 'ideas', 'shop']);
+  // с 2.53 «CABINA Плюс» — первой, за ней «Помощь и поддержка» (решения Никиты 04.12 и 26.11.2026)
+  assert.deepEqual(await extraKeys(page), ['shop', 'help', 'notes', 'docs', 'phones', 'fix', 'vu45', 'ideas']);
   assert.equal(await page.locator('.screen .extra-list').count(), 1, 'один список переставляемых пунктов');
   // «ВУ-45» — наверх
   const vu = page.locator('#extra-list > .row[data-key=vu45]');
+  await page.evaluate(() => document.querySelector('#extra-list').scrollIntoView({ block: 'start' }));
   const h = (await vu.boundingBox()).height;
-  await hold(page, cdp, vu, -h * 6.5);
-  const want = ['vu45', 'help', 'notes', 'docs', 'phones', 'fix', 'ideas', 'shop'];
+  await hold(page, cdp, vu, -h * 7.5);
+  const want = ['vu45', 'shop', 'help', 'notes', 'docs', 'phones', 'fix', 'ideas'];
   assert.deepEqual(await extraKeys(page), want);
   assert.equal(await page.locator('.screen[data-page]').count(), 0, 'отпустили — экран не открылся');
   assert.deepEqual((await settingsOf(page)).extraOrder, want);

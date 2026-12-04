@@ -297,9 +297,12 @@ export const notesFor = (type, num) => {
 // 'shop' — «Магазин» (2.42.4), с 2.52 — «CABINA Плюс» (страница data/plus.html; ключ прежний — порядок у людей сохранён). В будущем iOS-приложении строки быть не должно
 // (App Store 3.1.1: ни кнопки оплаты, ни ссылки на неё).
 // «Помощь и поддержка» — первой (решение Никиты 26.11.2026); у тех, кто сам менял порядок, остаётся их порядок
-export const EXTRA_KEYS = ['help', 'notes', 'docs', 'phones', 'fix', 'vu45', 'ideas', 'shop'];
-export function extraOrder(saved = S.settings.extraOrder) {
-  const mine = Array.isArray(saved) ? saved.filter((k, i) => EXTRA_KEYS.includes(k) && saved.indexOf(k) === i) : [];
+// 2.53 (Никита 04.12.2026): «CABINA Плюс» — первой строкой, сразу под CABINA AI и расчётным листком. Кто уже двигал строки
+// до этого, у того «Плюс» поднимается наверх один раз: пока человек снова не поменял порядок сам (тогда ставится plusTop).
+export const EXTRA_KEYS = ['shop', 'help', 'notes', 'docs', 'phones', 'fix', 'vu45', 'ideas'];
+export function extraOrder(saved = S.settings.extraOrder, plusTop = S.settings.extraPlusTop) {
+  let mine = Array.isArray(saved) ? saved.filter((k, i) => EXTRA_KEYS.includes(k) && saved.indexOf(k) === i) : [];
+  if (mine.length && plusTop !== true) mine = ['shop', ...mine.filter((k) => k !== 'shop')];
   return [...mine, ...EXTRA_KEYS.filter((k) => !mine.includes(k))];
 }
 
