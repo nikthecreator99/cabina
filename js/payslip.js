@@ -42,10 +42,13 @@ function clearDocument() {
   job?.abort(); job=null;status='';result='';failure='';generation++;ocrText='';editing=false;
 }
 export function payslipCard() {
+  // «доступно с ПЛЮС» (только администратор) — правее «Проверить» (Никита 04.12.2026: сверху стояло несимметрично)
+  const cta=`<span class="btn btn-primary ps-cta">Проверить ${small(I.right,18)}</span>`;
+  const tag=plusTag();
   return `<button class="ps-link ps-feature" data-act="go" data-page="payslip">
-    <span class="ps-feature-copy">${plusTag()}<strong>${title}</strong><span>Начисления, удержания и сумма на руки</span>
-      <span class="btn btn-primary ps-cta">Проверить ${small(I.right,18)}</span>
-    </span>${slipArt}</button>`;
+    <span class="ps-feature-copy"><strong>${title}</strong><span>Начисления, удержания и сумма на руки</span>
+      ${tag?'':cta}
+    </span>${slipArt}${tag?`<span class="ps-cta-row">${cta}${tag}</span>`:''}</button>`;
 }
 function row(x,entry=false) {
   const [symbol,label]=labels[x.status];

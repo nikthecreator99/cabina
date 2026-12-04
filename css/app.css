@@ -2988,7 +2988,9 @@ button.av-order { width: 100%; font: inherit; font-weight: 700; text-align: left
 .plus-tag:active { transform: scale(.96); }
 .plus-tag:focus-visible { outline: 2px solid var(--plus-c); outline-offset: 2px; }
 .st-block h3:has(.plus-tag) { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
-.ps-link .ps-feature-copy > .plus-tag { justify-self: start; color: var(--plus-c); font-size: calc(12px * var(--fs)); }
+.ps-feature > .ps-cta-row { grid-column: 1 / -1; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px 10px; }
+.ps-cta-row > .ps-cta { margin-top: 0; }
+.ps-cta-row > .plus-tag { color: var(--plus-c); font-size: calc(12px * var(--fs)); }
 .lr-course .plus-tag.lr-plus { position: relative; z-index: 1; max-width: none; overflow: visible; margin: 10px 0 0; background: #0f2a1e; border-color: rgba(47, 208, 127, .5); color: #5be59f; }
 .rd-mod .plus-tag { margin-left: 8px; vertical-align: 1px; }
 .lr-mod-h .plus-tag { margin-top: 5px; }
