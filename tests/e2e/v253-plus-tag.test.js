@@ -105,7 +105,8 @@ test('администратор: виды на 390 и 320 px в обеих те
     assert.ok(box.width <= width, 'карточка помещается');
     await shot(page, `1-profil-${tag}`);
     await page.locator('.profile-card [data-act=av-open]').click();
-    await page.locator('.av-chips .plus-tag').waitFor();
+    await page.locator('.av-chips').waitFor();
+    assert.equal(await page.locator('.av-chips .plus-tag').count(), 0, 'у персонажа пометки нет');
     await page.waitForTimeout(300);
     await noOverflow('персонаж');
     await shot(page, `7-personazh-${tag}`);

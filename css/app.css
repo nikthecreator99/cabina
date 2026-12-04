@@ -424,7 +424,7 @@ button.row { width: 100%; text-align: left; }
 .seg { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 4px; padding: 4px; border-radius: 14px; background: var(--field); border: 1px solid var(--line); }
 .seg button { min-height: 44px; border-radius: 11px; font-weight: 600; font-size: calc(14px * var(--fs)); color: var(--text-2); display: flex; align-items: center; justify-content: center; gap: 6px; padding: 0 6px; text-align: center; line-height: 1.15; }
 .seg button[aria-pressed="true"] { background: var(--card-solid); color: var(--text); box-shadow: 0 1px 0 var(--line-2), 0 4px 12px rgba(0,0,0,.18); }
-.seg.accent button[aria-pressed="true"] { background: var(--accent); color: #fff; }
+.seg.accent button[aria-pressed="true"] { background: #2fd07f; color: #06301b; }
 .stepper { display: flex; align-items: center; gap: 8px; }
 .stepper .icon-btn { width: 40px; height: 40px; }
 .stepper output { min-width: 92px; text-align: center; font-weight: 700; font-variant-numeric: tabular-nums; }
@@ -672,7 +672,7 @@ input[type="date"]::-webkit-date-and-time-value, input[type="time"]::-webkit-dat
 .cand .w { font-weight: 800; font-size: calc(14px * var(--fs)); font-variant-numeric: tabular-nums; }
 .tag { display: inline-block; font-size: calc(11px * var(--fs)); font-weight: 700; padding: 2px 6px; border-radius: 6px; background: var(--card-2); color: var(--text-2); margin-left: 6px; white-space: nowrap; vertical-align: 1px; }
 .cand .tag { margin: 0 6px 0 0; }
-.tag.on { background: var(--accent); color: #fff; }
+.tag.on { background: #2fd07f; color: #06301b; }
 .summary-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 14px; border-radius: 16px; background: linear-gradient(135deg, var(--accent-soft), transparent 70%), var(--card-solid); border: 1px solid var(--line-2); }
 .summary-top .v { font-family: var(--font-display); font-weight: 700; font-size: calc(26px / var(--sys, 1)); font-variant-numeric: tabular-nums; }
 
@@ -944,7 +944,7 @@ mark { background: color-mix(in srgb, var(--warn) 45%, transparent); color: var(
 .cal-tip { margin: 0 0 10px; }
 .cal-d.we { color: var(--muted); }
 .cal-d.hol { box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--holiday) 60%, transparent); }
-.cal-d.work { background: var(--accent); color: #fff; }
+.cal-d.work { background: #2fd07f; color: #06301b; }
 .cal-d.abs-sick { background: color-mix(in srgb, var(--sick) 75%, transparent); color: #fff; }
 .cal-d.abs-vacation { background: color-mix(in srgb, var(--vacation) 75%, transparent); color: #fff; }
 .cal-d.abs-medical { background: color-mix(in srgb, var(--medical) 75%, transparent); color: #fff; }
@@ -2976,10 +2976,10 @@ button.av-order { width: 100%; font: inherit; font-weight: 700; text-align: left
 .solo-ask-row .btn { width:auto; flex:none }
 .solo-later { align-self:flex-start; min-height:40px; color:var(--text-2); font-weight:600; font-size:calc(14px * var(--fs)); text-decoration:underline; text-underline-offset:3px }
 
-/* «Подключить ПЛЮС» и «доступно с ПЛЮС» (plus-tag.js; пока только администратор). Зелёный — как кнопка оплаты на странице Плюса. Без свечения. */
+/* «Подключить ПЛЮС» и «доступно с ПЛЮС» (plus-tag.js; пока только администратор). Зелёный — как кнопка оплаты на странице Плюса (Никита 04.12.2026: «оставь зелёный»). Без свечения. */
 :root { --plus-c: #2fd07f; --plus-bg: rgba(47, 208, 127, .14); --plus-line: rgba(47, 208, 127, .4); }
 :root[data-theme="light"] { --plus-c: #0f8a4f; --plus-bg: rgba(19, 160, 92, .1); --plus-line: rgba(19, 160, 92, .35); }
-.plus-tag { display: inline-flex; align-items: center; gap: 4px; flex: none; width: max-content; max-width: 100%; padding: 3px 9px 3px 7px; border-radius: 999px;
+.plus-tag { display: inline-flex; align-items: center; gap: 4px; flex: none; width: max-content; max-width: 100%; padding: 3px 9px; border-radius: 999px;
   background: var(--plus-bg); border: 1px solid var(--plus-line); color: var(--plus-c); font-size: calc(12px * var(--fs)); font-weight: 600; line-height: 1.2;
   letter-spacing: 0; text-transform: none; white-space: nowrap; cursor: pointer; vertical-align: middle; -webkit-tap-highlight-color: transparent; }
 .plus-tag b, .plus-tag span { display: inline; margin: 0; font: inherit; color: inherit; letter-spacing: 0; text-transform: none; }
@@ -2992,7 +2992,6 @@ button.av-order { width: 100%; font: inherit; font-weight: 700; text-align: left
 .lr-course .plus-tag.lr-plus { position: relative; z-index: 1; max-width: none; overflow: visible; margin: 10px 0 0; background: #0f2a1e; border-color: rgba(47, 208, 127, .5); color: #5be59f; }
 .rd-mod .plus-tag { margin-left: 8px; vertical-align: 1px; }
 .lr-mod-h .plus-tag { margin-top: 5px; }
-.av-chips .plus-tag { align-self: center; }
 
 .plus-cta { position: relative; display: flex; align-items: center; gap: 12px; width: 100%; min-height: 84px; padding: 14px 14px 14px 16px; overflow: hidden; text-align: start;
   border: 1px solid rgba(255, 255, 255, .08); border-radius: var(--r-md); color: #fff; cursor: pointer;
