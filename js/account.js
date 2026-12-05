@@ -75,7 +75,7 @@ const modeBtn = (mode, label) => `<button class="link-btn" data-act="acc-mode" d
 const consentBox = (id, text, act, icon, btn) => `<div class="pay-field"><div class="acc-consent"><input type="checkbox" id="${id}"><label for="${id}">${text}</label></div>
           <div class="acc-docs"><button type="button" class="link-btn" data-act="${act}">${small(icon, 16)} ${btn}</button></div></div>`;
 const docsBtns = `<div class="acc-docs"><button type="button" class="link-btn" data-act="acc-consent-doc">${small(I.shield, 16)} Согласие</button><button type="button" class="link-btn" data-act="acc-policy">${small(I.book, 16)} Политика</button></div>`;
-const localNote = `<div class="notice ok">${I.shield}<div><b>Аккаунт не обязателен.</b> Без него CABINA работает как раньше. Поездки, заработок, отвлечения и документы хранятся только в этом телефоне и на сервер не отправляются — с аккаунтом тоже.</div></div>`;
+const localNote = `<div class="notice ok">${I.shield}<div><b>Аккаунт нужен для подписки CABINA Плюс</b>, коллег и групп. Учёт поездок и часов работает и без него. Поездки, заработок, отвлечения и документы хранятся только в этом телефоне и на сервер не отправляются — с аккаунтом тоже.</div></div>`;
 
 function signedInHtml(colHtml) {
   // «Мои данные на сервере» (2.19.3 — вместо длинной плашки; с 2.21.2 — в группе «Документы», просьба Никиты);
