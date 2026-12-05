@@ -75,7 +75,7 @@ const modeBtn = (mode, label) => `<button class="link-btn" data-act="acc-mode" d
 const consentBox = (id, text, act, icon, btn) => `<div class="pay-field"><div class="acc-consent"><input type="checkbox" id="${id}"><label for="${id}">${text}</label></div>
           <div class="acc-docs"><button type="button" class="link-btn" data-act="${act}">${small(icon, 16)} ${btn}</button></div></div>`;
 const docsBtns = `<div class="acc-docs"><button type="button" class="link-btn" data-act="acc-consent-doc">${small(I.shield, 16)} Согласие</button><button type="button" class="link-btn" data-act="acc-policy">${small(I.book, 16)} Политика</button></div>`;
-const localNote = `<div class="notice ok">${I.shield}<div><b>Аккаунт нужен для подписки CABINA Плюс</b>, коллег и групп. Учёт поездок и часов работает и без него. Поездки, заработок, отвлечения и документы хранятся только в этом телефоне и на сервер не отправляются — с аккаунтом тоже.</div></div>`;
+const localNote = `<div class="notice ok">${I.shield}<div><b>Поездки и заработок — только в этом телефоне.</b> С аккаунтом тоже.</div></div>`;
 
 function signedInHtml(colHtml) {
   // «Мои данные на сервере» (2.19.3 — вместо длинной плашки; с 2.21.2 — в группе «Документы», просьба Никиты);
@@ -129,8 +129,8 @@ function formHtml() {
       </form>${errBox}${submitBtn('Сохранить пароль')}
       <div class="acc-docs"><button class="link-btn" data-act="acc-resend">Отправить код ещё раз</button>${modeBtn('login', 'Ко входу')}</div>`;
     default: return `${localNote}
-      <div class="panel"><div class="row"><span class="ico" style="--c:var(--night)">${I.info}</span><div class="grow"><div class="t1">Зачем аккаунт</div>
-        <div class="t2">С аккаунтом видно, кто из коллег в пути или на отдыхе (если они сами вам показывают), можно пригласить коллег и предложить идею. Персонаж и награды — тоже с аккаунтом.${SIGNUP_OPEN ? '' : ' Сейчас — по приглашению коллеги.'}</div></div></div></div>
+      <div class="panel"><div class="row"><span class="ico" style="--c:var(--night)">${I.info}</span><div class="grow"><div class="t1">Аккаунт нужен для</div>
+        <div class="t2">подписки CABINA Плюс, коллег и групп, персонажа и наград.${SIGNUP_OPEN ? '' : ' Сейчас — по приглашению коллеги.'}</div></div></div></div>
       <div class="acc-btns"><button class="btn btn-primary" data-act="acc-mode" data-mode="signup">Создать аккаунт</button>
         <button class="btn btn-ghost" data-act="acc-mode" data-mode="login">Войти</button></div>
       ${docsBtns}`;

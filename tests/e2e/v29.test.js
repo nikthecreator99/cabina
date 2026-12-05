@@ -105,7 +105,7 @@ test('без аккаунта приложение ничего не отпра�
   const row = page.locator('.screen [data-page=account]');
   assert.equal((await row.innerText()).trim(), 'Войти в аккаунт', 'без входа — одна строка «Войти в аккаунт» (2.19.3)');
   await row.click();
-  assert.match(await page.locator('.screen').innerText(), /Аккаунт нужен для подписки CABINA Плюс[\s\S]*только в этом телефоне/);
+  assert.match(await page.locator('.screen').innerText(), /только в этом телефоне[\s\S]*Аккаунт нужен для\s+подписки CABINA Плюс/);
   await page.locator('[data-act=acc-policy]').first().click();
   const doc = sheet(page);
   assert.match(await doc.innerText(), /Политика обработки персональных данных[\s\S]*Григорьев Никита Сергеевич[\s\S]*ИНН 291802561037[\s\S]*privacy@cabina-app\.ru/);
