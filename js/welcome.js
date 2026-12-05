@@ -1,5 +1,5 @@
 // Первый запуск «Свой машинист» (2.49, решение Никиты 29.11.2026: «нам очень нужны регистрации»).
-// Шаги: «Кто вы» (имя по желанию, должность, депо, часовой пояс) → персонаж (тот же редактор, что в Профиле, — welcomeAvatar* в avatar-edit.js) →
+// Шаги: «Кто вы» (имя или никнейм — обязательно с 2.53.3, просьба Никиты; депо — необязательно, должность, депо, часовой пояс) → персонаж (тот же редактор, что в Профиле, — welcomeAvatar* в avatar-edit.js) →
 // «Сохраните персонажа — создайте аккаунт» (что даёт аккаунт, «Создать аккаунт» / «Войти» / «Начать без аккаунта»).
 // Аккаунт по-прежнему не обязателен: учёт без него работает как раньше. Пока регистрация по приглашению (SIGNUP_OPEN = false) —
 // честно пишем, что нужен код от коллеги; откроют регистрацию — тот же экран работает без кода.
@@ -61,11 +61,12 @@ export function openWelcome(ctx) {
     const tz = S.settings.tz;
     return `<div class="wl-hero"><img src="icons/icon-192.png" alt="" width="72" height="72"><h2>CABINA</h2>
         <p>Часы, ночные, отдых и заработок локомотивной бригады — по ТК и норме вашего депо.</p></div>
-      <div class="pay-field"><label for="wl-name">Как вас зовут <span class="hint">· по желанию</span></label>
-        <input class="input" id="wl-name" maxlength="60" autocomplete="given-name" placeholder="Например, Иван" value="${esc(p.name || '')}"></div>
+      <div class="pay-field"><label for="wl-name">Как вас зовут</label>
+        <input class="input" id="wl-name" maxlength="60" autocomplete="nickname" placeholder="Имя или никнейм" aria-describedby="wl-name-why" aria-required="true" value="${esc(p.name || '')}">
+        <div class="hint" id="wl-name-why">Введите имя или никнейм, чтобы ваши коллеги смогли вас найти</div></div>
       <div class="pay-field"><div class="label" id="wl-role-l">Должность</div>
         <div class="seg accent" id="wl-role" role="group" aria-labelledby="wl-role-l">${[['assistant', 'Помощник машиниста'], ['driver', 'Машинист']].map(([k, v]) => `<button type="button" data-wl-role="${k}" aria-pressed="${(p.role || 'assistant') === k}">${v}</button>`).join('')}</div></div>
-      <div class="pay-field"><label for="wl-depot">Депо</label>
+      <div class="pay-field"><label for="wl-depot">Депо <span class="hint">(необязательно)</span></label>
         <input class="input" id="wl-depot" maxlength="60" autocomplete="off" placeholder="Например, ТЧЭ-12" value="${esc(p.depot || '')}"></div>
       <div class="pay-field"><label for="wl-tz">Часовой пояс</label>
         <select class="input" id="wl-tz">${ctx.tz.map(([v, l]) => `<option value="${esc(v)}"${v === tz ? ' selected' : ''}>${esc(l)}</option>`).join('')}</select>
@@ -120,6 +121,16 @@ export function openWelcome(ctx) {
     box.querySelector('#wl-main').scrollTop = 0;
   }
 
+  function nameOk() {
+    const inp = box.querySelector('#wl-name');
+    if (!inp) return true;
+    const ok = !!inp.value.trim();
+    inp.classList.toggle('err', !ok);
+    inp.setAttribute('aria-invalid', String(!ok));
+    box.querySelector('#wl-name-why')?.classList.toggle('warn', !ok);
+    if (!ok) inp.focus();
+    return ok;
+  }
   async function saveMe() {
     const name = (box.querySelector('#wl-name')?.value || '').trim().slice(0, 60);
     const depot = normDepot(box.querySelector('#wl-depot')?.value || '');
@@ -170,6 +181,8 @@ export function openWelcome(ctx) {
     switch (b.dataset.wl) {
       case 'back': if (i > 0) { if (step === 'avatar') cur = welcomeAvatarLook() || cur; i--; draw(); } return;
       case 'next':
+        // 2.53.3 (просьба Никиты): без имени или никнейма дальше нельзя — поле красное, подсказка жёлтая, курсор в поле
+        if (step === 'me' && !nameOk()) return;
         b.disabled = true;
         try {
           if (step === 'me') await saveMe();
@@ -183,7 +196,10 @@ export function openWelcome(ctx) {
     }
   });
   // ползунки редактора (возраст, ширина лица…) — как на экране «Мой персонаж»
-  box.addEventListener('input', (e) => { avatarInput(e.target); });
+  box.addEventListener('input', (e) => {
+    if (e.target.id === 'wl-name' && e.target.value.trim() && e.target.classList.contains('err')) nameOk();
+    avatarInput(e.target);
+  });
   box.addEventListener('change', (e) => { avatarChange(e); });
   draw();
   return el;

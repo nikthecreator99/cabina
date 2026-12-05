@@ -19,7 +19,20 @@ const profile = (page) => page.evaluate(async () => { const s = await import('./
 test('гость: «Кто вы» → персонаж → аккаунт с плюсами → «Начать без аккаунта» → «Быстрый старт» → карточка на главной', async () => {
   const { context, page, errors } = await openApp(env, { onboard: false, guest: true });
   await page.waitForSelector('#wl[data-step=me]');
-  assert.match(await text(page, '#wl'), /Часы, ночные, отдых и заработок[\s\S]*Как вас зовут · по желанию[\s\S]*Должность[\s\S]*Депо[\s\S]*Часовой пояс/);
+  assert.match(await text(page, '#wl'), /Часы, ночные, отдых и заработок[\s\S]*Как вас зовут[\s\S]*Введите имя или никнейм, чтобы ваши коллеги смогли вас найти[\s\S]*Должность[\s\S]*Депо \(необязательно\)[\s\S]*Часовой пояс/);
+  assert.doesNotMatch(await text(page, '#wl'), /по желанию/);
+  // 2.53.3: без имени дальше нельзя — поле красное, подсказка жёлтая, курсор в поле; пробелы не считаются
+  await page.fill('#wl-name', '   ');
+  await page.locator('[data-wl=next]').click();
+  await page.waitForTimeout(200);
+  assert.equal(await page.locator('#wl').getAttribute('data-step'), 'me');
+  assert.equal(await page.locator('#wl-name').getAttribute('aria-invalid'), 'true');
+  assert.ok(await page.locator('#wl-name.err').count());
+  assert.ok(await page.locator('#wl-name-why.warn').count());
+  assert.equal(await page.evaluate(() => document.activeElement?.id), 'wl-name');
+  await shot(page, '1-kto-vy-pusto');
+  await page.fill('#wl-name', 'И');
+  assert.equal(await page.locator('#wl-name.err').count(), 0);
   assert.doesNotMatch(await text(page, '#wl'), /Шестидневка|Пятидневка/);
   await shot(page, '1-kto-vy');
   await page.fill('#wl-name', 'Иван');
@@ -127,6 +140,7 @@ test('гость: «Кто вы» → персонаж → аккаунт с п�
 test('«Создать аккаунт» → форма регистрации; вернулся на главную — «Быстрый старт» один раз', async () => {
   const { context, page, errors } = await openApp(env, { onboard: false, guest: true });
   await page.waitForSelector('#wl[data-step=me]');
+  await page.fill('#wl-name', 'Ваня');
   await page.locator('[data-wl=next]').click();
   await page.waitForSelector('#wl[data-step=avatar]');
   await page.locator('[data-wl=next]').click();
@@ -153,6 +167,7 @@ test('ссылка-приглашение при первом запуске: с
   await page.goto(env.url + '#invite=7F3A9C21B4');
   await page.waitForSelector('#wl[data-step=me]');
   assert.equal(new URL(page.url()).hash, '');
+  await page.fill('#wl-name', 'Ваня');
   await page.locator('[data-wl=next]').click();
   await page.waitForSelector('#wl[data-step=avatar]');
   await page.locator('[data-wl=next]').click();
@@ -168,6 +183,7 @@ test('ссылка-приглашение при первом запуске: с
 test('«Быстрый старт»: поездки из «Блокнота машиниста» — шаг засчитан, дальше ставка', async () => {
   const { context, page, errors } = await openApp(env, { onboard: false, guest: true });
   await page.waitForSelector('#wl[data-step=me]');
+  await page.fill('#wl-name', 'Ваня');
   await page.locator('[data-wl=next]').click();
   await page.waitForSelector('#wl[data-step=avatar]');
   await page.locator('[data-wl=next]').click();
@@ -192,6 +208,7 @@ test('«Быстрый старт»: поездки из «Блокнота ма
 test('«Быстрый старт»: ставка по PDF листка — подставили, «Быстрый старт» закончился сам', async () => {
   const { context, page, errors } = await openApp(env, { onboard: false, guest: true });
   await page.waitForSelector('#wl[data-step=me]');
+  await page.fill('#wl-name', 'Ваня');
   await page.locator('[data-wl=next]').click();
   await page.waitForSelector('#wl[data-step=avatar]');
   await page.locator('[data-wl=next]').click();
@@ -234,6 +251,7 @@ test('320 px, очень крупный текст, обе темы: все ша
     await page.waitForSelector('#wl[data-step=me]');
     assert.ok(await fits(page), `${theme}: «Кто вы»`);
     await shot(page, `320-${theme}-1`);
+    await page.fill('#wl-name', 'Ваня');
     await page.locator('[data-wl=next]').click();
     await page.waitForSelector('#wl[data-step=avatar]');
     assert.ok(await fits(page), `${theme}: персонаж`);

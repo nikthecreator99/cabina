@@ -28,6 +28,7 @@ test('Safari: подсказка по панели и начало работы 
   await page.locator('.ig [data-first=close]').click();
   // 2.49: дальше — «Свой машинист»
   await page.waitForSelector('#wl[data-step=me]');
+  await page.fill('#wl-name', 'Ваня');
   await page.locator('[data-wl=next]').click();
   await page.waitForSelector('#wl[data-step=avatar]');
   await page.locator('[data-wl=next]').click();
@@ -54,6 +55,7 @@ test('Android: после системной установки — «Свой �
   await page.getByRole('button',{name:'Добавить на экран «Домой»'}).click();
   assert.equal(await page.locator('body').getAttribute('data-install-requested'),'yes');
   await page.waitForSelector('#wl[data-step=me]');
+  await page.fill('#wl-name', 'Ваня');
   await page.locator('[data-wl=next]').click();
   await page.waitForSelector('#wl[data-step=avatar]');
   await page.locator('[data-wl=next]').click();
