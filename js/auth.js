@@ -57,7 +57,7 @@ export const forget = () => {
     localStorage.removeItem('cabina-trip-notices'); // отметки «коллега в поездке» — тоже чужие данные
     localStorage.removeItem('cabina-ai-history');
     localStorage.removeItem('cabina-family-names'); // как я подписал близких в «Семье»
-    for (const key of Object.keys(localStorage)) if (key.startsWith('cabina-owned-')) localStorage.removeItem(key);
+    for (const key of Object.keys(localStorage)) if (key.startsWith('cabina-owned-') || key.startsWith('cabina-plus-')) localStorage.removeItem(key);
   } catch {}
 };
 
@@ -143,6 +143,9 @@ export const rpc = (name, args = {}) => withToken(`/rest/v1/rpc/${name}`, { body
 export const restGet = (path) => withToken(`/rest/v1/${path}`, { method: 'GET' });
 // CABINA AI (2.34): вопрос серверу помощника. Ответ нейросети ждём дольше обычного.
 export const askAi = (q) => withToken('/ai/v1/ask', { body: { q }, timeout: 45000 });
+// Оплата «CABINA Плюс» (server/pay): включена ли оплата (без входа) и create / check с ключом входа человека
+export const payStatus = () => call('/pay/v1/status', { method: 'GET' });
+export const payCall = (what, body) => withToken(`/pay/v1/${what}`, { body, timeout: 25000 });
 
 // ---------------------------------------------------------------- действия
 

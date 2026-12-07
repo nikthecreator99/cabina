@@ -1,9 +1,11 @@
 // «CABINA Плюс» (data/plus.html): страница подписки. Текст, цены, оферта и продавец — в самой разметке
-// (их видит и проверяющий платёжного сервиса без скриптов). Здесь — только «Назад», выбор срока и кнопка оплаты.
-// Оплата пока не подключена (PAY_LIVE = false): кнопка просит войти или честно говорит, что оплата подключается.
-// Подключать — вместе с учётом подписки на сервере и изменениями в Роскомнадзор (платёжный сервис — получатель данных).
-import { I } from './ui.js';
-import { session } from './auth.js';
+// (их видит и проверяющий платёжного сервиса без скриптов). Здесь — «Назад», выбор срока, оплата, «Мой Плюс» и,
+// у администратора, оплаты с чеками.
+// Оплата — через сервис оплаты на нашем сервере (server/pay → ЮKassa). Срок Плюса знает только сервер (my_plus).
+// PAY_LIVE = false: обычным людям кнопка честно говорит, что оплата подключается; администратор может платить, когда сервер
+// включён (тестовый магазин ЮKassa — PAY_MODE=test). Включать для всех — после изменения уведомления в Роскомнадзор.
+import { I, esc } from './ui.js';
+import { session, rpc, myRole, payStatus, payCall } from './auth.js';
 
 const PAY_LIVE = false;
 const fmt = (n) => n.toLocaleString('ru-RU').replace(/ /g, ' ') + ' ₽';
@@ -45,13 +47,115 @@ function update() {
   payTerm.textContent = plan().dataset.term;
   status.textContent = '';
 }
-// Пока оплата не подключена, кнопка честно отвечает: войти в аккаунт / оплата подключается. Денег не берём.
-pay.addEventListener('click', () => {
-  const signed = !!session()?.sub;
+// ---------------------------------------------------------------- состояние: вход, роль, включена ли оплата
+const P = { admin: false, mode: 'off', busy: false };
+const canPay = () => !!session()?.sub && P.mode !== 'off' && (PAY_LIVE || P.admin);
+const say = (text) => {
+  status.textContent = text;
   // ответ — над кнопкой, у выбора срока: прокрутить к нему
-  requestAnimationFrame(() => status.scrollIntoView({ block: 'center', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }));
-  if (!signed) { status.textContent = 'Чтобы оплатить, войдите в аккаунт CABINA: Настройки → «Настройки аккаунта». Подписка привязывается к аккаунту.'; return; }
-  if (!PAY_LIVE) { status.textContent = 'Оплата картой и через СБП подключается. Загляните чуть позже — деньги сейчас не списываются.'; return; }
+  requestAnimationFrame(() => status.scrollIntoView({ block: 'center', behavior: still.matches ? 'auto' : 'smooth' }));
+};
+const day = (iso) => new Date(iso).toLocaleDateString('ru-RU', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Europe/Moscow' });
+const TERM = { 30: '1 месяц', 90: '3 месяца', 180: '6 месяцев', 365: '1 год' };
+const RECEIPT = /^https:\/\/lknpd\.nalog\.ru\/api\/v1\/receipt\/[0-9]{10,12}\/[A-Za-z0-9]{4,40}\/print$/;
+const okOrder = (o) => o && typeof o === 'object' && typeof o.id === 'string' && TERM[o.days] && Number.isFinite(o.amount);
+
+pay.addEventListener('click', async () => {
+  if (P.busy) return;
+  if (!session()?.sub) { say('Чтобы оплатить, войдите в аккаунт CABINA: Настройки → «Настройки аккаунта». Подписка привязывается к аккаунту.'); return; }
+  if (!canPay()) { say('Оплата картой и через СБП подключается. Загляните чуть позже — деньги сейчас не списываются.'); return; }
+  P.busy = true; pay.disabled = true;
+  say(P.mode === 'test' ? 'Тестовый магазин ЮKassa: деньги не списываются. Переходим к оплате…' : 'Переходим на защищённую страницу ЮKassa…');
+  const r = await payCall('create', { days: Number(plan().dataset.days) });
+  const url = r?.ok ? r.data?.url : '';
+  if (typeof url === 'string' && /^https:\/\/([a-z0-9-]+\.)*yoomoney\.ru\//.test(url)) { location.assign(url); return; }
+  P.busy = false; pay.disabled = false;
+  const code = r?.data?.error;
+  say(!r ? 'Нет связи с сервером. Проверьте интернет и попробуйте ещё раз.'
+    : code === 'limit' ? 'Сегодня было много попыток оплаты. Попробуйте завтра или напишите нам: cabina.help@mail.ru.'
+    : code === 'auth' ? 'Вход в аккаунт устарел. Откройте CABINA, войдите снова и вернитесь сюда.'
+    : 'Не получилось начать оплату. Деньги не списаны — попробуйте ещё раз чуть позже.');
 });
+
+// ---------------------------------------------------------------- «Мой Плюс»: срок и оплаты (с чеком)
+const mine = document.querySelector('#plus-mine');
+async function loadMine() {
+  if (!session()?.sub) return;
+  const r = await rpc('my_plus');
+  if (!r?.ok || !r.data) return;   // старый сервер без шага 19 или нет связи — блока нет
+  const list = (Array.isArray(r.data.orders) ? r.data.orders : []).filter((o) => okOrder(o) && (o.status === 'paid' || o.status === 'refunded'));
+  const active = r.data.active === true && typeof r.data.until === 'string';
+  if (!active && !list.length) { mine.hidden = true; return; }
+  document.querySelector('#plus-until').innerHTML = active
+    ? `Действует до <b>${esc(day(r.data.until))}</b>`
+    : 'Сейчас не подключён';
+  document.querySelector('#plus-orders').innerHTML = list.length ? `<h3 class="plus-mine-h">Мои оплаты</h3><ul class="plus-orders">${list.map((o) => `
+    <li><span class="plus-o-main"><b>${esc(TERM[o.days])} · ${esc(fmt(o.amount))}${o.test ? ' <em class="plus-o-test">тест</em>' : ''}</b>
+      <small>${o.paid_at ? esc(day(o.paid_at)) : ''} · № ${esc(String(o.no || ''))}${o.status === 'refunded' ? ' · деньги возвращены' : ''}</small></span>
+      ${typeof o.receipt === 'string' && RECEIPT.test(o.receipt)
+        ? `<a class="plus-o-rc" href="${esc(o.receipt)}" target="_blank" rel="noopener noreferrer">Чек</a>`
+        : `<span class="plus-o-wait">чек готовится</span>`}</li>`).join('')}</ul>` : '';
+  mine.hidden = false;
+}
+
+// Вернулись со страницы ЮKassa: ?order=… — спрашиваем сервер, пока ЮKassa не ответит (до ~20 с)
+async function checkReturn() {
+  const id = new URLSearchParams(location.search).get('order');
+  if (!id) return;
+  history.replaceState(null, '', location.pathname);
+  if (!/^[0-9a-f-]{36}$/.test(id) || !session()?.sub) return;
+  say('Проверяем оплату…');
+  for (let i = 0; i < 8; i++) {
+    const r = await payCall('check', { order: id });
+    const st = r?.ok ? r.data?.status : null;
+    if (st === 'paid') { say('Оплачено. Спасибо! CABINA Плюс подключён.'); await loadMine(); return; }
+    if (st === 'canceled') { say('Оплата не прошла, деньги не списаны. Можно попробовать ещё раз.'); return; }
+    await new Promise((ok) => setTimeout(ok, 2500));
+  }
+  say('Платёж ещё обрабатывается. Обновите страницу через минуту — Плюс включится сам.');
+}
+
+// ---------------------------------------------------------------- администратор: режим оплаты, суммы, чеки «Мой налог»
+const adm = document.querySelector('#plus-adm');
+async function loadAdmin() {
+  const r = await rpc('admin_plus_orders');
+  if (!r?.ok || !r.data) return;
+  const list = (Array.isArray(r.data.orders) ? r.data.orders : []).filter(okOrder);
+  const mode = { off: 'выключена', test: 'тестовый магазин ЮKassa, деньги ненастоящие', live: 'настоящие деньги' }[P.mode];
+  adm.innerHTML = `<h2 id="adm-h" class="plus-h">Оплаты</h2>
+    <p class="plus-adm-sum">Видите только вы, как администратор.<br>Оплата: <b>${esc(mode)}</b>${PAY_LIVE ? '' : ' · для всех пока закрыта'}<br>
+      За месяц: <b>${esc(fmt(Number(r.data.month) || 0))}</b> · за год: <b>${esc(fmt(Number(r.data.year) || 0))}</b> (лимит самозанятого — 2,4 млн ₽)<br>
+      Без чека: <b>${esc(String(Number(r.data.no_receipt) || 0))}</b></p>
+    <p class="plus-adm-hint">Чек выбивайте в «Мой налог» в день оплаты: услуга — «Доступ к CABINA Плюс на …», сумма, покупатель — физлицо. Ссылку на чек («Поделиться» → «Скопировать») вставьте сюда — покупатель увидит её у своей оплаты.</p>
+    ${list.length ? `<ul class="plus-orders">${list.map((o) => `
+      <li class="plus-adm-o"><span class="plus-o-main"><b>${esc(TERM[o.days])} · ${esc(fmt(o.amount))}${o.test ? ' <em class="plus-o-test">тест</em>' : ''}</b>
+        <small>${o.paid_at ? esc(day(o.paid_at)) : ''} · № ${esc(String(o.no || ''))}${o.status === 'refunded' ? ' · возврат' : ''}${o.orphan ? ' · аккаунт удалён — верните деньги' : ''}</small></span>
+        <span class="plus-adm-rc"><input type="url" inputmode="url" placeholder="https://lknpd.nalog.ru/…" aria-label="Ссылка на чек № ${esc(String(o.no || ''))}" value="${esc(typeof o.receipt === 'string' ? o.receipt : '')}" data-order="${esc(o.id)}">
+        <button type="button" class="plus-adm-save" data-order="${esc(o.id)}">${o.receipt ? 'Сохранено' : 'Сохранить'}</button></span></li>`).join('')}</ul>`
+      : '<p class="plus-adm-hint">Оплат пока нет.</p>'}`;
+  adm.hidden = false;
+}
+adm.addEventListener('click', async (e) => {
+  const b = e.target.closest('.plus-adm-save');
+  if (!b) return;
+  const input = adm.querySelector(`input[data-order="${CSS.escape(b.dataset.order)}"]`);
+  const url = input.value.trim();
+  if (url && !RECEIPT.test(url)) { b.textContent = 'Не та ссылка'; input.focus(); return; }
+  b.disabled = true;
+  const r = await rpc('admin_plus_receipt', { p_order: b.dataset.order, p_url: url });
+  b.disabled = false;
+  b.textContent = r?.ok ? 'Сохранено' : 'Ошибка';
+});
+
+async function init() {
+  checkReturn();
+  if (!session()?.sub) return;
+  const [role, st] = await Promise.all([myRole(), payStatus()]);
+  P.admin = role === 'admin';
+  P.mode = st?.ok && ['test', 'live'].includes(st.data?.mode) ? st.data.mode : 'off';
+  loadMine();
+  if (P.admin) loadAdmin();
+}
 document.querySelectorAll('input[name=plan]').forEach((r) => r.addEventListener('change', update));
 update();
+init();

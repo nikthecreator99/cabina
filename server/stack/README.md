@@ -15,6 +15,7 @@
 | `/opt/cabina/mail/` | `server/mail/` | письма с кодом и значок для них |
 | `/opt/cabina/www/` | `cabina-site.sh` | сайт: `releases/<коммит>` и ссылка `current` |
 | `/opt/cabina/.env` | `make-env.sh`, `db-passwords.sh` | секреты (chmod 600): главный пароль базы, свои пароли входа и PostgREST, секрет токенов |
+| `/opt/cabina/pay/` | `server/pay/*.mjs` | оплата «CABINA Плюс» через ЮKassa (шаг 19, `server/pay/README.md`); ключи — в `.env` через `server/pay/setup.sh` |
 | `/opt/cabina/repo/` | `git clone` | открытый репозиторий, из него копируются файлы выше |
 
 Наружу открыты только 22 (SSH по ключу), 80 и 443. Порт базы не публикуется вовсе. Studio, хранилище файлов,

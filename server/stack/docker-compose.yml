@@ -159,24 +159,27 @@ services:
       YC_API_KEY: ${YC_API_KEY:-}
       YC_FOLDER_ID: ${YC_FOLDER_ID:-}
 
-  shop:
-    image: python:3.13-alpine
+  # Оплата «CABINA Плюс» через ЮKassa (server/pay, шаг 19). Ключи ЮKassa и ключ роли cabina_pay — только в .env (setup.sh).
+  # PAY_MODE: off — выключено, test — тестовый магазин (платит только администратор), live — настоящие деньги.
+  pay:
+    container_name: cabina-pay
+    image: node:22.20.0-alpine
     restart: unless-stopped
     <<: *logs
-    working_dir: /app
-    user: "1000:1000"
+    depends_on:
+      - rest
+    user: node
     read_only: true
-    command: ["python", "-B", "server.py"]
+    working_dir: /app
+    command: ["node", "server.mjs"]
     volumes:
-      - ./shop:/app:ro
-      - ./shop-catalog.json:/app-catalog.json:ro
-      - ./shop-data:/var/lib/shop
+      - ./pay:/app:ro
     environment:
-      SHOP_MODE: ${SHOP_MODE:-off}
-      SHOP_CATALOG: /app-catalog.json
-      ROBOKASSA_LOGIN: ${ROBOKASSA_LOGIN:-}
-      ROBOKASSA_PASSWORD1: ${ROBOKASSA_PASSWORD1:-}
-      ROBOKASSA_PASSWORD2: ${ROBOKASSA_PASSWORD2:-}
+      PAY_REST_URL: http://rest:3000
+      PAY_MODE: ${PAY_MODE:-off}
+      PAY_DB_TOKEN: ${PAY_DB_TOKEN:-}
+      YK_SHOP_ID: ${YK_SHOP_ID:-}
+      YK_SECRET_KEY: ${YK_SECRET_KEY:-}
 
   caddy:
     container_name: cabina-caddy
@@ -187,6 +190,7 @@ services:
       - auth
       - rest
       - ai
+      - pay
     ports:
       - "80:80"
       - "443:443"

@@ -3,13 +3,13 @@
 // отвечает только по найденным пунктам и показывает их; нет ответа в документах — так и говорит.
 //
 // Где: «Ещё», в самом верху, крупная плашка (aiCardHtml); экран вопросов — страница 'ai'.
-// Кто видит: этап 2 — только администратор (premiumOk). Перед открытием всем (этап 4) — уведомление в Роскомнадзор,
+// Кто видит: этап 2 — только администратор (adminOk). Перед открытием всем (этап 4) — уведомление в Роскомнадзор,
 // новая редакция согласия, и только потом показывать плашку всем с аккаунтом.
 // Данные: на сервер уходит только текст вопроса (сервер вырезает телефоны, почту, длинные номера; Яндекс запрос не
 // сохраняет). История вопросов — только в этом телефоне (localStorage, не в резервной копии), стирается при выходе.
 import { I, esc, pageHead, small, toast } from './ui.js';
 import { askAi, session } from './auth.js';
-import { premiumOk } from './avatar-edit.js';
+import { adminOk } from './avatar-edit.js';
 
 export const AI_Q_MAX = 500;
 const HIST_KEY = 'cabina-ai-history';
@@ -30,7 +30,7 @@ export function initAi(h) { rerender = h.rerender || rerender; }
 
 const S = { q: '', busy: false, cur: null, err: '', left: null };
 
-export const aiVisible = () => !!session() && premiumOk();
+export const aiVisible = () => !!session() && adminOk();
 
 // ---------------------------------------------------------------- история (только в телефоне)
 

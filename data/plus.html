@@ -15,6 +15,12 @@
   </div>
 </section>
 
+<section class="plus-mine" id="plus-mine" hidden aria-labelledby="mine-h">
+  <h2 id="mine-h" class="plus-h">Мой Плюс</h2>
+  <p class="plus-until" id="plus-until"></p>
+  <div id="plus-orders"></div>
+</section>
+
 <section class="plus-feats" aria-label="Что входит в Плюс">
   <details class="plus-feat" style="--c:#4aa8ff">
     <summary><span class="plus-ico"><img src="../icons/plus/ico-slip.webp" alt="" width="32" height="32" decoding="async"></span><span class="plus-feat-txt"><b>Проверка расчётного листка</b><small>Зарплата по строкам и сверка</small></span></summary>
@@ -50,13 +56,13 @@
   <h2 id="price" class="plus-h">Выберите тариф</h2>
   <p class="plus-h-sub">Все возможности в каждом тарифе</p>
   <div class="plus-plans" role="radiogroup" aria-label="Срок подписки">
-    <label class="plus-plan"><input type="radio" name="plan" value="m1" data-price="149" data-term="1 месяц"><span class="plus-radio" aria-hidden="true"></span>
+    <label class="plus-plan"><input type="radio" name="plan" value="m1" data-days="30" data-price="149" data-term="1 месяц"><span class="plus-radio" aria-hidden="true"></span>
       <span class="plus-plan-name">1 месяц</span><span class="plus-plan-price">149 ₽</span></label>
-    <label class="plus-plan"><input type="radio" name="plan" value="m3" data-price="399" data-term="3 месяца"><span class="plus-radio" aria-hidden="true"></span>
+    <label class="plus-plan"><input type="radio" name="plan" value="m3" data-days="90" data-price="399" data-term="3 месяца"><span class="plus-radio" aria-hidden="true"></span>
       <span class="plus-plan-name">3 месяца</span><span class="plus-plan-price">399 ₽</span><span class="plus-plan-sub">133 ₽/мес <em>−11 %</em></span></label>
-    <label class="plus-plan"><input type="radio" name="plan" value="m6" data-price="699" data-term="6 месяцев" checked><span class="plus-radio" aria-hidden="true"></span>
+    <label class="plus-plan"><input type="radio" name="plan" value="m6" data-days="180" data-price="699" data-term="6 месяцев" checked><span class="plus-radio" aria-hidden="true"></span>
       <span class="plus-plan-name">6 месяцев</span><span class="plus-plan-price">699 ₽</span><span class="plus-plan-sub">117 ₽/мес <em>−22 %</em></span></label>
-    <label class="plus-plan"><input type="radio" name="plan" value="m12" data-price="1190" data-term="1 год"><span class="plus-radio" aria-hidden="true"></span>
+    <label class="plus-plan"><input type="radio" name="plan" value="m12" data-days="365" data-price="1190" data-term="1 год"><span class="plus-radio" aria-hidden="true"></span>
       <span class="plus-plan-flag">Выгоднее всего</span><span class="plus-plan-name">1 год</span><span class="plus-plan-price">1 190 ₽</span><span class="plus-plan-sub">99 ₽/мес <em>−33 %</em></span></label>
   </div>
   <p class="plus-once">Разовая оплата картой или СБП,<br>без автопродления</p>
@@ -69,7 +75,7 @@
     <ol class="plus-steps">
       <li>Войдите в аккаунт CABINA (почта и пароль) — подписка привязывается к аккаунту.</li>
       <li>Выберите тариф и нажмите «Оплатить». Оплата — банковской картой или через СБП на защищённой странице платёжного сервиса ЮKassa.</li>
-      <li>Плюс включается сразу после оплаты в этом аккаунте. Чек придёт на вашу почту. Сменили телефон — войдите в тот же аккаунт.</li>
+      <li>Плюс включается сразу после оплаты в этом аккаунте. Чек самозанятого появится здесь же, в «Мои оплаты». Сменили телефон — войдите в тот же аккаунт.</li>
     </ol>
   </details>
   <a href="oferta.html" id="terms">Публичная оферта</a>
@@ -79,6 +85,8 @@
   </details>
   <a href="shop-privacy.html">Политика обработки персональных данных</a>
 </nav>
+
+<section class="plus-adm" id="plus-adm" hidden aria-labelledby="adm-h"></section>
 
 <footer class="plus-card plus-seller" id="seller">
   <h2>Продавец</h2>

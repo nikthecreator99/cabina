@@ -4,31 +4,33 @@
 import { I, esc, small, toast, confirmDialog, plural } from './ui.js';
 import { S, saveProfile } from './store.js';
 import * as A from './avatar.js';
-import { session, myRole, API, accessToken } from './auth.js';
+import { session, myRole, rpc } from './auth.js';
 import { countOf } from './awards.js';
 
-// ---- Премиум. Код открытый, поэтому это удобство для разработчика, а не защита: платного здесь ничего нет.
+// ---- Премиум. Сохранить премиум-детали можно с CABINA Плюс (срок знает сервер, my_plus) или администратору.
+// Отметки в телефоне — только удобство: карточку для коллег сервер всё равно проверяет сам (save_card снимает премиум без Плюса).
 const PREM_KEY = 'cabina-premium-dev';
+const PLUS_KEY = (sub) => 'cabina-plus-' + sub;
 function ownedItems() {
   try {
     const value=JSON.parse(localStorage.getItem('cabina-owned-'+session()?.sub));
     return Array.isArray(value)?value:[];
   }catch{return [];}
 }
-async function refreshOwned(){
-  const uid=session()?.sub;
-  if(!uid)return;
-  const token=await accessToken();
-  if(!token)return;
-  const r=await fetch(API+'/shop/v1/owned',{headers:{Authorization:'Bearer '+token},cache:'no-store'});
-  if(r.ok){
-    const {owned}=await r.json();
-    if(session()?.sub===uid && Array.isArray(owned))localStorage.setItem('cabina-owned-'+uid,JSON.stringify(owned));
-  }
+// До какого времени Плюс — как ответил сервер. Нет ответа (нет связи, старый сервер) — оставляем как было.
+async function refreshPlus() {
+  const uid = session()?.sub;
+  if (!uid) return;
+  const r = await rpc('my_plus');
+  if (!r?.ok || session()?.sub !== uid) return;
+  const until = r.data?.active && typeof r.data.until === 'string' ? r.data.until : '';
+  if (until) localStorage.setItem(PLUS_KEY(uid), until); else localStorage.removeItem(PLUS_KEY(uid));
 }
-export function premiumOk() {
-  try { const s = session(); return !!s && localStorage.getItem(PREM_KEY) === s.sub; } catch { return false; }
+export function plusActive() {
+  try { const s = session(); const t = s && Date.parse(localStorage.getItem(PLUS_KEY(s.sub)) || ''); return !!t && t > Date.now(); } catch { return false; }
 }
+export const adminOk = () => { try { const s = session(); return !!s && localStorage.getItem(PREM_KEY) === s.sub; } catch { return false; } };
+export function premiumOk() { return adminOk() || plusActive(); }
 // Запомнить права по роли, которую уже прислал сервер (вход, «Настройки аккаунта»). Нет ответа — оставляем как было.
 export function notePremium(role) {
   try {
@@ -43,7 +45,7 @@ export function notePremium(role) {
 export async function refreshPremium() {
   try {
     if (!session()) { localStorage.removeItem(PREM_KEY); return; }
-    await Promise.all([myRole().then(notePremium),refreshOwned()]);
+    await Promise.all([myRole().then(notePremium), refreshPlus()]);
   } catch {}
 }
 
@@ -52,7 +54,7 @@ export const invitedCount = () => countOf('invited').n;
 // 2.32.1 (Никита): администратор может надеть любую вещь, в том числе за приглашения. Как и Премиум — удобство
 // для разработчика по роли с сервера (код открытый), а не защита: настоящих приглашений это не прибавляет
 const ADMIN_ALL = 1000;
-const rewardsOpen = () => (premiumOk() ? ADMIN_ALL : invitedCount());
+const rewardsOpen = () => (adminOk() ? ADMIN_ALL : invitedCount());
 // Что можно сохранить и показать коллегам: Премиум (пока — только администратор) и открытые вещи за приглашения (их — только за приглашения)
 export const avatarRights = () => ({ premium: premiumOk(), owned: ownedItems(), invited: rewardsOpen() });
 // Вещи за приглашения Премиум не открывает (2.21): только засчитанные приглашения; администратор (2.32.1) — любые

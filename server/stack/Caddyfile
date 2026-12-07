@@ -45,7 +45,7 @@ www.cabina-app.ru {
 	redir https://cabina-app.ru{uri} permanent
 }
 
-# Сервер аккаунтов: наружу только /auth/v1/*, /rest/v1/* и /ai/v1/* (CABINA AI), остальное — 404.
+# Сервер аккаунтов: наружу только /auth/v1/*, /rest/v1/*, /ai/v1/* (CABINA AI) и /pay/v1/* (оплата Плюса), остальное — 404.
 api.cabina-app.ru {
 	import secure
 	header Permissions-Policy "camera=(), microphone=(), geolocation=(), payment=(), usb=()"
@@ -86,12 +86,15 @@ api.cabina-app.ru {
 			import nocors
 		}
 	}
-	# Магазин оформления (2.42): заказы и покупки, server/shop. Сервис сам CORS-заголовков не ставит.
-	handle_path /shop/v1/* {
+	# Оплата «CABINA Плюс» (шаг 19, server/pay): /status, /create, /check — из приложения; /notify — уведомления ЮKassa
+	# (сервис сам пускает только адреса ЮKassa — адрес берёт из X-Forwarded-For, который ставит Caddy).
+	handle_path /pay/v1/* {
 		request_body {
 			max_size 16KB
 		}
-		reverse_proxy shop:8788
+		reverse_proxy pay:8789 {
+			import nocors
+		}
 	}
 	# CABINA AI (шаг 15): вопрос → сервер помощника. Ключ входа человека он проверяет через PostgREST.
 	handle_path /ai/v1/* {

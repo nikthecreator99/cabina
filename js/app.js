@@ -18,7 +18,7 @@ import { lockOn, lockScreen, initLock, openLockSettings } from './lock.js';
 import { initMoney, applyMoney, toggleMoney, eyeBtn, flipOn, setFlip } from './money.js';
 import { renderWork, renderRoutes, renderTariffs, renderHouses, workClick, workChange, openTariffSection } from './work.js';
 import { renderProfile, renderProfileEdit, profileClick, profileChange } from './profile.js';
-import { renderAvatarEdit, avatarClick, avatarInput, avatarChange, premiumOk, refreshPremium, hasAvatar, avatarRights, resumeAvatarEditor } from './avatar-edit.js';
+import { renderAvatarEdit, avatarClick, avatarInput, avatarChange, premiumOk, adminOk, refreshPremium, hasAvatar, avatarRights, resumeAvatarEditor } from './avatar-edit.js';
 import { avatarSvg, normalizeAvatar } from './avatar.js';
 import { renderStats, statsClick, statsTap, statsAt } from './stats.js';
 import { renderGrowth, growthClick } from './growth.js';
@@ -54,7 +54,7 @@ import { initNotices, bellHtml, renderNotices, noticesEnter, noticesClick, notic
 import { initSupport, renderSupport, supportEnter, supportClick, supportRowHtml, loadSupport, checkAdminSupport } from './support.js';
 import { initLearn, renderLearn, renderLearnRoad, renderLearnModules, renderLearnMe, learnClick, learnAfter, learnResume, streakNagHtml, streakNudgeNow, streakClick } from './learn.js';
 
-export const VERSION = '2.53.3';
+export const VERSION = '2.54.0';
 const app = document.getElementById('app');
 // tab — вкладка нижнего меню; pages — открытые поверх неё экраны (последний — текущий)
 const V = { tab: 'home', pages: [], y: 2026, m: 10, extra: null, notesQ: '', tripQ: '', phonesQ: '', phonesGroup: null, sel: null, helpQ: '', helpOpen: new Set() };
@@ -690,7 +690,7 @@ function pokeNotices(now) {
   lastPoke = Date.now();
   loadIdeas();
   loadSupport();
-  if (premiumOk()) { checkAdminIdeas(); checkAdminSupport(); }
+  if (adminOk()) { checkAdminIdeas(); checkAdminSupport(); }
 }
 // На вкладке «Профиль» — лицо персонажа вместо значка (рисуется заново, только если персонаж изменился)
 let tabFace = { key: null, icon: null };
@@ -778,7 +778,7 @@ function go(name) {
   if (name === 'invites') loadInvites({ force: true });
   if (name === 'ideas') loadIdeas({ force: true });
   if (name === 'ai') aiEnter();
-  if (name === 'notices') { loadColleagues({ force: true }); if (premiumOk()) { checkAdminIdeas({ force: true }); checkAdminSupport({ force: true }); } noticesEnter(); }
+  if (name === 'notices') { loadColleagues({ force: true }); if (adminOk()) { checkAdminIdeas({ force: true }); checkAdminSupport({ force: true }); } noticesEnter(); }
   V.pages.push(name);
   // наверх — до отрисовки (2.24.5): новый экран может сам прокрутиться к нужному месту (дорога курса — к своему уроку),
   // и тогда первый кадр сразу правильный, без мелькания верха экрана
@@ -837,7 +837,7 @@ onChange(() => rerender());
 initInvites({ rerender });
 initIdeas({ rerender });
 initAi({ rerender });
-initNotices({ rerender, isAdmin: premiumOk });
+initNotices({ rerender, isAdmin: adminOk });
 // вопрос ушёл в поддержку — поле «Помощи» очищаем: вернувшись, человек видит «Мои обращения», а не тот же вопрос
 initSupport({ rerender, go, version: VERSION, sent: () => { V.helpQ = ''; V.helpAsk = null; } });
 initLearn({ rerender, go });
