@@ -10,7 +10,7 @@
 --   private.plus        — до какого времени у человека Плюс.
 -- Почты, имени, данных карты здесь нет. Администратор видит заказы без почты и id покупателя.
 -- Удаление аккаунта стирает срок Плюса, а оплаченные заказы остаются без связи с человеком (дата, срок, сумма, номер
--- платежа, ссылка на чек) — это учёт доходов самозанятого; через 5 лет стираются. Неоплаченные — через 30 дней.
+-- платежа, ссылка на чек) — это учёт доходов самозанятого; через 3 года стираются. Неоплаченные — через 30 дней.
 --
 -- Кто что видит: таблицы в схеме private — напрямую их не видит никто (ни anon, ни authenticated).
 -- Человек — свои заказы и срок через my_plus. Сервис оплаты — отдельная роль cabina_pay (свой ключ, не service_role):
@@ -283,7 +283,7 @@ language plpgsql security definer set search_path = '' as $$
 begin
   perform private.cleanup_logs_0018();
   delete from private.plus_orders where status in ('new', 'pending', 'canceled') and created_at < now() - interval '30 days';
-  delete from private.plus_orders where user_id is null and coalesce(paid_at, created_at) < now() - interval '5 years';
+  delete from private.plus_orders where user_id is null and coalesce(paid_at, created_at) < now() - interval '3 years';
 end $$;
 
 -- ---------------------------------------------------------------- права на функции
