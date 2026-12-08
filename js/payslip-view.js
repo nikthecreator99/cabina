@@ -118,7 +118,7 @@ export function payoutHtml(pay, s, source, names) {
   if (pay.cash) rows.push(['Через кассу', pay.cash, '']);
   return `<section class="ps-block" data-payout><h3>Как пришли деньги</h3><ul class="ps-parts">${rows.map(([t, v, h]) =>
     `<li class="ps-part"><span class="ps-part-name">${esc(t)}${h ? `<small>${esc(h)}</small>` : ''}</span><span class="ps-part-sum"><b class="money">${rub(v)}</b></span></li>`).join('')}</ul>
-    ${pay.bank > 0 && (pay.advance || pay.paid.length) ? `<p class="hint ps-pending">Уже перечислено <span class="money">${rub(Math.round((pay.total - pay.bank - (pay.cash || 0)) * 100) / 100)}</span>. Ещё <span class="money">${rub(pay.bank)}</span> листок называет «К перечислению через банк» — обычно они приходят в ближайший день зарплаты. Если и после него их нет на карте, спросите в бухгалтерии.</p>` : ''}
+    ${pay.bank > 0 && (pay.advance || pay.paid.length) ? `<p class="hint ps-pending">Уже перечислено <span class="money">${rub(Math.round((pay.total - pay.bank - (pay.cash || 0)) * 100) / 100)}</span>. Ещё <span class="money">${rub(pay.bank)}</span> листок называет «К перечислению через банк».</p>` : ''}
     <p class="hint">В листке аванс и зарплата стоят в колонке «Удержано и перечислено» — это ваши деньги, а не удержания.${fin(s.deducted) ? ` Настоящие удержания (НДФЛ, профсоюз, взносы) — <span class="money">${rub(pay.withheld)}</span>.` : ''}</p></section>`;
 }
 
