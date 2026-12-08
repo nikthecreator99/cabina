@@ -42,7 +42,7 @@ export function slipFacts(sheet, payout) {
       sub: fin(sheet.norm) ? 'норма ' + n2(sheet.norm) + ' ч' + (over > 0 ? ' · сверх нормы ' + n2(over) + ' ч' : over < 0 ? ' · до нормы ' + n2(-over) + ' ч' : ' · ровно норма') : ''});
   }
   if (fin(payout?.total, sheet.worked) && sheet.worked > 0) out.push({key: 'hour', label: 'Час на руки', value: rub(payout.total / sheet.worked), money: true,
-    sub: 'в среднем: на руки / отработанные часы' + (fin(sheet.rate) ? ' · тариф ' + rub(sheet.rate) : '')});
+    sub: 'в среднем: на руки (с компенсациями) / отработанные часы' + (fin(sheet.rate) ? ' · тариф ' + rub(sheet.rate) : '')});
   const night = cur.filter(r => /^023/.test(r.code));
   const nightH = night.reduce((a, r) => a + (Number.isFinite(r.hours) ? r.hours : 0), 0);
   if (night.length && nightH > 0) out.push({key: 'night', label: 'Ночные', value: n2(nightH) + ' ч', sub: 'доплата ' + rub(cents(night)), subMoney: true});
@@ -56,12 +56,14 @@ export function slipFacts(sheet, payout) {
 // Итог проверки одной фразой: сколько сошлось, сколько нет и сколько по одному листку не проверить.
 export function verdict(checks, items) {
   const all = [...checks.filter(x => !x.code), ...items];
-  const c = {ok: 0, approx: 0, diff: 0, none: 0};
+  const c = {ok: 0, approx: 0, diff: 0, ask: 0, none: 0};
   for (const x of all) c[x.status in c ? x.status : 'none']++;
   const checked = c.ok + c.approx + c.diff;
   if (c.diff) return {tone: 'bad', counts: c, title: c.diff === 1 ? 'Нашли расхождение' : 'Нашли расхождения: ' + c.diff,
     text: 'Ниже — формула по каждой строке. Покажите её расчётчику: так проще разобраться, чем «на словах».'};
   if (!checked) return {tone: 'none', counts: c, title: 'Проверить не получилось', text: 'В листке не нашлось строк с часами, ставкой и итогами. Попробуйте исходный PDF.'};
+  if (c.ask) return {tone: 'warn', counts: c, title: c.ask === 1 ? 'Есть вопрос расчётчику' : 'Есть вопросы расчётчику: ' + c.ask,
+    text: 'Формулы сходятся' + (c.approx ? ' (' + c.approx + ' — с точностью до рубля)' : '') + ', но ' + (c.ask === 1 ? 'одно место стоит' : 'несколько мест стоит') + ' уточнить. Они ниже, в группе «Вопросы расчётчику», — с пунктом закона и формулой.'};
   if (c.approx) return {tone: 'warn', counts: c, title: 'Почти всё сходится',
     text: 'Проверили ' + checked + ' ' + plural(checked, 'строку', 'строки', 'строк') + ' и итогов. ' + c.approx + ' — с точностью до рубля или по процентам, которых нет в листке.'};
   return {tone: 'ok', counts: c, title: 'Ошибок не нашли', text: 'Проверили ' + checked + ' ' + plural(checked, 'строку', 'строки', 'строк') + ' и итогов — всё сходится до копейки.'};
@@ -76,14 +78,14 @@ export function plural(n, one, few, many) {
 
 const ICON = {ok: '✓', warn: '≈', bad: '!', none: '?'};
 export function verdictHtml(v) {
-  const {ok, approx, diff, none} = v.counts, total = ok + approx + diff + none || 1;
+  const {ok, approx, diff, none} = v.counts, ask = v.counts.ask || 0, total = ok + approx + diff + ask + none || 1;
   const seg = (k, n) => n ? `<i class="ps-seg ps-seg-${k}" style="flex-grow:${n}"></i>` : '';
   const leg = (k, n, label) => n ? `<li><i class="ps-dot ps-seg-${k}"></i>${label} <b>${n}</b></li>` : '';
   return `<div class="ps-verdict ps-v-${v.tone}" data-verdict="${v.tone}">
     <span class="ps-v-ico" aria-hidden="true">${ICON[v.tone]}</span>
     <div class="ps-v-copy"><strong>${esc(v.title)}</strong><p>${esc(v.text)}</p></div>
-    <div class="ps-bar" role="img" aria-label="${esc(`Сошлось ${ok}, приблизительно ${approx}, не сошлось ${diff}, не проверить по листку ${none} из ${total}`)}">${seg('ok', ok)}${seg('approx', approx)}${seg('diff', diff)}${seg('none', none)}</div>
-    <ul class="ps-legend">${leg('ok', ok, 'Сошлось')}${leg('approx', approx, 'Приблизительно')}${leg('diff', diff, 'Не сошлось')}${leg('none', none, 'Не проверить по листку')}</ul>
+    <div class="ps-bar" role="img" aria-label="${esc(`Сошлось ${ok}, приблизительно ${approx}, не сошлось ${diff}, вопросов ${ask}, не проверить по листку ${none} из ${total}`)}">${seg('ok', ok)}${seg('approx', approx)}${seg('diff', diff)}${seg('ask', ask)}${seg('none', none)}</div>
+    <ul class="ps-legend">${leg('ok', ok, 'Сошлось')}${leg('approx', approx, 'Приблизительно')}${leg('diff', diff, 'Не сошлось')}${leg('ask', ask, 'Вопросы')}${leg('none', none, 'Не проверить по листку')}</ul>
   </div>`;
 }
 
@@ -95,6 +97,29 @@ export function breakdownHtml(b, gross) {
   const note = Number.isFinite(gross) && Math.abs(gross - b.total) >= 0.01 ? '<p class="hint">Перерасчёты прошлых месяцев с минусом в полосе не показаны.</p>' : '';
   return `<section class="ps-block" data-breakdown><h3>Из чего сложилась зарплата</h3>
     <div class="ps-bar ps-bar-big" role="img" aria-label="Доли начислений">${bar}</div><ul class="ps-parts">${rows}</ul>${note}</section>`;
+}
+
+// Как пришли деньги (2.53.4): аванс, зарплата, отдельные перечисления и остаток — каждое отдельной строкой.
+export function payoutHtml(pay, s, source, names) {
+  if (!fin(pay?.total)) return '';
+  const rows = [];
+  if (pay.advance) rows.push(['Аванс', pay.advance, '']);
+  const main = pay.paid.filter(p => p.amount > 0 && !source(p.amount)).sort((a, b) => b.amount - a.amount)[0];
+  for (const p of [...pay.paid].sort((a, b) => (b === main) - (a === main))) {
+    const src = source(p.amount);
+    rows.push(p === main ? ['Зарплата', p.amount, 'строка ' + p.code] :
+      [src ? names(src.row) : 'Отдельное перечисление', p.amount, (src ? 'похоже, ' + src.row.code + (src.taxed ? ' минус 13 % НДФЛ' : '') + ' · ' : '') + 'строка ' + p.code]);
+  }
+  if (pay.bank) {
+    const src = source(pay.bank);
+    rows.push([main || pay.paid.length ? 'Ещё должны перечислить через банк' : 'Зарплата через банк', pay.bank,
+      (src ? 'похоже, это ' + names(src.row).toLowerCase() + ' (' + src.row.code + ')' + (src.taxed ? ' минус 13 % НДФЛ' : '') + ' · ' : '') + 'проверьте, пришли ли']);
+  }
+  if (pay.cash) rows.push(['Через кассу', pay.cash, '']);
+  return `<section class="ps-block" data-payout><h3>Как пришли деньги</h3><ul class="ps-parts">${rows.map(([t, v, h]) =>
+    `<li class="ps-part"><span class="ps-part-name">${esc(t)}${h ? `<small>${esc(h)}</small>` : ''}</span><span class="ps-part-sum"><b class="money">${rub(v)}</b></span></li>`).join('')}</ul>
+    ${pay.bank > 0 && (pay.advance || pay.paid.length) ? `<p class="hint ps-pending">Уже перечислено <span class="money">${rub(Math.round((pay.total - pay.bank - (pay.cash || 0)) * 100) / 100)}</span>. Ещё <span class="money">${rub(pay.bank)}</span> листок называет «К перечислению через банк».</p>` : ''}
+    <p class="hint">В листке аванс и зарплата стоят в колонке «Удержано и перечислено» — это ваши деньги, а не удержания.${fin(s.deducted) ? ` Настоящие удержания (НДФЛ, профсоюз, взносы) — <span class="money">${rub(pay.withheld)}</span>.` : ''}</p></section>`;
 }
 
 export function factsHtml(facts) {

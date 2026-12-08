@@ -2,7 +2,7 @@
 import * as db from './db.js';
 import { tripStats, parseLocal, MIN, legsOf, hasLegs, PENDING_MAX } from './calc.js';
 import { payCfg, overRestIntervals } from './pay.js';
-import { bonusRecordId, isBonusRecord, meanBonus, summarizeBonus } from './payslip-bonus.js';
+import { bonusRecordId, isBonusRecord, meanBonus, summarizeBonus, isSheetRecord, sheetRecordId, cleanSheet } from './payslip-bonus.js';
 import { emptyLearn, normalizeLearn } from './learn-state.js';
 import { setNormWeek, normWeekOf } from './calendar.js';
 
@@ -23,7 +23,7 @@ export const S = {
   contacts: [], // записная книжка «Телефоны»: [{ id, group, name, who, phones: [], note, createdAt, updatedAt }], только в этом телефоне
   contactGroups: [], // названия групп «Телефонов», запоминаются для следующих номеров
   learn: emptyLearn(), // «Обучение» (2.23.0): прогресс курсов, серия, заморозки — только в этом телефоне (learn-state.js)
-  bonusRecords: [], bonusEstimate: null,
+  bonusRecords: [], bonusEstimate: null, payslips: [],
   onboarded: false,
 };
 
@@ -328,6 +328,23 @@ export const textSize = (v = S.settings?.textSize) => (TEXT_SIZES.some((x) => x.
 function readBonusRecords(meta) {
   S.bonusRecords = meta.filter(r => isBonusRecord(r.id));
   S.bonusEstimate = meanBonus(S.bonusRecords);
+  S.payslips = meta.filter(r => isSheetRecord(r.id) && cleanSheet(r.sheet)).sort((a, b) => (a.id < b.id ? 1 : -1));
+}
+
+// Сохранённые листки (2.53.4): один на месяц, новый за тот же месяц заменяет старый. Свои данные — без подписки тоже.
+export async function savePayslipSheet(sheet, ocr = false) {
+  const clean = cleanSheet(sheet), id = sheetRecordId(clean?.period);
+  if (!id || !clean.rows.length) return null;
+  try {
+    await db.put('meta', { id, sheet: clean, ocr: !!ocr, savedAt: new Date().toISOString() });
+    readBonusRecords(await db.getAll('meta'));
+  } catch { return null; }
+  return id;
+}
+export async function forgetPayslipSheet(id) {
+  if (!isSheetRecord(id)) return;
+  await db.write([{ store: 'meta', del: id }]);
+  readBonusRecords(await db.getAll('meta'));
 }
 
 export async function rememberPayslipBonus(sheet, replacedPeriod = null) {

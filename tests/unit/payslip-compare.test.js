@@ -14,10 +14,11 @@ test('сверка за месяц делит ночную поездку на �
   assert.equal(compare({...sheet,rows:[]}).rows.find(r=>r.title==='Ночные часы').status,'unknown');
 });
 
-test('на руки включает аванс и окончательную выплату, исключает сторонние перечисления',()=>{
+test('на руки: аванс, разовые выплаты 881* и остаток — деньги человеку, удержания — только налог и 9xx',()=>{
   const deduction=(code,amount)=>({kind:'deductions',code,amount});
-  const sheet={rows:[deduction('880A',20),deduction('880A',-2),deduction('881A',5)],deducted:23,bank:60,cash:3,gross:86};
-  assert.equal(takeHome(sheet).total,81);
+  const sheet={rows:[deduction('880A',20),deduction('880A',-2),deduction('881A',5),deduction('883A',10),deduction('902A',1)],deducted:34,bank:60,cash:3,gross:97};
+  const t=takeHome(sheet);
+  assert.equal(t.total,86);assert.equal(t.advance,18);assert.equal(t.withheld,11);assert.deepEqual(t.paid.map(p=>p.code),['881A']);
   assert.equal(takeHome({...sheet,unread:1}).total,null);
   assert.equal(takeHome({...sheet,cash:null}).total,null);
 });
