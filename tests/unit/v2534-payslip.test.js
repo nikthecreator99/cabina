@@ -28,7 +28,7 @@ test('на руки — аванс, зарплата 881A, отдельные в
   assert.equal(payoutSource(9,s).row.code,'401A','8816 = проценты 401A минус 13 % НДФЛ');
   assert.equal(payoutSource(870,s).row.code,'349P','остаток через банк = возмещение жилья минус НДФЛ');
   const html=payoutHtml(t,s,a=>payoutSource(a,s),r=>r.code);
-  assert.match(html,/Аванс[\s\S]*Зарплата[\s\S]*709,02/);assert.match(html,/Ещё к перечислению через банк/);
+  assert.match(html,/Аванс[\s\S]*Зарплата[\s\S]*709,02/);assert.match(html,/Ещё должны перечислить через банк[\s\S]*проверьте, пришли ли/);assert.match(html,/Уже перечислено[\s\S]*1\s?718,02/);
   const {checks}=auditPayslip(s);
   assert.equal(checks.find(c=>c.title==='На руки').status,'ok');
 });

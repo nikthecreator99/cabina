@@ -43,7 +43,7 @@ test('на руки, вопросы расчётчику, мои листки',{
       const pay=await report.locator('[data-payout]').innerText();
       assert.match(pay,/Аванс[\s\S]*1\s000,00[\s\S]*Зарплата[\s\S]*709,02/);
       assert.match(pay,/Проценты за задержку выплаты[\s\S]*9,00/);
-      assert.match(pay,/Ещё к перечислению через банк[\s\S]*наём жилья[\s\S]*870,00/);
+      assert.match(pay,/Ещё должны перечислить через банк[\s\S]*наём жилья[\s\S]*870,00/);assert.match(pay,/Уже перечислено[\s\S]*1\s718,02/);
       assert.match(await report.locator('[data-verdict]').innerText(),/вопрос расчётчику/i);
       const ask=report.locator('details[data-ps-group=ask]');
       assert.equal(await ask.getAttribute('open'),'');

@@ -112,12 +112,13 @@ export function payoutHtml(pay, s, source, names) {
   }
   if (pay.bank) {
     const src = source(pay.bank);
-    rows.push([main || pay.paid.length ? 'Ещё к перечислению через банк' : 'Зарплата через банк', pay.bank,
-      src ? 'похоже, это ' + names(src.row).toLowerCase() + ' (' + src.row.code + ')' + (src.taxed ? ' минус 13 % НДФЛ — часто приходит отдельно' : '') : '']);
+    rows.push([main || pay.paid.length ? 'Ещё должны перечислить через банк' : 'Зарплата через банк', pay.bank,
+      (src ? 'похоже, это ' + names(src.row).toLowerCase() + ' (' + src.row.code + ')' + (src.taxed ? ' минус 13 % НДФЛ' : '') + ' · ' : '') + 'проверьте, пришли ли']);
   }
   if (pay.cash) rows.push(['Через кассу', pay.cash, '']);
   return `<section class="ps-block" data-payout><h3>Как пришли деньги</h3><ul class="ps-parts">${rows.map(([t, v, h]) =>
     `<li class="ps-part"><span class="ps-part-name">${esc(t)}${h ? `<small>${esc(h)}</small>` : ''}</span><span class="ps-part-sum"><b class="money">${rub(v)}</b></span></li>`).join('')}</ul>
+    ${pay.bank > 0 && (pay.advance || pay.paid.length) ? `<p class="hint ps-pending">Уже перечислено <span class="money">${rub(Math.round((pay.total - pay.bank - (pay.cash || 0)) * 100) / 100)}</span>. Ещё <span class="money">${rub(pay.bank)}</span> листок называет «К перечислению через банк» — если их нет на карте, спросите в бухгалтерии, когда перечислят.</p>` : ''}
     <p class="hint">В листке аванс и зарплата стоят в колонке «Удержано и перечислено» — это ваши деньги, а не удержания.${fin(s.deducted) ? ` Настоящие удержания (НДФЛ, профсоюз, взносы) — <span class="money">${rub(pay.withheld)}</span>.` : ''}</p></section>`;
 }
 
