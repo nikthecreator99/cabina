@@ -1,15 +1,16 @@
 import {compareTrips,monthLabel,validMonth} from './payslip-compare.js';
-import {esc,I,small,pageHead} from './ui.js';
-import {S,myPay,rememberPayslipBonus} from './store.js';
+import {esc,I,small,pageHead,confirmDialog,toast} from './ui.js';
+import {S,myPay,rememberPayslipBonus,savePayslipSheet,forgetPayslipSheet} from './store.js';
+import {sheetRecordId} from './payslip-bonus.js';
 import {paySet,rateOn} from './pay.js';
 import {parsePayslip,months} from './payslip-parse.js';
-import {auditPayslip,rub,takeHome} from './payslip-report.js';
+import {auditPayslip,rub,takeHome,payoutSource,rowName} from './payslip-report.js';
 import {readPayslip} from './payslip-reader.js';
 import {plusTag} from './plus-tag.js';
-import {breakdown,breakdownHtml,compareRowHtml,compareVerdict,factsHtml,moneyHtml,slipFacts,verdict,verdictHtml} from './payslip-view.js';
+import {payoutHtml,breakdown,breakdownHtml,compareRowHtml,compareVerdict,factsHtml,moneyHtml,slipFacts,verdict,verdictHtml} from './payslip-view.js';
 const title='Расчётный листок';
 const slipArt='<img class="ps-art" src="icons/payslip.webp" alt="" width="320" height="320">';
-const labels={ok:['✓','Сошлось'],approx:['≈','Приблизительно'],diff:['!','Расхождение'],info:['i','Справочно'],unknown:['?','Недостаточно данных']};
+const labels={ask:['?','Вопрос расчётчику'],ok:['✓','Сошлось'],approx:['≈','Приблизительно'],diff:['!','Расхождение'],info:['i','Справочно'],unknown:['?','Недостаточно данных']};
 const groups={earnings:'Начислено',deductions:'Удержано и перечислено',natural:'Доходы в натуральной форме'};
 let job=null,status='',result='',failure='',generation=0,ocrText='',editing=false;
 let compare=false,selectedMonth='',savedPeriod='',lastSheet=null,lastOCR=false;
@@ -53,11 +54,13 @@ export function payslipCard() {
 function row(x,entry=false) {
   const [symbol,label]=labels[x.status];
   return '<li class="ps-row ps-'+x.status+'"><span class="ps-mark" aria-label="'+label+'">'+symbol+'</span><div><b>'+(entry?esc(x.code)+' · ':'')+esc(x.title)+'</b>'+
-    (entry?' <strong>'+esc(rub(x.amount))+'</strong><small>'+esc(x.month)+'</small>':'')+'<p>'+esc(x.detail)+'</p></div></li>';
+    (entry?' <strong>'+esc(rub(x.amount))+'</strong><small>'+esc(x.month)+'</small>':'')+'<p>'+esc(x.detail)+'</p>'+(x.law?'<p class="ps-law">'+esc(x.law)+'</p>':'')+'</div></li>';
 }
 // Группы строк: сначала то, что требует внимания; «Не сошлось» открыта сразу. Пустые группы не показываем.
 const sections=[
   {key:'diff',label:'Не сошлось',icon:'!',statuses:['diff'],open:true},
+  {key:'ask',label:'Вопросы расчётчику',icon:'?',statuses:['ask'],open:true,
+    intro:'Формулы здесь сходятся, но есть что уточнить. Покажите эти строки расчётчику — рядом пункт закона.'},
   {key:'approx',label:'Приблизительно',icon:'≈',statuses:['approx']},
   {key:'ok',label:'Сошлось',icon:'✓',statuses:['ok']},
   {key:'none',label:'Не проверить по одному листку',icon:'?',statuses:['unknown','info'],
@@ -94,17 +97,36 @@ function report(sheet,ocr) {
     const [m,y]=sheet.period.split(' '),rate=rateOn(raw,y+'-'+String(months.indexOf(m)+1).padStart(2,'0')+'-01');
     if(rate) profile.rate=rate;
   }
+  // база премии прошлых месяцев — из сохранённых итогов листков (только «работа», копейки)
+  if(sheet.period){
+    const [m,y]=sheet.period.split(' '), mi=months.indexOf(m); profile.bases={};
+    for(const name of new Set(sheet.rows.map(r=>r.month))){
+      const i=months.indexOf(name); if(i<0||name===m) continue;
+      const rec=(S.bonusRecords||[]).find(r=>r.id==='payslip-bonus-'+(Number(y)-(i>mi?1:0))+'-'+String(i+1).padStart(2,'0'));
+      if(rec?.base>0) profile.bases[name]=rec.base/100;
+    }
+  }
   const {checks,items}=auditPayslip(sheet,profile);
-  const totals=[['Начислено',sheet.gross],['Удержано и перечислено',sheet.deducted],['На руки',payout.total]];
+  const totals=[['Начислено',sheet.gross],['Удержано: НДФЛ и взносы',payout.total!=null?payout.withheld:null],['На руки',payout.total]];
   return '<section class="panel ps-panel ps-report" id="ps-details" data-report="'+generation+'"><h2>Листок'+(sheet.period?' за '+esc(sheet.period):'')+'</h2>'+
     (ocr?'<p class="ps-alert">Данные распознаны с изображения. Сверьте коды, часы и суммы с оригиналом.</p>':'')+
     verdictHtml(verdict(checks,items))+
     '<dl class="ps-totals">'+totals.map(([k,v])=>'<div><dt>'+k+'</dt><dd class="money">'+rub(v)+'</dd></div>').join('')+'</dl>'+
-    (payout.total!=null?'<p class="hint money">Аванс '+rub(payout.advance)+' + зарплата через банк '+rub(payout.bank)+(payout.cash?' + через кассу '+rub(payout.cash):'')+'.</p>':'<p class="hint">Для итога на руки нужны все строки выплат и удержаний.</p>')+
+    (payout.total!=null?payoutHtml(payout,sheet,a=>payoutSource(a,sheet),r=>rowName(r)):'<p class="hint">Для итога на руки нужны все строки выплат и удержаний.</p>')+
     factsHtml(slipFacts(sheet,payout))+breakdownHtml(breakdown(sheet),sheet.gross)+
     '<h3 class="ps-rows-title">Каждая строка листка</h3>'+
     sections.map(spec=>section(spec,checks.filter(x=>!x.code),items)).join('')+
-    '<button class="btn btn-ghost ps-clear" data-act="ps-clear">Очистить отчёт</button></section>';
+    (savedId(sheet)?'<p class="hint ps-saved-note">'+small(I.shield,16)+' Листок сохранён только в этом телефоне — его можно открыть в любое время в «Моих листках».</p>':'')+
+    '<button class="btn btn-ghost ps-clear" data-act="ps-clear">Закрыть отчёт</button>'+
+    (savedId(sheet)?'<button class="btn btn-ghost ps-clear" data-act="ps-forget" data-id="'+esc(savedId(sheet))+'">Удалить листок из телефона</button>':'')+'</section>';
+}
+const savedId=sheet=>{const id=sheetRecordId(sheet?.period);return id&&(S.payslips||[]).some(r=>r.id===id)?id:'';};
+function savedHtml() {
+  const list=S.payslips||[];
+  if(!list.length) return '';
+  return '<section class="panel ps-panel ps-saved" id="ps-saved"><h2>Мои листки</h2><p class="hint">Хранятся только в этом телефоне. В резервную копию не входят — сам PDF держите у себя.</p><ul class="ps-parts">'+
+    list.map(r=>{const t=takeHome(r.sheet);return '<li><button class="ps-part" data-act="ps-open" data-id="'+esc(r.id)+'"><span class="ps-part-name">'+esc(r.sheet.period[0].toUpperCase()+r.sheet.period.slice(1))+
+      '<small>Начислено <span class="money">'+rub(r.sheet.gross)+'</span></small></span><span class="ps-part-sum">'+(t.total!=null?'<b class="money">'+rub(t.total)+'</b><small>на руки</small>':'')+'</span></button></li>';}).join('')+'</ul></section>';
 }
 export function renderPayslip() {
   const draft=document.querySelector('#ps-correction');
@@ -123,7 +145,7 @@ export function renderPayslip() {
     ${small(I.upload,20)}${result?'Выбрать другой листок':'Выбрать PDF или фото'}
     <input aria-label="Выбрать PDF или фото" id="ps-files" type="file" accept="application/pdf,image/*" multiple>
   </label>`;
-  const privacy = `<p class="ps-private">${small(I.shield,18)}<span>Файл обрабатывается на устройстве. Перед выбором файла закройте ФИО, табельный номер и реквизиты. Для прогноза премии сохраняются месячные итоги.</span></p>`;
+  const privacy = `<p class="ps-private">${small(I.shield,18)}<span>Файл обрабатывается на устройстве. Перед выбором файла закройте ФИО, табельный номер и реквизиты. Разобранный листок (строки и суммы, без файла и ФИО) сохраняется только в этом телефоне.</span></p>`;
   const feedback = '<div role="status" class="hint ps-feedback">'+esc(status||failure)+'</div>';
   const audit = `<section class="panel ps-panel ps-audit">
     <div class="ps-feature"><div class="ps-feature-copy"><h2>Проверить начисления</h2><p>Сверьте начисления, удержания и сумму на руки.</p></div>${slipArt}</div>
@@ -139,7 +161,7 @@ export function renderPayslip() {
     <select class="input" id="ps-month">${monthOptions()}</select>
     ${choose}${feedback}
   </section>`;
-  return pageHead(compare?'Сверка с поездками':title,{back:true})+shown+(compare?trips:audit)+privacy+
+  return pageHead(compare?'Сверка с поездками':title,{back:true})+shown+(compare?trips:audit+(result?'':savedHtml()))+privacy+
     (ocrText?'<section class="panel ps-panel">'+(editing?'<label for="ps-correction">Сверьте текст с оригиналом. В кодах строк распознавание может перепутать букву L и цифру 1.</label><textarea id="ps-correction" rows="9" spellcheck="false" autocorrect="off" autocomplete="off">'+esc(ocrText)+'</textarea><button class="btn btn-primary" data-act="ps-apply">Пересчитать</button>':'<button class="btn btn-ghost" data-act="ps-edit">Исправить распознавание</button>')+'</section>':'');
 }
 async function acceptSheet(sheet,ocr) {
@@ -149,6 +171,7 @@ async function acceptSheet(sheet,ocr) {
     const previous=savedPeriod;
     savedPeriod=sheet.period;
     await rememberPayslipBonus(sheet,previous);
+    if(sheet.rows.length && await savePayslipSheet(sheet,ocr)) result=report(sheet,ocr);
   }
 }
 export async function loadPayslip(files,refresh) {
@@ -178,7 +201,7 @@ export async function loadPayslip(files,refresh) {
   } finally {if(job===controller){status='';job=null;refresh();}}
 }
 
-export async function payslipAction(act,refresh) {
+export async function payslipAction(act,refresh,el) {
   if(act==='ps-compare'||(compare && act==='back')){
     const sheet=lastSheet, text=ocrText, ocr=lastOCR;
     clearPayslip();compare=act==='ps-compare';
@@ -186,6 +209,19 @@ export async function payslipAction(act,refresh) {
     refresh();window.scrollTo(0,0);return true;
   }
   if(act==='ps-clear') {clearDocument();refresh();return true;}
+  if(act==='ps-open') {
+    const rec=(S.payslips||[]).find(r=>r.id===el?.dataset.id);
+    if(!rec) return true;
+    clearDocument(); lastSheet=rec.sheet; lastOCR=rec.ocr; savedPeriod=rec.sheet.period; result=report(rec.sheet,rec.ocr);
+    refresh(); document.querySelector('#ps-details')?.scrollIntoView({block:'start'}); return true;
+  }
+  if(act==='ps-forget') {
+    const id=el?.dataset.id;
+    if(await confirmDialog({title:'Удалить листок из телефона?',text:'Разбор этого месяца пропадёт из «Моих листков». Итоги для прогноза премии останутся — их можно удалить в настройках тарифа.',ok:'Удалить'})) {
+      await forgetPayslipSheet(id); clearDocument(); refresh(); toast('Листок удалён из телефона');
+    }
+    return true;
+  }
   if(act==='ps-edit') { editing=true;refresh();document.querySelector('#ps-correction')?.focus();return true; }
   if(act!=='ps-apply') return false;
   ocrText=document.querySelector('#ps-correction')?.value ?? ocrText;

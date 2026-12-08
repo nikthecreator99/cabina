@@ -3006,3 +3006,8 @@ button.av-order { width: 100%; font: inherit; font-weight: 700; text-align: left
 .plus-cta b { font-family: var(--font-display); font-size: calc(19px * var(--fs)); line-height: 1.15; font-weight: 700; }
 .plus-cta small { font-size: calc(13px * var(--fs)); color: #c8d0e2; line-height: 1.3; }
 .plus-cta-go { flex: none; display: grid; place-items: center; width: 34px; height: 34px; border-radius: 50%; background: #2fd07f; color: #06301b; }
+/* 2.53.4 — вопросы расчётчику и пункт закона у строки листка */
+.ps-ask .ps-mark, .ps-body .ps-ask .ps-mark { color: var(--study); }
+.ps-seg-ask { background: var(--study); }
+.ps-row .ps-law { margin-top: 6px; padding-left: 9px; border-left: 2px solid var(--line-2); color: var(--muted); font-size: calc(13px * var(--fs)); }
+.ps-saved .ps-part { width: 100%; text-align: left; color: inherit; background: none; border-left: 0; border-right: 0; border-bottom: 0; font: inherit; cursor: pointer; min-height: 48px; }

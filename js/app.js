@@ -54,7 +54,7 @@ import { initNotices, bellHtml, renderNotices, noticesEnter, noticesClick, notic
 import { initSupport, renderSupport, supportEnter, supportClick, supportRowHtml, loadSupport, checkAdminSupport } from './support.js';
 import { initLearn, renderLearn, renderLearnRoad, renderLearnModules, renderLearnMe, learnClick, learnAfter, learnResume, streakNagHtml, streakNudgeNow, streakClick } from './learn.js';
 
-export const VERSION = '2.53.3';
+export const VERSION = '2.53.4';
 const app = document.getElementById('app');
 // tab — вкладка нижнего меню; pages — открытые поверх неё экраны (последний — текущий)
 const V = { tab: 'home', pages: [], y: 2026, m: 10, extra: null, notesQ: '', tripQ: '', phonesQ: '', phonesGroup: null, sel: null, helpQ: '', helpOpen: new Set() };
@@ -971,7 +971,7 @@ app.addEventListener('click', async (e) => {
   if (welcomeClick(act, b, wctx)) return;
   if (statsClick(act, b, ctx)) return;
   if (growthClick(act, b, ctx)) return;
-  if (await payslipAction(act, rerender)) return;
+  if (await payslipAction(act, rerender, b)) return;
   if (aiClick(act, b)) return;
   if (yearClick(act, b, ctx)) return;
   const sk = streakClick(act);
