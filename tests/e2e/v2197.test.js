@@ -65,7 +65,8 @@ test('в пути: «Добавить локомотив» — время «се
   // главная: весь путь и оба локомотива
   const row = page.locator('.trip[data-id=v]');
   assert.match(await row.innerText(), /Сосновка → Ольховка → Сосновка/);
-  assert.deepEqual(await row.locator('.chip.loco').allInnerTexts(), ['2ЭС5К №355', 'ВЛ80С №1234']);
+  // 2.54: виды движения разные — у каждого значка мелко вид
+  assert.deepEqual((await row.locator('.chip.loco').allInnerTexts()).map((s) => s.replace(/\s+/g, ' ').trim()), ['2ЭС5К №355 груз', 'ВЛ80С №1234 пасс.']);
   // профиль: в пути — по маршруту второго локомотива
   await page.locator('.tab[data-tab=profile]').click();
   assert.match(await text(page, "#pr-status"), /В пути с\s05:00\s*Ольховка → Сосновка/);

@@ -1,6 +1,6 @@
 // CABINA — главный модуль: экраны, навигация, настройки.
 import { I, esc, small, pageHead, openLayer, closeLayer, sheet, toast, confirmDialog, attachSwipe, attachLongPress, attachReorder, MONTHS, MONTHS_PREP, MONTHS_SHORT, WD, hm, whenShort, dayMonth, plural, fmtSize, layerCount, highlight, searchWords, normSearch } from './ui.js';
-import { S, loadAll, onChange, emit, timeNorms, statsOf, nowLocal, routeOf, locoLabel, locoKey, locosOf, saveSettings, setOnboarded, deleteNote, deleteTrip, isLive, isPending, tripNow, refreshLive, myPay, overRestByTrip, saveBackupInfo, EXTRA_KEYS, extraOrder, TEXT_SIZES, textSize } from './store.js';
+import { S, loadAll, onChange, emit, timeNorms, statsOf, nowLocal, routeOf, locoLabel, locoKey, locosOf, locoChips, saveSettings, setOnboarded, deleteNote, deleteTrip, isLive, isPending, tripNow, refreshLive, myPay, overRestByTrip, saveBackupInfo, EXTRA_KEYS, extraOrder, TEXT_SIZES, textSize } from './store.js';
 import { monthSummary, normSoFar, fmtDur, fmtHours, parseLocal, MIN, DAY, dateKeyOf } from './calc.js';
 import { yearInfo, officialYears, mergeCalendarData, normWeek } from './calendar.js';
 import { openTripForm, openDayOffEdit, openAbsenceForm, openAbsenceList, openNoteForm, openLocoNotesSheet, ABS_TYPES, setNavigator, setTariffsOpener, fmtDate } from './forms.js';
@@ -171,7 +171,7 @@ function tripRow(t, mk, payCtx) {
   const pending = live && isPending(t);
   const s = new Date(st.start);
   // сменили локомотив — по значку на каждый (2.19.7)
-  const locos = locosOf(t).map((l) => locoLabel(l.type, l.number));
+  const locos = locoChips(t);
   const route = routeOf(t);
   const part = st.byMonth[mk];
   const partial = !live && part && Math.round(part.work) !== Math.round(st.work);
@@ -179,7 +179,7 @@ function tripRow(t, mk, payCtx) {
   const pay = payCtx && !pending ? tripPay(t, st, payCtx.cfg, { overRestMin: payCtx.or.get(t.id) || 0 }) : null;
   const chips = [
     pending ? `<span class="chip pending">${small(I.clock, 13)} Ждёт явки</span>` : live ? '<span class="chip live"><span class="live-dot"></span> В пути</span>' : '',
-    ...locos.map((loco) => `<span class="chip loco">${small(I.train, 13)} ${esc(loco)}</span>`),
+    ...locos.map((l) => `<span class="chip loco${l.kindLabel ? ' has-kind' : ''}">${small(I.train, 13)} <span>${esc(locoLabel(l.type, l.number))}</span>${l.kindLabel ? `<small class="chip-kind">${esc(l.kindLabel)}</small>` : ''}</span>`),
     st.night ? `<span class="chip" style="--c:var(--night)">${small(I.moon, 13)} ${fmtDur(st.night, { short: true })}</span>` : '',
     st.holiday ? `<span class="chip" style="--c:var(--holiday)">${small(I.calStar, 13)} ${fmtDur(st.holiday, { short: true })}</span>` : '',
     (t.passenger || []).length ? `<span class="chip" style="--c:var(--medical)">${small(I.passenger, 13)} пасс.</span>` : '',

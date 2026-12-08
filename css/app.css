@@ -331,6 +331,9 @@ button.stat:active { transform: scale(.98); }
 .chips { display: flex; flex-wrap: wrap; gap: 6px; }
 .chip { --c: var(--muted); max-width: 100%; overflow: hidden; display: inline-flex; align-items: center; gap: 4px; padding: 3px 8px; border-radius: 99px; font-size: calc(12px * var(--fs)); font-weight: 600; color: var(--c); background: color-mix(in srgb, var(--c) 13%, transparent); white-space: nowrap; font-variant-numeric: tabular-nums; }
 .chip.loco { --c: var(--text-2); }
+.chip.loco.has-kind { flex-wrap: wrap; white-space: normal; row-gap: 0; border-radius: 12px; }
+.chip.loco.has-kind > span:not(.chip-kind) { white-space: nowrap; }
+.chip-kind { margin-left: 3px; font-size: calc(11px * var(--fs)); font-weight: 500; color: var(--muted); white-space: nowrap; }
 .trip-right { display: flex; align-items: center; gap: 6px; }
 .dur { text-align: right; font-weight: 800; font-size: calc(16px * var(--fs)); font-variant-numeric: tabular-nums; white-space: nowrap; }
 .dur small { display: block; font-size: calc(11px * var(--fs)); color: var(--muted); font-weight: 500; }

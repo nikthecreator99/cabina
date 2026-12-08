@@ -263,6 +263,21 @@ export const usesRoute = (trip, id) => !!id && legsOf(trip).some((l) => l.routeI
 // Локомотивы поездки по порядку — только те, где указан тип или номер: [{ type, number }]
 export const locosOf = (trip) => legsOf(trip).filter((l) => String(l.locoType || '').trim() || normNum(l.locoNumber))
   .map((l) => ({ type: l.locoType || '', number: l.locoNumber || '' }));
+// Локомотивы для карточки поездки на главной (просьба Никиты 08.12.2026): тот же локомотив подряд с тем же видом — одним значком;
+// если в поездке разные виды движения (тот же локомотив — грузом, потом резервом) — у каждого значка мелко вид: [{ type, number, kind }]
+export const KIND_SHORT = { freight: 'груз', passenger: 'пасс.', reserve: 'резерв', shunt: 'манёвры' };
+export function locoChips(trip) {
+  const out = [];
+  for (const l of legsOf(trip)) {
+    if (!(String(l.locoType || '').trim() || normNum(l.locoNumber))) continue;
+    const kind = KIND_SHORT[l.kind] ? l.kind : 'freight';
+    const last = out[out.length - 1];
+    if (last && last.kind === kind && locoKey(last.type, last.number) === locoKey(l.locoType, l.locoNumber)) continue;
+    out.push({ type: l.locoType || '', number: l.locoNumber || '', kind });
+  }
+  const mixed = new Set(out.map((c) => c.kind)).size > 1;
+  return out.map((c) => ({ ...c, kindLabel: mixed ? KIND_SHORT[c.kind] : '' }));
+}
 export const locosText = (trip) => locosOf(trip).map((l) => locoLabel(l.type, l.number)).join(', ');
 
 const LAT2CYR = { A: 'А', B: 'В', C: 'С', E: 'Е', H: 'Н', K: 'К', M: 'М', O: 'О', P: 'Р', T: 'Т', X: 'Х', Y: 'У' };
