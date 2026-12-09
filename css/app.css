@@ -605,10 +605,7 @@ input[type="date"]::-webkit-date-and-time-value, input[type="time"]::-webkit-dat
 .interval.leg .interval-head > span { display: inline-flex; align-items: center; gap: 8px; font-size: calc(15px * var(--fs)); color: var(--text); }
 .leg-n { display: inline-grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; background: var(--field); border: 1px solid var(--line-2); font-size: calc(12px / var(--sys, 1)); font-weight: 800; color: var(--text-2); flex: none; }
 #tf-route-cap .leg-n { margin-right: 6px; }
-.leg-kinds { display: flex; flex-wrap: wrap; gap: 6px; }
-.leg-kinds .qchip { min-height: 36px; padding: 0 12px; display: inline-flex; align-items: center; gap: 4px; }
-.leg-kinds .leg-solo { border-style: dashed; }
-.leg-kinds .leg-solo[aria-pressed="true"] { border-style: solid; }
+.interval.leg .kind-list { margin-top: 0; }
 .leg-when { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: center; gap: 8px; }
 .interval.leg .leg-when .mini-label { margin: 0; }
 .leg-same { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; font-size: calc(14px * var(--fs)); color: var(--text-2); }

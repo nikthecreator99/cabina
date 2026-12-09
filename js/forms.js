@@ -579,7 +579,6 @@ export function openTripForm(tripId) {
   const locoOfLeg = (i) => (i < 0 ? F : F.legs[i].same ? locoOfLeg(i - 1) : F.legs[i]);
   const locoText = (x) => [x.locoType.trim(), normNum(x.locoNumber) ? `№${normNum(x.locoNumber)}` : ''].filter(Boolean).join(' ');
   const baseKind = (c) => (KIND_CHOICES[c] || KIND_CHOICES.freight).kind;
-  const LEG_KINDS = [['freight', 'Грузовой'], ['passenger', 'Пассажирский'], ['reserve', 'Резерв'], ['shunt', 'Манёвры']];
   // «Когда поехали» — только время; дата — первая, при которой участок не раньше прошлого (ночью — следующий день)
   const prevStartOf = (i) => { const p = prevLeg(i); return p.sd && p.st ? `${p.sd}T${p.st}` : ''; };
   function legDate(i, st) {
@@ -613,7 +612,8 @@ export function openTripForm(tripId) {
         <button type="button" class="icon-btn danger" data-act="del-leg" aria-label="Убрать участок ${i + 2}">${I.trash}</button></div>
       <button class="pick" type="button" data-act="leg-route" aria-label="Участок ${i + 2}">${I.route}<span class="grow" data-leg-route></span>${I.right}</button>
       <div class="quick" data-leg-quick></div>
-      <div class="leg-kinds" role="group" aria-label="Вид движения на участке ${i + 2}" data-leg-kinds></div>
+      <button class="pick" type="button" data-act="leg-kind" aria-expanded="false" aria-label="Вид движения на участке ${i + 2}">${I.train}<span class="grow" data-leg-kind-label></span>${I.right}</button>
+      <div class="kind-list" data-leg-kinds hidden></div>
       <div class="leg-when"><label class="mini-label" for="tf-lst-${i}" data-leg-when>Когда поехали</label>
         <input type="time" class="input" id="tf-lst-${i}" data-lf="st" value="${esc(l.st)}"></div>
       <div data-leg-loco></div>
@@ -628,9 +628,13 @@ export function openTripForm(tripId) {
     const qb = card.querySelector('[data-leg-quick]');
     setHTML(qb, q.map((x) => `<button type="button" class="qchip" data-lrev="1">${esc(x.label)}</button>`).join(''));
     qb.hidden = !q.length;
-    const bk = baseKind(l.kind); const solo = !!KIND_CHOICES[l.kind]?.solo;
-    setHTML(card.querySelector('[data-leg-kinds]'), LEG_KINDS.map(([k, v]) => `<button type="button" class="qchip" data-lkind="${k}" aria-pressed="${k === bk}">${v}</button>`).join('')
-      + (bk !== 'reserve' ? `<button type="button" class="qchip leg-solo" data-lsolo="1" aria-pressed="${solo}">${solo ? small(I.check, 14) + ' ' : ''}В одно лицо</button>` : ''));
+    // вид движения — выпадающим списком, как у участка 1 (просьба Никиты 09.12.2026)
+    const bk = baseKind(l.kind);
+    card.querySelector('[data-leg-kind-label]').textContent = KIND_CHOICES[l.kind]?.label || KIND_CHOICES.freight.label;
+    card.querySelector('[data-act=leg-kind]').setAttribute('aria-expanded', String(!!l.kindOpen));
+    const kl = card.querySelector('[data-leg-kinds]');
+    kl.hidden = !l.kindOpen;
+    setHTML(kl, l.kindOpen ? kindChoices().map(([k, v]) => `<button type="button" class="choice" data-lkchoice="${k}" aria-pressed="${k === l.kind}"><span>${v.label}${v.hint ? `<small>${v.hint}</small>` : ''}</span></button>`).join('') : '');
     const day = l.sd && F.sd && l.st && l.sd !== F.sd ? ` · ${dayMonth(parseLocal(`${l.sd}T${l.st}`))}` : '';
     card.querySelector('[data-leg-when]').textContent = `Когда поехали${day}`;
     // локомотив: тот же — одной строкой; сменили — тип и номер
@@ -708,16 +712,11 @@ export function openTripForm(tripId) {
       }
       setSec(l, f); changed(); return;
     }
-    if (b.dataset.lkind) {
-      const k = b.dataset.lkind;
-      const solo = !!KIND_CHOICES[l.kind]?.solo && KIND_CHOICES[`${k}-solo`];
-      l.kind = solo ? `${k}-solo` : k;
+    if (b.dataset.act === 'leg-kind') { l.kindOpen = !l.kindOpen; renderLegParts(i); return; }
+    if (b.dataset.lkchoice) {
+      l.kind = KIND_CHOICES[b.dataset.lkchoice] ? b.dataset.lkchoice : 'freight';
+      l.kindOpen = false;
       renderLegParts(i); $(el, '[data-error]').innerHTML = ''; refreshAll(); renderSoloAsk(); return;
-    }
-    if (b.dataset.lsolo) {
-      const bk = baseKind(l.kind);
-      l.kind = KIND_CHOICES[l.kind]?.solo ? bk : (KIND_CHOICES[`${bk}-solo`] ? `${bk}-solo` : bk);
-      renderLegParts(i); refreshAll(); renderSoloAsk(); return;
     }
     if (b.dataset.ltype) { l.locoType = b.dataset.ltype; card.querySelector('[data-lf=locoType]').value = l.locoType; renderLegsParts(); return; }
     const act = b.dataset.act;

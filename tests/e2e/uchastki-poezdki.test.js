@@ -33,21 +33,27 @@ test('грузовой → резерв → резерв на одном лок�
   await add.click();
   const c2 = f.locator('#tf-legs .leg').nth(0);
   assert.match(await c2.innerText(), /Участок 2[\s\S]*Пукса → Няндома[\s\S]*Локомотив тот же · 2ЭС5К №123/);
-  assert.equal(await c2.locator('[data-lkind=freight]').getAttribute('aria-pressed'), 'true', 'вид — как у прошлого');
+  assert.match(await c2.locator('[data-act=leg-kind]').innerText(), /Грузовой/, 'вид — как у прошлого');
+  assert.equal(await c2.locator('[data-lkchoice]').count(), 0, 'список вида свёрнут');
   // поправили «куда»: Пукса → Ивакша, резерв — веса и длины нет
   await c2.locator('[data-act=leg-route]').click();
   await stations(page, 'Пукса', 'Ивакша');
   assert.match(await c2.locator('[data-leg-route]').innerText(), /Пукса → Ивакша/);
   assert.equal(await c2.locator('[data-lf=weight]').count(), 1);
-  await c2.locator('[data-lkind=reserve]').click();
+  // вид движения — выпадающим списком, как у участка 1 (Никита 09.12.2026)
+  await c2.locator('[data-act=leg-kind]').click();
+  assert.equal(await c2.locator('[data-act=leg-kind]').getAttribute('aria-expanded'), 'true');
+  assert.deepEqual(await c2.locator('[data-lkchoice]').evaluateAll((b) => b.map((x) => x.dataset.lkchoice)), ['freight', 'freight-solo', 'passenger', 'passenger-solo', 'reserve', 'shunt', 'shunt-solo']);
+  await c2.locator('[data-lkchoice=reserve]').click();
+  assert.equal(await c2.locator('[data-lkchoice]').count(), 0, 'выбрали — список закрылся');
+  assert.match(await c2.locator('[data-act=leg-kind]').innerText(), /Резерв/);
   assert.equal(await c2.locator('[data-lf=weight]').count(), 0, 'у резерва вес не спрашиваем');
-  assert.equal(await c2.locator('[data-lsolo]').count(), 0, 'у резерва нет «в одно лицо»');
   await c2.locator('[data-lf=st]').fill('23:20');
   // участок 3: обратный к участку 2, резерв — как у прошлого; поехали после полуночи — дата сама следующая
   await add.click();
   const c3 = f.locator('#tf-legs .leg').nth(1);
   assert.match(await c3.innerText(), /Участок 3[\s\S]*Ивакша → Пукса/);
-  assert.equal(await c3.locator('[data-lkind=reserve]').getAttribute('aria-pressed'), 'true');
+  assert.match(await c3.locator('[data-act=leg-kind]').innerText(), /Резерв/);
   await c3.locator('[data-act=leg-route]').click();
   await stations(page, 'Ивакша', 'Обозерская');
   await c3.locator('[data-lf=st]').fill('01:30');
@@ -83,7 +89,7 @@ test('грузовой → резерв → резерв на одном лок�
   await context.close();
 });
 
-test('у резерва участка 1 веса нет; в одно лицо кнопкой; 320 px, обе темы, крупный текст — ничего не вылезает', async () => {
+test('у резерва участка 1 веса нет; в одно лицо из списка; 320 px, обе темы, крупный текст — ничего не вылезает', async () => {
   for (const theme of ['light', 'dark']) {
     const { context, page, errors } = await openApp(env);
     await page.setViewportSize({ width: 320, height: 700 });
@@ -98,8 +104,10 @@ test('у резерва участка 1 веса нет; в одно лицо �
     assert.equal(await f.locator('#tf-train-field').isHidden(), true, 'резерв на участке 1 — поезда нет');
     const c = f.locator('#tf-legs .leg');
     assert.equal(await c.locator('[data-lf=weight]').inputValue(), '5800');
-    await c.locator('[data-lsolo]').click();
-    assert.equal(await c.locator('[data-lsolo]').getAttribute('aria-pressed'), 'true');
+    await c.locator('[data-act=leg-kind]').click();
+    await c.locator('[data-lkchoice=freight-solo]').click();
+    assert.match(await c.locator('[data-act=leg-kind]').innerText(), /Грузовой \(в одно лицо\)/);
+    await c.locator('[data-act=leg-kind]').click();
     assert.ok(await fits(page));
     const over = await f.evaluate((el) => [...el.querySelectorAll('section *, #tf-legs *')].filter((x) => !x.closest('.quick > *') && x.getBoundingClientRect().right > window.innerWidth + 0.5).length);
     assert.equal(over, 0, 'ничего не вылезает за край');

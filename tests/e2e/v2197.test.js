@@ -37,7 +37,8 @@ test('в пути: «Добавить локомотив» — время «се
   assert.equal(await card.locator('[data-lf=locoType]').inputValue(), '2ЭС5К');
   await card.locator('[data-lf=locoType]').fill('ВЛ80С');
   await card.locator('[data-lf=locoNumber]').fill('1234');
-  await card.locator('[data-lkind=passenger]').click();
+  await card.locator('[data-act=leg-kind]').click();
+  await card.locator('[data-lkchoice=passenger]').click();
   await card.locator('[data-lf=weight]').fill('5000');
   // пассажиром — с этой минуты, окончание пустое
   await f.locator('[data-act=add-pass]').click();
