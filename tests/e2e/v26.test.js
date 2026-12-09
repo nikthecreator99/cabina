@@ -79,7 +79,7 @@ test('форма поездки: без номеров шагов и «Заве�
   await f.locator('#tf-kind-list [data-kchoice=freight]').click();
   // номер маршрута — после следования пассажиром
   const rn = f.locator('#tf-add-routeno');
-  assert.ok((await rn.boundingBox()).y > (await f.locator('[data-act=add-pass]').boundingBox()).y);
+  assert.ok((await rn.boundingBox()).y >= (await f.locator('[data-act=add-pass]').boundingBox()).y); // 2.54: «Смена локомотива» ушла из «Ещё» — могут стоять в одной строке
   await rn.click();
   await f.locator('#tf-rn').fill('1742');
   // заметка: только после номера локомотива
