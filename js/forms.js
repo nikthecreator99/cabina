@@ -1566,7 +1566,7 @@ export function openAbsenceForm(id, { defaultDate, stay = false, type = 'sick' }
       const total = Object.values(auto).reduce((s, v) => s + v, 0);
       box.innerHTML = `<div class="calc">
         <div class="calc-row main tight"><span>Из нормы вычтется</span><b>${fmtHours(total)}</b></div>
-        <div class="calc-note" id="af-breakdown">${esc(absenceBreakdown(A.start, A.end))}</div>
+        ${A.start !== A.end ? `<div class="calc-note" id="af-breakdown">${esc(absenceBreakdown(A.start, A.end))}</div>` : ''}
         ${months.length > 1 ? months.map((mk) => `<div class="calc-row"><span>${monthName(mk)}</span><b>${fmtHours(auto[mk])}</b></div>`).join('') : ''}
         <div class="calc-row"><span>Рабочих дней</span><b>${work + short}${short ? ` (сокращённых: ${short})` : ''}</b></div>
         <div class="calc-row"><span>Выходных и праздников</span><b>${off}</b></div></div>`;

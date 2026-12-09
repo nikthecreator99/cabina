@@ -32,7 +32,7 @@ test('нижнее меню (2.5, с 2.23.0 — и «Обучение», с 2.24
   assert.deepEqual(await page.locator('.extra-list > .row').evaluateAll((a) => a.map((b) => b.dataset.key)), ['shop', 'help', 'notes', 'docs', 'phones', 'fix', 'vu45', 'ideas']);
   await tab(page, 'profile');
   await page.locator('.screen [data-page=profile-edit]').click();
-  assert.match(await text(page, '.page-head'), /Редактировать профиль/);
+  assert.match(await text(page, '.page-head'), /Мой профиль/);
   assert.deepEqual(errors, []);
   await context.close();
 });

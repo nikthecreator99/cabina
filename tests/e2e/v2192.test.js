@@ -62,7 +62,7 @@ test('профиль: ✎ у имени вместо большой кнопки
   // ✎ открывает «Редактировать профиль»
   await page.locator('#pr-edit').click();
   await page.locator('#pr-name').waitFor();
-  assert.match(await text(page, '.page-head'), /Редактировать профиль/);
+  assert.match(await text(page, '.page-head'), /Мой профиль/);
   await page.locator('[data-act=back]').click();
   // «Найти коллегу» — сразу экран поиска
   await page.locator('#col-find').click();

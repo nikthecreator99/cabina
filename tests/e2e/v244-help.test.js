@@ -26,7 +26,7 @@ test('«Ещё»: «Помощь и поддержка» — первой; «к�
   assert.equal(await page.locator('#extra-list > .row').nth(1).getAttribute('data-key'), 'help', 'с 2.53 первая — «CABINA Плюс», за ней помощь');
   assert.match(await text(page, '#extra-help'), /Помощь и поддержка/);
   await openHelp(page);
-  assert.match(await text(page, '.screen'), /Спросите своими словами[\s\S]*никуда не уходит, пока вы сами не нажмёте[\s\S]*Частые вопросы/i);
+  assert.match(await text(page, '.screen'), /Спросите своими словами[\s\S]*никуда не уходит[\s\S]*Чаще всего спрашивают/i);
   const sent = [];
   page.on('request', (r) => { if (!/\/(js|css|fonts|icons|data)\//.test(new URL(r.url()).pathname)) sent.push(r.url()); });
   // печатает по буквам — подсказки появляются по ходу

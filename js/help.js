@@ -3,7 +3,7 @@
 // Только справка: ничего не хранит и никуда не отправляет. Ответы — наш статичный текст (в нём допустим <b>),
 // данных пользователя в нём нет. Если меняется поведение приложения — поправить ответ здесь же.
 import { GROUPS_LIVE } from './legal.js';
-import { I, esc, small, pageHead } from './ui.js';
+import { I, esc, small, pageHead, plural } from './ui.js';
 import { buildIndex, rankHelp, sureAnswer, markText, queryTerms } from './help-match.js';
 
 // open: [надпись, экран, элемент на экране для прокрутки?]. need у группы: 'account' — только когда раздел аккаунта есть;
@@ -248,6 +248,7 @@ function itemHtml(it, q, open, auto, ctx) {
 
 // ctx: { account — раздел аккаунта есть, signed — вошли, top — строка «Мои обращения» (support.js) над частыми вопросами }; opened — какие ответы открыл человек;
 // ask — человек нажал «Найти» (Enter): лучший ответ открыть, даже если он не единственный подходящий
+const POPULAR = ['trip-overlap', 'rest-turn', 'hours-over', 'pay-rate', 'trip-share'];
 export function helpListHtml(q, opened, ctx, ask = false) {
   // пока в вопросе только «как», «что», «где» — показываем все частые вопросы
   if (queryTerms(q).length) {
@@ -261,8 +262,19 @@ export function helpListHtml(q, opened, ctx, ask = false) {
   const groups = HELP.filter((g) => allowed(g.need, ctx))
     .map((g) => ({ g: g.g, items: g.items.filter((it) => it.need !== 'groups' || allowed('groups', ctx)) }))
     .filter((g) => g.items.length);
-  return `${ctx.top || ''}<div class="group-title faq-top">Частые вопросы</div>${groups.map((g) => `<div class="group"><div class="group-title">${g.g}</div>
-    <div class="panel faq-list">${g.items.map((it) => itemHtml(it, '', opened.has(it.id), false, ctx)).join('')}</div></div>`).join('')}${ctaHtml(ctx, false)}`;
+  // 2.53.6 (разбор экранов): сверху — самые частые вопросы, остальные — по темам, тема раскрывается нажатием
+  // (раскрытые темы помнятся в том же opened с приставкой «g:», ответ, открытый человеком, держит свою тему раскрытой)
+  const all = groups.flatMap((g) => g.items);
+  const pop = POPULAR.map((id) => all.find((it) => it.id === id)).filter(Boolean);
+  const rest = groups.map((g) => ({ ...g, items: g.items.filter((it) => !pop.includes(it)) })).filter((g) => g.items.length);
+  return `${ctx.top || ''}<div class="group" id="help-pop"><div class="group-title faq-top">Чаще всего спрашивают</div>
+    <div class="panel faq-list">${pop.map((it) => itemHtml(it, '', opened.has(it.id), false, ctx)).join('')}</div></div>
+    <div class="group-title">Все темы</div>
+    <div class="panel faq-topics" id="help-topics">${rest.map((g) => {
+      const open = opened.has(`g:${g.g}`) || g.items.some((it) => opened.has(it.id));
+      return `<details class="faq-topic" data-topic="${esc(g.g)}"${open ? ' open' : ''}><summary><span class="grow"><span class="t1">${g.g}</span><span class="t2">${g.items.length} ${plural(g.items.length, 'вопрос', 'вопроса', 'вопросов')}</span></span></summary>
+      <div class="faq-list">${g.items.map((it) => itemHtml(it, '', opened.has(it.id), false, ctx)).join('')}</div></details>`;
+    }).join('')}</div>${ctaHtml(ctx, false)}`;
 }
 
 // «Не нашли ответ?» → «Написать в поддержку» (2.44): только когда раздел аккаунта есть; без входа окно объяснит, зачем аккаунт.
@@ -276,7 +288,7 @@ function ctaHtml(ctx, none) {
 
 export function renderHelp(q, opened, ctx, ask = false) {
   return `${pageHead('Помощь и поддержка', { back: true })}
-    <p class="hint help-lead">Спросите своими словами — CABINA подберёт ответ, пока вы пишете. Вопрос никуда не уходит, пока вы сами не нажмёте «Написать в поддержку».</p>
+    <p class="hint help-lead">Спросите своими словами — подберём ответ. Вопрос никуда не уходит.</p>
     <div class="search help-ask"><span aria-hidden="true">${small(I.search, 18)}</span><input type="search" class="input" id="help-q" placeholder="Например: как считается отдых" autocomplete="off" autocapitalize="sentences" spellcheck="false" enterkeyhint="search" maxlength="200" value="${esc(q || '')}" aria-label="Ваш вопрос" aria-controls="help-list">${q ? `<button class="search-x" data-act="help-clear" aria-label="Очистить поиск">${small(I.x, 16)}</button>` : ''}</div>
     <div id="help-list" class="faq-groups">${helpListHtml(q, opened, ctx, ask)}</div>
     <p class="hint faq-foot">Расчёты в CABINA ориентировочные и считаются по данным, которые вы вписали. Записи хранятся только в этом телефоне.</p>`;

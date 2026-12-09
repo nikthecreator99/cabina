@@ -28,14 +28,18 @@ const countOf = (R) => RTO_RULES.reduce((n, r) => n + R[r.k].length, 0);
 export function rtoBlockHtml(R, periodText) {
   if (!R || !R.trips) return '';
   const n = countOf(R);
-  const rows = RTO_RULES.map((r) => {
+  // 2.53.6 (разбор экранов): строки только с найденными случаями, соблюдённые правила — одной зелёной строкой
+  const bad = RTO_RULES.filter((r) => R[r.k].length);
+  const ok = RTO_RULES.filter((r) => !R[r.k].length);
+  const rows = bad.map((r) => {
     const list = R[r.k];
-    const first = list[0] ? ` · ${esc(caseText(r.k, list[0]))}${list.length > 1 ? ` и ещё ${list.length - 1}` : ''}` : '';
+    const first = ` · ${esc(caseText(r.k, list[0]))}${list.length > 1 ? ` и ещё ${list.length - 1}` : ''}`;
     return `<div class="rto-row" data-k="${r.k}"><div class="grow"><div class="t1">${esc(r.title)}</div><div class="t2">${r.p}${first}</div></div>
-      <span class="rto-n ${list.length ? 'bad' : 'ok'}" aria-label="${list.length ? `Случаев: ${list.length}` : 'Нарушений нет'}">${list.length}</span></div>`;
-  }).join('');
+      <span class="rto-n bad" aria-label="Случаев: ${list.length}">${list.length}</span></div>`;
+  }).join('') + (ok.length ? `<div class="rto-row rto-ok" id="rto-ok"><div class="grow"><div class="t1">${small(I.check, 16)} ${bad.length ? `Остальные ${ok.length} ${plural(ok.length, 'правило соблюдено', 'правила соблюдены', 'правил соблюдены')}` : `Все ${ok.length} ${plural(ok.length, 'правило соблюдено', 'правила соблюдены', 'правил соблюдены')}`}</div>
+      <div class="t2">${ok.map((r) => r.short).join(', ')}</div></div></div>` : '');
   return `<section class="st-block rto" id="st-rto"><h3>Режим труда и отдыха</h3>
-    <div class="rto-lead">${n ? `<b>${n} ${plural(n, 'случай', 'случая', 'случаев')}</b> — проверьте их` : '<b>Нарушений не нашлось</b>'} · сверка ваших поездок ${esc(periodText)} с приказом Минтранса № 339</div>
+    <div class="rto-lead">${n ? `<b>${n} ${plural(n, 'случай', 'случая', 'случаев')}</b> ${esc(periodText)} — проверьте их` : `<b>Нарушений не нашлось</b> ${esc(periodText)}`} · по приказу Минтранса № 339</div>
     <div class="rto-list">${rows}</div>
     <div class="rto-btns"><button class="btn btn-ghost" data-act="rto-more" id="rto-more">Подробнее</button><button class="btn btn-ghost" data-act="rto-pdf" id="rto-pdf">${small(I.pdf, 18)} Справка</button></div>
     <div class="hint">Справка по вашим записям, не юридическое заключение. В депо минимумы бывают выше. Никуда не отправляется.</div></section>`;

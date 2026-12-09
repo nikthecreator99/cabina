@@ -43,7 +43,7 @@ test('без поиска — все группы; аккаунт: нет раз
   const all = helpListHtml('', new Set(), ALL);
   assert.equal(ids(all).length, helpCount());
   assert.doesNotMatch(all, /<details[^>]* open/, 'без поиска всё свёрнуто');
-  for (const g of HELP) assert.ok(all.includes(`<div class="group-title">${g.g}</div>`), g.g);
+  for (const g of HELP) assert.ok(all.includes(`<span class="t1">${g.g}</span>`), g.g); // 2.53.6: темы свёрнуты
 
   const noAcc = helpListHtml('', new Set(), { account: false, signed: false });
   assert.doesNotMatch(noAcc, /Аккаунт и коллеги|data-page="account"|data-page="privacy"/);

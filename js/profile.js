@@ -149,7 +149,7 @@ export function normDepot(v) {
 export function renderProfileEdit() {
   const p = S.profile;
   const guest = isGuest(); // гостю — без персонажа (2.26): он с аккаунтом
-  return `${pageHead(guest ? 'Мои данные' : 'Редактировать профиль', { back: true })}
+  return `${pageHead(guest ? 'Мои данные' : 'Мой профиль', { back: true })}
     ${guest ? (p.photo ? '<button class="link-btn" data-act="photo-del">Удалить старое фото</button>' : '') : `<section class="profile-card">
       <button class="avatar big" id="pr-avatar" data-act="av-open" aria-label="${hasAvatar(p) ? 'Изменить персонажа' : 'Создать персонажа'}">${avatarHtml(p, 132)}<span class="ava-cam">${hasAvatar(p) ? I.edit : I.plus}</span></button>
       <div class="hint">${hasAvatar(p) ? 'Нажмите, чтобы изменить персонажа' : 'Создайте своего персонажа вместо фото'}</div>
@@ -167,7 +167,8 @@ export function renderProfileEdit() {
         <div class="hint">Хранится только в этом телефоне и никому не передаётся.</div></div>
     </div>
     <div class="panel"><button class="row" data-act="go" data-page="career" id="pr-career"><span class="ico" style="--c:var(--warn)">${I.briefcase}</span><div class="grow"><div class="t1">Карьера</div><div class="t2">${careerSub()}</div></div>${small(I.right, 18)}</button></div>
-    <div class="notice ok">${I.shield}<div><b>Коллеги — только с аккаунтом и только по вашему выбору.</b> На наш сервер в России уходят имя, должность и то, что вы разрешили в Настройках аккаунта → «Приватность». Поездки, заработок, номер поезда и локомотива, точное время явки и телефон не уходят. Причину отвлечения — больничный, отпуск или медкомиссия — коллеги не увидят никогда, только «На отвлечении».</div></div>`;
+    <div class="notice ok">${I.shield}<div><b>Коллеги видят только то, что вы разрешили.</b> Поездки, заработок и причину отвлечения — никогда.
+      <details class="more-txt"><summary>Подробнее</summary>Коллеги — только с аккаунтом. На наш сервер в России уходят имя, должность и то, что вы разрешили в Настройках аккаунта → «Приватность». Поездки, заработок, номер поезда и локомотива, точное время явки и телефон не уходят. Причину отвлечения — больничный, отпуск или медкомиссия — коллеги не увидят никогда, только «На отвлечении».</details></div></div>`;
 }
 
 export async function profileClick(act, b) {

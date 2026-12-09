@@ -46,7 +46,7 @@ export function payslipCard() {
   // «доступно с ПЛЮС» (только администратор) — правее «Проверить» (Никита 04.12.2026: сверху стояло несимметрично)
   const cta=`<span class="btn btn-primary ps-cta">Проверить ${small(I.right,18)}</span>`;
   const tag=plusTag();
-  return `<button class="ps-link ps-feature" data-act="go" data-page="payslip">
+  return `<button class="ps-link ps-feature" data-act="go" data-page="payslip" data-pick="1">
     <span class="ps-feature-copy"><strong>${title}</strong><span>Начисления, удержания и сумма на руки</span>
       ${tag?'':cta}
     </span>${slipArt}${tag?`<span class="ps-cta-row">${cta}${tag}</span>`:''}</button>`;
