@@ -9,7 +9,7 @@ import {
 } from './store.js';
 import {
   tripStats, validateTrip, parseLocal, fmtLocal, fmtDur, fmtHours, turnaroundRest,
-  autoAbsenceHours, absenceBreakdown, absenceMonths, validateAbsence, monthSummary, DAY, MIN, LEGS_MAX, LEG_NAMES, legsOf,
+  autoAbsenceHours, absenceBreakdown, absenceMonths, validateAbsence, monthSummary, DAY, MIN, LEGS_MAX, legsOf,
   afterPassWait, absCutsNorm, ABS_NAME_MAX, isSolo,
 } from './calc.js';
 import { normDay } from './calendar.js';
@@ -285,6 +285,11 @@ export function openTripForm(tripId) {
     homeChoice: base.homeChoice || null,
     whole: null, // 2.51.1: id следования, если вся поездка — пассажиром (явка и конец работы берутся из него)
   };
+  // 2.54: участок на том же локомотиве, что прошлый, — «Локомотив тот же» (без своих полей); показания энергии — только у своего
+  F.legs.forEach((l, i) => {
+    const p = i ? F.legs[i - 1] : F;
+    l.same = !l.meters && l.locoType.trim().toUpperCase() === p.locoType.trim().toUpperCase() && normNum(l.locoNumber) === normNum(p.locoNumber);
+  });
   // у сохранённой поездки «вся пассажиром» узнаём по времени: следование (с ожиданием) от явки до конца работы
   if (base.start && base.end) {
     const i = (base.passenger || []).findIndex((p, j) => p.end === base.end && ((base.waiting || [])[j]?.start || p.start) === base.start);
@@ -315,10 +320,10 @@ export function openTripForm(tripId) {
         if (sec.routeId || sec.routeLabel) { x.routeId = sec.routeId; x.routeLabel = sec.routeLabel; if (sec.stFrom) { x.stFrom = sec.stFrom; x.stTo = sec.stTo; } }
         return x;
       }),
-      legs: F.legs.map((l) => ({
-        id: l.id, start: at(l.sd, l.st), ...choiceFields(l.kind),
+      legs: F.legs.map((l, i) => ({
+        id: l.id, start: at(l.st ? legDate(i, l.st) : l.sd, l.st), ...choiceFields(l.kind),
         ...secFields(l),
-        locoType: l.locoType.trim(), locoNumber: normNum(l.locoNumber), ...(l.meters ? { meters: l.meters } : {}),
+        locoType: locoOfLeg(i).locoType.trim(), locoNumber: normNum(locoOfLeg(i).locoNumber), ...(l.meters && !l.same ? { meters: l.meters } : {}),
         weight: posInt(l.weight, 20000), axles: posInt(l.axles, 2000), length: posInt(l.length, 1000),
       })),
       waiting: F.waiting.map((p) => ({ id: p.id, start: p.sd && p.st ? `${p.sd}T${p.st}` : '', end: p.ed && p.et ? `${p.ed}T${p.et}` : '' })),
@@ -394,6 +399,8 @@ export function openTripForm(tripId) {
         <div class="kind-list" id="tf-kind-list" hidden>${kindChoices(F.kind).map(([k, v]) => `<button type="button" class="choice" data-kchoice="${k}"><span>${v.label}${v.hint ? `<small>${v.hint}</small>` : ''}</span></button>`).join('')}</div>
         <div id="tf-solo-ask"></div>
       </div>
+      <div class="list" id="tf-legs"></div>
+      <button type="button" class="add-btn leg-add" data-act="add-leg" id="tf-add-leg">${I.route} Ещё участок</button>
     </section>
     <section class="tf-sec" aria-label="Локомотив и поезд">
       <div class="field">
@@ -422,7 +429,6 @@ export function openTripForm(tripId) {
       </div>
     </section>
     <div class="field tf-more-field">
-      <div class="list" id="tf-legs"></div>
       <div class="list" id="tf-pass"></div>
       <div id="tf-routeno-field" hidden>
         <label for="tf-rn" class="mini-label">Номер маршрута</label>
@@ -432,7 +438,6 @@ export function openTripForm(tripId) {
       <div class="label">Ещё</div>
       <div class="tf-more" id="tf-more">
         <button type="button" class="qchip more-chip" data-act="add-pass">${small(I.passenger, 16)} Пассажиром</button>
-        <button type="button" class="qchip more-chip" data-act="add-leg" id="tf-add-leg">${small(I.train, 16)} Смена локомотива</button>
         <button type="button" class="qchip more-chip" data-act="add-routeno" id="tf-add-routeno">${small(I.file, 16)} № маршрута</button>
         <button type="button" class="qchip more-chip" data-act="tf-meter" id="tf-add-meter">${small(I.bolt, 16)} Энергия, топливо</button>
         <button type="button" class="qchip more-chip" data-photo-add>${small(I.camera, 16)} Фото</button>
@@ -558,45 +563,60 @@ export function openTripForm(tripId) {
   // Вес, оси и условная длина первого поезда.
   function renderTrain() {
     const box = $(el, '#tf-train');
-    $(el, '#tf-train-cap').textContent = F.legs.length ? 'Поезд первого локомотива' : 'Поезд';
+    $(el, '#tf-train-cap').textContent = F.legs.length ? 'Поезд на участке 1' : 'Поезд';
+    // 2.54: у резерва (одиночно следующий локомотив) поезда нет — вес и длину не спрашиваем, если их ещё не вписали
+    $(el, '#tf-train-field').hidden = baseKind(F.kind) === 'reserve' && !F.weight && !F.axles && !F.length;
     // 2.47: подписи вместо чисел-образцов — серые «6000 · 280 · 71» выглядели как уже вписанные
     const f = (k, label, ph, max) => `<div><label for="tf-${k}" class="mini-label">${label}</label><input class="input" id="tf-${k}" data-tf="${k}" inputmode="numeric" maxlength="${max}" autocomplete="off" placeholder="${ph}" value="${esc(F[k])}"></div>`;
     if (!box.querySelector('#tf-weight')) setHTML(box, `<div class="train-row">${f('weight', 'Вес, т (брутто)', '', 6)}${f('axles', 'Кол-во осей', '', 4)}${f('length', 'Длина, усл. ваг.', '', 4)}</div>`);
   }
-  // ---- смена локомотива (2.19.7): карточки «Второй локомотив», «Третий…» ----
-  // откуда и куда ехал предыдущий локомотив — от этого подсказка «обратно» у следующего
+  // ---- участки по порядку (2.54, вариант «Как ехали» — выбор Никиты 09.12.2026; до этого «Смена локомотива», 2.19.7) ----
+  // Поездка — участок 1 (поля самой поездки), F.legs — участки 2, 3…: у каждого участок, вид движения и время, когда поехали.
+  // Локомотив по умолчанию тот же (l.same): тип и номер берутся у прошлого участка при сохранении; «Сменили» — свои поля.
   const prevLeg = (i) => (i ? F.legs[i - 1] : F);
   const prevEnds = (i) => legEnds(prevLeg(i));
-  // 2.25: под полем участка — только «Обратно: Б → А» (тот же участок в обратную сторону), без «последних»
+  // локомотив участка с учётом «тот же»
+  const locoOfLeg = (i) => (i < 0 ? F : F.legs[i].same ? locoOfLeg(i - 1) : F.legs[i]);
+  const locoText = (x) => [x.locoType.trim(), normNum(x.locoNumber) ? `№${normNum(x.locoNumber)}` : ''].filter(Boolean).join(' ');
+  const baseKind = (c) => (KIND_CHOICES[c] || KIND_CHOICES.freight).kind;
+  const LEG_KINDS = [['freight', 'Грузовой'], ['passenger', 'Пассажирский'], ['reserve', 'Резерв'], ['shunt', 'Манёвры']];
+  // «Когда поехали» — только время; дата — первая, при которой участок не раньше прошлого (ночью — следующий день)
+  const prevStartOf = (i) => { const p = prevLeg(i); return p.sd && p.st ? `${p.sd}T${p.st}` : ''; };
+  function legDate(i, st) {
+    const ps = prevStartOf(i);
+    if (!ps) return F.legs[i].sd || F.sd || today;
+    const d = ps.slice(0, 10);
+    if (!st || `${d}T${st}` >= ps) return d;
+    return fmtLocal(parseLocal(`${d}T00:00`) + DAY).slice(0, 10);
+  }
+  // время прошлого участка поменяли — даты следующих пересчитываются
+  function legDates() { F.legs.forEach((l, i) => { if (l.st) l.sd = legDate(i, l.st); }); }
+  // 2.25: под полем участка — «Обратно: Б → А» (тот же участок в обратную сторону), если он ещё не выбран
   function legQuick(i) {
     const prev = prevEnds(i);
     const l = F.legs[i];
     if (!prev || sameSt(prev.from, prev.to)) return [];
     const cur = legEnds(l);
-    if (cur && sameSt(cur.from, prev.to) && sameSt(cur.to, prev.from)) return [];
+    if (cur && sameSt(cur.from, prev.to)) return [];
     return [{ rev: true, label: `Обратно: ${prev.to} → ${prev.from}` }];
+  }
+  // обратный участок без создания нового: тот же участок или свой участок с этими станциями
+  function reverseOf(i) {
+    const p = prevEnds(i); const pl = prevLeg(i);
+    if (!p || sameSt(p.from, p.to)) return null;
+    return pl.routeId && S.routes.some((x) => x.id === pl.routeId) ? { routeId: pl.routeId, stFrom: p.to, stTo: p.from } : sectionFor(p.to, p.from);
   }
   const trainField = (k, label, ph, max, i, v) => `<div><label for="tf-${k}-${i}" class="mini-label">${label}</label><input class="input" id="tf-${k}-${i}" data-lf="${k}" inputmode="numeric" maxlength="${max}" autocomplete="off" placeholder="${ph}" value="${esc(v)}"></div>`;
   const legHtml = (l, i) => `
     <div class="interval leg" data-lid="${esc(l.id)}">
-      <div class="interval-head"><span>${I.train} ${LEG_NAMES[i]} локомотив</span>
-        <button type="button" class="icon-btn danger" data-act="del-leg" aria-label="Убрать: ${LEG_NAMES[i].toLowerCase()} локомотив">${I.trash}</button></div>
-      <div class="mini-label">Когда сменили локомотив</div>
-      <div class="dt"><input type="date" class="input" data-lf="sd" value="${esc(l.sd)}" aria-label="Дата смены локомотива"><input type="time" class="input" data-lf="st" value="${esc(l.st)}" aria-label="Время смены локомотива"></div>
-      <div class="mini-label">Участок <span class="opt">· для километров и доплат</span></div>
-      <button class="pick" type="button" data-act="leg-route">${I.route}<span class="grow" data-leg-route></span>${I.right}</button>
+      <div class="interval-head"><span><b class="leg-n" aria-hidden="true">${i + 2}</b> Участок ${i + 2}</span>
+        <button type="button" class="icon-btn danger" data-act="del-leg" aria-label="Убрать участок ${i + 2}">${I.trash}</button></div>
+      <button class="pick" type="button" data-act="leg-route" aria-label="Участок ${i + 2}">${I.route}<span class="grow" data-leg-route></span>${I.right}</button>
       <div class="quick" data-leg-quick></div>
-      <label class="mini-label" for="tf-kind-${i}">Вид движения</label>
-      <select class="input" id="tf-kind-${i}" data-lf="kind">${kindChoices(l.kind).map(([k, v]) => `<option value="${k}" ${k === l.kind ? 'selected' : ''}>${v.label}</option>`).join('')}</select>
-      <div class="two leg-loco">
-        <div><label class="mini-label" for="tf-lt-${i}">Тип локомотива</label>
-        <input id="tf-lt-${i}" class="input" data-lf="locoType" placeholder="тип" autocomplete="off" autocapitalize="characters" maxlength="30" value="${esc(l.locoType)}"></div>
-        <div><label class="mini-label" for="tf-ln-${i}">Номер</label>
-        <input id="tf-ln-${i}" class="input" data-lf="locoNumber" inputmode="numeric" placeholder="номер" autocomplete="off" maxlength="12" value="${esc(l.locoNumber)}"></div>
-      </div>
-      <div class="quick type-quick" data-leg-types hidden></div>
-      <div data-leg-notes></div>
-      <div data-meter-box></div>
+      <div class="leg-kinds" role="group" aria-label="Вид движения на участке ${i + 2}" data-leg-kinds></div>
+      <div class="leg-when"><label class="mini-label" for="tf-lst-${i}" data-leg-when>Когда поехали</label>
+        <input type="time" class="input" id="tf-lst-${i}" data-lf="st" value="${esc(l.st)}"></div>
+      <div data-leg-loco></div>
       <div data-leg-train></div>
     </div>`;
   const legCard = (i) => el.querySelectorAll('#tf-legs .leg')[i];
@@ -608,27 +628,57 @@ export function openTripForm(tripId) {
     const qb = card.querySelector('[data-leg-quick]');
     setHTML(qb, q.map((x) => `<button type="button" class="qchip" data-lrev="1">${esc(x.label)}</button>`).join(''));
     qb.hidden = !q.length;
-    typeChips(card.querySelector('[data-leg-types]'), l.locoType, 'ltype');
-    renderMeters(card.querySelector('[data-meter-box]'), l);
-    const notes = l.locoType.trim() && normNum(l.locoNumber) ? notesFor(l.locoType, l.locoNumber).filter((n) => n.tripId !== base.id) : [];
-    setHTML(card.querySelector('[data-leg-notes]'), l.locoType.trim() && normNum(l.locoNumber) ? locoNotesButton(l.locoType, l.locoNumber, notes.length, 'leg-notes') : '');
+    const bk = baseKind(l.kind); const solo = !!KIND_CHOICES[l.kind]?.solo;
+    setHTML(card.querySelector('[data-leg-kinds]'), LEG_KINDS.map(([k, v]) => `<button type="button" class="qchip" data-lkind="${k}" aria-pressed="${k === bk}">${v}</button>`).join('')
+      + (bk !== 'reserve' ? `<button type="button" class="qchip leg-solo" data-lsolo="1" aria-pressed="${solo}">${solo ? small(I.check, 14) + ' ' : ''}В одно лицо</button>` : ''));
+    const day = l.sd && F.sd && l.st && l.sd !== F.sd ? ` · ${dayMonth(parseLocal(`${l.sd}T${l.st}`))}` : '';
+    card.querySelector('[data-leg-when]').textContent = `Когда поехали${day}`;
+    // локомотив: тот же — одной строкой; сменили — тип и номер
+    const lb = card.querySelector('[data-leg-loco]');
+    const prevLoco = locoText(locoOfLeg(i - 1));
+    if (l.same) {
+      setHTML(lb, `<div class="leg-same"><span class="grow">Локомотив тот же${prevLoco ? ` · <b>${esc(prevLoco)}</b>` : ''}</span><button type="button" class="qchip" data-act="leg-own">Сменили</button></div>`);
+    } else {
+      if (!lb.querySelector('[data-lf=locoType]')) {
+        setHTML(lb, `<div class="two leg-loco">
+          <div><label class="mini-label" for="tf-lt-${i}">Тип локомотива</label>
+          <input id="tf-lt-${i}" class="input" data-lf="locoType" placeholder="тип" autocomplete="off" autocapitalize="characters" maxlength="30" value="${esc(l.locoType)}"></div>
+          <div><label class="mini-label" for="tf-ln-${i}">Номер</label>
+          <input id="tf-ln-${i}" class="input" data-lf="locoNumber" inputmode="numeric" placeholder="номер" autocomplete="off" maxlength="12" value="${esc(l.locoNumber)}"></div>
+        </div>
+        <div class="quick type-quick" data-leg-types hidden></div>
+        <div data-leg-notes></div>
+        <div data-meter-box></div>
+        <button type="button" class="leg-back-same" data-act="leg-same" data-leg-same-btn></button>`);
+      }
+      typeChips(lb.querySelector('[data-leg-types]'), l.locoType, 'ltype');
+      renderMeters(lb.querySelector('[data-meter-box]'), l);
+      const notes = l.locoType.trim() && normNum(l.locoNumber) ? notesFor(l.locoType, l.locoNumber).filter((n) => n.tripId !== base.id) : [];
+      setHTML(lb.querySelector('[data-leg-notes]'), l.locoType.trim() && normNum(l.locoNumber) ? locoNotesButton(l.locoType, l.locoNumber, notes.length, 'leg-notes') : '');
+      const sb = lb.querySelector('[data-leg-same-btn]');
+      sb.hidden = !prevLoco;
+      sb.textContent = prevLoco ? `Нет, тот же · ${prevLoco}` : '';
+    }
+    // вес, оси и длина — у резерва не спрашиваем (если уже вписаны — остаются видны)
     const tb = card.querySelector('[data-leg-train]');
-    if (!tb.querySelector('[data-lf=weight]')) setHTML(tb, `<div class="train-row">${trainField('weight', 'Вес, т (брутто)', '', 6, i, l.weight)}${trainField('axles', 'Кол-во осей', '', 4, i, l.axles)}${trainField('length', 'Длина, усл. ваг.', '', 4, i, l.length)}</div>`);
+    const showTrain = bk !== 'reserve' || l.weight || l.axles || l.length;
+    if (!showTrain) setHTML(tb, '');
+    else if (!tb.querySelector('[data-lf=weight]')) setHTML(tb, `<div class="mini-label">Поезд на участке ${i + 2}</div><div class="train-row">${trainField('weight', 'Вес, т (брутто)', '', 6, i, l.weight)}${trainField('axles', 'Кол-во осей', '', 4, i, l.axles)}${trainField('length', 'Длина, усл. ваг.', '', 4, i, l.length)}</div>`);
   }
   function renderLegsParts() { F.legs.forEach((_, i) => renderLegParts(i)); }
-  // с карточками подписи первого локомотива уточняются: «Тип первого локомотива»
+  // с участками подписи первого уточняются: «Участок 1», «Поезд на участке 1»; локомотив — «на участке 1», только если меняли
   function renderLegLabels() {
     const many = F.legs.length > 0;
-    setHTML($(el, '#tf-route-cap'), many ? 'Участок первого локомотива' : 'Участок');
-    $(el, '#tf-loco-cap').textContent = many ? 'Первый локомотив' : 'Локомотив';
-    $(el, '#tf-lt-cap').textContent = many ? 'Тип первого локомотива' : 'Тип локомотива';
-    $(el, '#tf-ln-cap').textContent = many ? 'Номер первого локомотива' : 'Номер локомотива';
+    const changed = F.legs.some((l) => !l.same);
+    setHTML($(el, '#tf-route-cap'), many ? '<b class="leg-n" aria-hidden="true">1</b> Участок 1' : 'Участок');
+    $(el, '#tf-loco-cap').textContent = changed ? 'Локомотив на участке 1' : 'Локомотив';
+    $(el, '#tf-lt-cap').textContent = changed ? 'Тип локомотива на участке 1' : 'Тип локомотива';
+    $(el, '#tf-ln-cap').textContent = changed ? 'Номер локомотива на участке 1' : 'Номер локомотива';
   }
   function renderLegs() {
     $(el, '#tf-legs').innerHTML = F.legs.map(legHtml).join('');
     renderLegsParts();
     $(el, '#tf-add-leg').hidden = F.legs.length >= LEGS_MAX;
-    $(el, '#tf-add-leg').innerHTML = `${small(I.train, 16)} ${F.legs.length ? 'Ещё локомотив' : 'Смена локомотива'}`;
     renderLegLabels();
     renderTrain();
   }
@@ -638,8 +688,8 @@ export function openTripForm(tripId) {
     const key = t.dataset.lf;
     if (!l || l[key] === t.value) return;
     l[key] = t.value;
-    if (key === 'locoType' || key === 'locoNumber') { renderLegParts(i); return; }
-    if (key === 'sd' || key === 'st' || key === 'kind') { $(el, '[data-error]').innerHTML = ''; refreshAll(); renderSoloAsk(); }
+    if (key === 'locoType' || key === 'locoNumber') { renderLegsParts(); return; }
+    if (key === 'st') { legDates(); renderLegsParts(); $(el, '[data-error]').innerHTML = ''; refreshAll(); }
   }
   async function onLegClick(b, card) {
     const i = F.legs.findIndex((l) => l.id === card.dataset.lid);
@@ -650,8 +700,7 @@ export function openTripForm(tripId) {
       // обратно (2.25): тот же участок в обратную сторону; без участка — свой участок с этими станциями или новый
       const p = prevEnds(i);
       if (!p) return;
-      const pl = prevLeg(i);
-      let f = pl.routeId && S.routes.some((x) => x.id === pl.routeId) ? { routeId: pl.routeId, stFrom: p.to, stTo: p.from } : sectionFor(p.to, p.from);
+      let f = reverseOf(i);
       if (!f) {
         const r = { id: uid(), from: p.to, to: p.from, distanceKm: null, createdAt: Date.now() };
         await saveRoute(r);
@@ -659,15 +708,32 @@ export function openTripForm(tripId) {
       }
       setSec(l, f); changed(); return;
     }
-    if (b.dataset.ltype) { l.locoType = b.dataset.ltype; card.querySelector('[data-lf=locoType]').value = l.locoType; renderLegParts(i); return; }
+    if (b.dataset.lkind) {
+      const k = b.dataset.lkind;
+      const solo = !!KIND_CHOICES[l.kind]?.solo && KIND_CHOICES[`${k}-solo`];
+      l.kind = solo ? `${k}-solo` : k;
+      renderLegParts(i); $(el, '[data-error]').innerHTML = ''; refreshAll(); renderSoloAsk(); return;
+    }
+    if (b.dataset.lsolo) {
+      const bk = baseKind(l.kind);
+      l.kind = KIND_CHOICES[l.kind]?.solo ? bk : (KIND_CHOICES[`${bk}-solo`] ? `${bk}-solo` : bk);
+      renderLegParts(i); refreshAll(); renderSoloAsk(); return;
+    }
+    if (b.dataset.ltype) { l.locoType = b.dataset.ltype; card.querySelector('[data-lf=locoType]').value = l.locoType; renderLegsParts(); return; }
     const act = b.dataset.act;
-    if (act === 'del-leg') { F.legs.splice(i, 1); renderLegs(); refreshAll(); }
-    else if (act === 'leg-route') {
+    if (act === 'del-leg') { F.legs.splice(i, 1); legDates(); renderLegs(); refreshAll(); }
+    else if (act === 'leg-own') {
+      // сменили локомотив: поля пустые, свой тип и номер
+      l.same = false; l.locoType = ''; l.locoNumber = ''; renderLegParts(i); renderLegLabels();
+      card.querySelector('[data-lf=locoType]')?.focus();
+    } else if (act === 'leg-same') {
+      l.same = true; l.locoType = ''; l.locoNumber = ''; l.meters = undefined; l.meterOpen = false;
+      setHTML(card.querySelector('[data-leg-loco]'), ''); renderLegsParts(); renderLegLabels();
+    } else if (act === 'leg-route') {
       const res = await pickRoute(l);
       if (res !== undefined) { setSec(l, res); changed(); }
     } else if (act === 'leg-notes') openLocoNotesSheet(l.locoType, l.locoNumber, base.id);
   }
-
   function renderLocoNotes() {
     renderNoteBox();
     const box = $(el, '#tf-loco-notes');
@@ -1049,6 +1115,7 @@ export function openTripForm(tripId) {
     if (obj === F && key === 'ed') F.endTouched = true;
     if (obj === F && (key === 'sd' || key === 'st' || key === 'et')) autoEnd();
     if (obj === F && (key === 'sd' || key === 'st')) backFromStart();
+    if (obj === F && F.legs.length && ['sd', 'st', 'locoType', 'locoNumber'].includes(key)) { if (key === 'sd' || key === 'st') legDates(); renderLegsParts(); }
     if (F.whole && obj === F && ['sd', 'st', 'ed', 'et'].includes(key)) wholeFromTop(key);
     else if (F.whole && t.dataset.pf) wholeSync();
     $(el, '[data-error]').innerHTML = '';
@@ -1075,7 +1142,7 @@ export function openTripForm(tripId) {
     }
     const legEl = b.closest('#tf-legs [data-lid]');
     if (legEl) { await onLegClick(b, legEl); return; }
-    if (b.dataset.type) { F.locoType = b.dataset.type; $(el, '#tf-lt').value = b.dataset.type; refreshAll(); return; }
+    if (b.dataset.type) { F.locoType = b.dataset.type; $(el, '#tf-lt').value = b.dataset.type; renderLegsParts(); refreshAll(); return; }
     if (b.dataset.rest) { if (!F.et) return; F.restType = b.dataset.rest; refreshAll(); return; }
     if (b.dataset.kchoice) { F.kind = KIND_CHOICES[b.dataset.kchoice] ? b.dataset.kchoice : 'freight'; F.kindOpen = false; renderKind(); renderTrain(); renderLegsParts(); refreshAll(); return; }
     if (b.dataset.choice) { F.homeChoice = F.homeChoice === b.dataset.choice ? null : b.dataset.choice; refreshAll(); return; }
@@ -1107,7 +1174,11 @@ export function openTripForm(tripId) {
       const nowMs = nowLocal();
       const n = fmtLocal(nowMs);
       const going = !F.et && F.sd && F.st && parseLocal(`${F.sd}T${F.st}`) < nowMs;
-      F.legs.push({ id: uid(), sd: going ? n.slice(0, 10) : F.sd || today, st: going ? n.slice(11, 16) : '', routeId: null, routeLabel: '', stFrom: '', stTo: '', locoType: '', locoNumber: '', weight: '', axles: '', length: '', kind: F.legs.at(-1)?.kind || F.kind });
+      // 2.54: следующий участок — сразу обратный к прошлому (поправить — нажатием), вид — как у прошлого, локомотив тот же
+      const i = F.legs.length;
+      F.legs.push({ id: uid(), sd: going ? n.slice(0, 10) : F.sd || today, st: going ? n.slice(11, 16) : '', routeId: null, routeLabel: '', stFrom: '', stTo: '', locoType: '', locoNumber: '', weight: '', axles: '', length: '', kind: F.legs.at(-1)?.kind || F.kind, same: true });
+      const rev = reverseOf(i);
+      if (rev) setSec(F.legs[i], rev);
       renderLegs(); refreshAll();
       legCard(F.legs.length - 1)?.scrollIntoView({ behavior: 'smooth', block: 'center' });
     } else if (b.id === 'tf-note-share') {

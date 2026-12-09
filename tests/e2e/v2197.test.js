@@ -24,22 +24,20 @@ test('в пути: «Добавить локомотив» — время «се
   assert.equal(await f.locator('#tf-lt-cap').innerText(), 'Тип локомотива', 'пока локомотив один — подписи прежние');
   await f.locator('#tf-add-leg').click();
   const card = f.locator('#tf-legs .leg');
-  assert.match(await card.innerText(), /Второй локомотив[\s\S]*Когда сменили локомотив[\s\S]*Участок[\s\S]*Тип локомотива[\s\S]*Номер/);
-  assert.equal(await card.locator('[data-lf=sd]').inputValue(), '2026-10-20');
-  assert.equal(await card.locator('[data-lf=st]').inputValue(), '12:00', 'поездка идёт — сменили только что');
-  assert.equal(await f.locator('#tf-lt-cap').innerText(), 'Тип первого локомотива');
-  assert.match(await f.locator('#tf-route-cap').innerText(), /Участок первого локомотива/);
-  // 2.25: «Обратно» — тот же участок в другую сторону, новый не создаётся
-  assert.equal(await card.locator('[data-lrev]').innerText(), 'Обратно: Ольховка → Сосновка');
+  // 2.54 («Как ехали»): участок 2 — сразу обратный, локомотив тот же, время «сейчас»
+  assert.match(await card.innerText(), /Участок 2[\s\S]*Ольховка → Сосновка[\s\S]*Когда поехали[\s\S]*Локомотив тот же · 2ЭС5К №355/);
+  assert.equal(await card.locator('[data-lf=st]').inputValue(), '12:00', 'поездка идёт — поехали только что');
+  assert.equal(await card.locator('[data-lrev]').count(), 0, 'обратный уже подставлен');
+  assert.equal(await f.locator('#tf-lt-cap').innerText(), 'Тип локомотива', 'локомотив тот же — подписи прежние');
+  assert.match(await f.locator('#tf-route-cap').innerText(), /Участок 1/);
   await card.locator('[data-lf=st]').fill('10:30');
-  await card.locator('[data-lrev]').click();
-  await card.locator('[data-leg-route]', { hasText: 'Ольховка → Сосновка' }).waitFor();
-  assert.equal(await card.locator('[data-lrev]').count(), 0);
+  await card.locator('[data-act=leg-own]').click();
+  assert.equal(await f.locator('#tf-lt-cap').innerText(), 'Тип локомотива на участке 1');
   await card.locator('[data-ltype="2ЭС5К"]').click();
   assert.equal(await card.locator('[data-lf=locoType]').inputValue(), '2ЭС5К');
   await card.locator('[data-lf=locoType]').fill('ВЛ80С');
   await card.locator('[data-lf=locoNumber]').fill('1234');
-  await card.locator('[data-lf=kind]').selectOption('passenger');
+  await card.locator('[data-lkind=passenger]').click();
   await card.locator('[data-lf=weight]').fill('5000');
   // пассажиром — с этой минуты, окончание пустое
   await f.locator('[data-act=add-pass]').click();
@@ -94,14 +92,14 @@ test('законченная поездка: ошибки времени сме�
   const f = top(page);
   await f.locator('#tf-add-leg').click();
   const card = f.locator('#tf-legs .leg');
-  assert.equal(await card.locator('[data-lf=sd]').inputValue(), '2026-10-14');
-  assert.equal(await card.locator('[data-lf=st]').inputValue(), '', 'законченная поездка — время смены вписывает человек');
+  assert.equal(await card.locator('[data-lf=st]').inputValue(), '', 'законченная поездка — время вписывает человек');
   await f.locator('[data-act=save-trip]').click();
-  assert.match(await text(f, '[data-error]'), /Второй локомотив: укажите дату и время смены локомотива или удалите его/);
+  assert.match(await text(f, '[data-error]'), /Участок 2: укажите, когда поехали, или уберите участок/);
   await card.locator('[data-lf=st]').fill('18:00');
   await f.locator('[data-act=save-trip]').click();
-  assert.match(await text(f, '[data-error]'), /смена должна быть раньше окончания поездки/);
+  assert.match(await text(f, '[data-error]'), /время должно быть раньше окончания поездки/);
   await card.locator('[data-lf=st]').fill('11:00');
+  await card.locator('[data-act=leg-own]').click();
   await card.locator('[data-lf=locoNumber]').fill('77');
   await f.locator('[data-act=save-trip]').click();
   await waitNoLayers(page);
@@ -110,7 +108,7 @@ test('законченная поездка: ошибки времени сме�
   await page.locator('.trip[data-id=p]').click();
   const f2 = top(page);
   assert.equal(await f2.locator('#tf-legs .leg [data-lf=locoNumber]').inputValue(), '77');
-  assert.equal(await f2.locator('#tf-ln-cap').innerText(), 'Номер первого локомотива');
+  assert.equal(await f2.locator('#tf-ln-cap').innerText(), 'Номер локомотива на участке 1');
   await f2.locator('#tf-legs [data-act=del-leg]').click();
   assert.equal(await f2.locator('#tf-legs .leg').count(), 0);
   assert.equal(await f2.locator('#tf-ln-cap').innerText(), 'Номер локомотива');
@@ -135,7 +133,7 @@ test('оба локомотива — в календаре дня, статис
     await page.reload(); await page.waitForSelector('.screen');
     assert.equal(await page.evaluate(() => document.documentElement.dataset.theme), theme);
     assert.ok(await fits(page));
-    // форма с карточкой второго локомотива помещается в 320 px
+    // форма с карточкой участка 2 помещается в 320 px
     await page.locator('.trip[data-id=p]').click();
     await top(page).locator('#tf-legs .leg').waitFor();
     assert.ok(await fits(page));
@@ -147,7 +145,7 @@ test('оба локомотива — в календаре дня, статис
     // календарь дня
     await page.evaluate(async () => (await import('./js/day.js')).openDay('2026-10-14'));
     const day = top(page);
-    assert.match(await day.innerText(), /Сосновка → Ольховка → Сосновка[\s\S]*Первый локомотив\s+2ЭС5К №355[\s\S]*Сосновка → Ольховка · 6\s100 т · 280 осей[\s\S]*Второй локомотив · с 11:00\s+ВЛ80С №1234[\s\S]*Ольховка → Сосновка · 5\s000 т/);
+    assert.match(await day.innerText(), /Сосновка → Ольховка → Сосновка[\s\S]*Участок 1\s+2ЭС5К №355[\s\S]*Сосновка → Ольховка · грузовой · 6\s100 т · 280 осей[\s\S]*Участок 2 · с 11:00\s+ВЛ80С №1234[\s\S]*Ольховка → Сосновка · грузовой · 5\s000 т/);
     assert.ok(await fits(page));
     await closeTop(page);
     await waitNoLayers(page);

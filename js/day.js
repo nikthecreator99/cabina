@@ -3,7 +3,7 @@
 // Пустой день — можно поставить отвлечение или отметку «Выходной» (только отметка: на норму и заработок не влияет).
 import { I, esc, small, sheet, openLayer, closeLayer, toast, hm, dayMonth, WD } from './ui.js';
 import { S, statsOf, routeOf, locoLabel, myPay, overRestByTrip, setDayOff, isPending, legRoute } from './store.js';
-import { fmtDur, parseLocal, dateKeyOf, DAY, MIN, legsOf, LEG_NAMES } from './calc.js';
+import { fmtDur, parseLocal, dateKeyOf, DAY, MIN, legsOf } from './calc.js';
 import { tripPay, hasRate, fmtRub } from './pay.js';
 import { dayOffIntervals } from './rest.js';
 import { kindLabel, ABS_TYPES, openTripForm, openAbsenceForm } from './forms.js';
@@ -32,11 +32,13 @@ function tripCard(t, key, ctx) {
   const pass = Number.isFinite(st.pass) ? st.pass : 0;
   const trainOf = (l) => [l.weight ? `${Number(l.weight).toLocaleString('ru-RU')} т` : '', l.axles ? `${l.axles} осей` : '', l.length ? `${l.length} усл. ваг.` : ''].filter(Boolean).join(' · ');
   // сменили локомотив: у каждого — свой маршрут, поезд и время смены
+  const LEG_KIND = { freight: 'грузовой', passenger: 'пассажирский', reserve: 'резерв', shunt: 'манёвры' };
   const legRow = (l, i) => {
     const loco = locoLabel(l.locoType, l.locoNumber);
     const train = trainOf(l);
-    const head = i ? `${LEG_NAMES[i - 1]} локомотив · с ${at(parseLocal(l.start), key)}` : 'Первый локомотив';
-    const sub = [legRoute(l), train].filter(Boolean).join(' · ');
+    // 2.54: участки по порядку, у каждого — вид движения (локомотив мог остаться тем же)
+    const head = i ? `Участок ${i + 1} · с ${at(parseLocal(l.start), key)}` : 'Участок 1';
+    const sub = [legRoute(l), LEG_KIND[l.kind] || '', train].filter(Boolean).join(' · ');
     return `<div class="kv"><span>${small(I.train, 14)} ${head}</span><b>${loco ? esc(loco) : 'не указан'}</b></div>${sub ? `<div class="hint">${esc(sub)}</div>` : ''}`;
   };
   const loco = legs.length > 1 ? '' : locoLabel(t.locoType, t.locoNumber);

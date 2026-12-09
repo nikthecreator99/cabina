@@ -600,9 +600,23 @@ input[type="date"]::-webkit-date-and-time-value, input[type="time"]::-webkit-dat
 .add-btn + .add-btn, .add-btn + .hint, .list:not(:empty) + .add-btn, [hidden] + .add-btn { margin-top: 8px; }
 #tf-wait:empty, #tf-pass:empty, #tf-loco-notes:empty, #tf-legs:empty { display: none; }
 /* смена локомотива (2.19.7): карточка следующего локомотива */
-.interval.leg { gap: 8px; border-left: 3px solid var(--accent); }
+/* 2.54: участки по порядку («Как ехали») — карточка участка 2, 3… с номером в кружке, вид движения кнопками */
+.interval.leg { gap: 8px; }
 .interval.leg .interval-head > span { display: inline-flex; align-items: center; gap: 8px; font-size: calc(15px * var(--fs)); color: var(--text); }
-.interval.leg .interval-head > span svg { color: var(--accent); width: 20px; height: 20px; }
+.leg-n { display: inline-grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; background: var(--field); border: 1px solid var(--line-2); font-size: calc(12px / var(--sys, 1)); font-weight: 800; color: var(--text-2); flex: none; }
+#tf-route-cap .leg-n { margin-right: 6px; }
+.leg-kinds { display: flex; flex-wrap: wrap; gap: 6px; }
+.leg-kinds .qchip { min-height: 36px; padding: 0 12px; display: inline-flex; align-items: center; gap: 4px; }
+.leg-kinds .leg-solo { border-style: dashed; }
+.leg-kinds .leg-solo[aria-pressed="true"] { border-style: solid; }
+.leg-when { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: center; gap: 8px; }
+.interval.leg .leg-when .mini-label { margin: 0; }
+.leg-same { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; font-size: calc(14px * var(--fs)); color: var(--text-2); }
+.leg-same b { color: var(--text); font-weight: 700; }
+.leg-back-same { align-self: flex-start; min-height: 36px; padding: 0 2px; color: var(--text-2); font-weight: 600; font-size: calc(13px * var(--fs)); text-decoration: underline; text-underline-offset: 3px; }
+[data-leg-loco] { display: flex; flex-direction: column; gap: 8px; }
+.leg-add { margin-top: 10px; border-style: dashed; }
+#tf-legs:not(:empty) { margin-top: 10px; }
 .interval.leg .mini-label { display: block; margin-top: 4px; }
 .interval.leg .leg-loco .mini-label { margin: 4px 0 4px; }
 .interval.leg [data-leg-notes]:empty, .interval.leg [data-leg-train]:empty { display: none; }
@@ -2858,6 +2872,7 @@ button.av-order { width: 100%; font: inherit; font-weight: 700; text-align: left
 .tf-route-line > span { display: flex; }
 .tf-route-line .pick { flex: 1; min-width: 0; }
 .tf-route-line .pick .grow, .tf-route-line .pick .pick-sub { white-space: normal; overflow-wrap: anywhere; }
+.interval.leg .pick .grow, .interval.leg .pick .pick-sub { white-space: normal; overflow-wrap: anywhere; }
 .pick.is-sug { border-color: color-mix(in srgb, var(--ok) 55%, var(--line-2)); background: color-mix(in srgb, var(--ok) 8%, var(--field)); }
 .label-row .why.sug { color: var(--ok); font-weight: 600; }
 .route-ok { flex: none; width: 50px; border-radius: 14px; display: grid; place-items: center; color: var(--ok); background: color-mix(in srgb, var(--ok) 14%, var(--card-solid)); border: 1.5px solid color-mix(in srgb, var(--ok) 60%, transparent); animation: route-ok-in .35s ease-out both; }

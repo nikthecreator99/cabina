@@ -54,17 +54,17 @@ test('проверка смены локомотива: время обязат�
   const ok = roundTrip();
   assert.equal(validateTrip(ok), null);
   const leg = (start) => ({ ...ok, legs: [{ ...ok.legs[0], start }] });
-  assert.match(validateTrip(leg('')), /Второй локомотив: укажите дату и время смены/);
-  assert.match(validateTrip(leg('2026-10-14T05:00')), /позже начала поездки/);
+  assert.match(validateTrip(leg('')), /Участок 2: укажите, когда поехали/);
+  assert.match(validateTrip(leg('2026-10-14T05:00')), /позже явки/);
   assert.match(validateTrip(leg('2026-10-14T19:00')), /раньше окончания поездки/);
   const two = { ...ok, legs: [ok.legs[0], { id: 'l2', start: '2026-10-14T10:00' }] };
-  assert.match(validateTrip(two), /Третий локомотив: смена должна быть позже, чем на второй/);
+  assert.match(validateTrip(two), /Участок 3: время должно быть позже, чем у участка 2/);
   const live = T('v', '2026-10-20T05:00', '', { legs: [{ id: 'l', start: '2026-10-20T13:00' }] });
-  assert.match(validateTrip(live, { live: true, now: NOW }), /время смены ещё не наступило/);
+  assert.match(validateTrip(live, { live: true, now: NOW }), /время ещё не наступило/);
   live.legs[0].start = '2026-10-20T11:30';
   assert.equal(validateTrip(live, { live: true, now: NOW }), null);
   const many = { ...ok, legs: Array.from({ length: LEGS_MAX + 1 }, (_, i) => ({ id: `l${i}`, start: `2026-10-14T${String(6 + i).padStart(2, '0')}:00` })) };
-  assert.match(validateTrip(many), /не больше 5 локомотивов/);
+  assert.match(validateTrip(many), /не больше 5 участков/);
 });
 
 test('пассажиром без окончания: в пути — до текущего момента, у законченной поездки — до её окончания', () => {
