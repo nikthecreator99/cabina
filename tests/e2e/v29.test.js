@@ -78,6 +78,7 @@ async function mockServer(context, { role = 'user', offline = false } = {}) {
       if (role !== 'admin') return send(400, { code: '42501', message: 'cabina: forbidden' });
       return send(200, '7F3A9C21B4');
     }
+    if (path.startsWith('/rest/v1/rpc/news_feed')) return send(200, []); // 2.55: новости спрашиваются и без входа
     return send(401, { code: '42501', message: 'permission denied' });
   });
   return log;

@@ -28,7 +28,7 @@ function account({ admin = false } = {}) {
   const code = `PLS${++n}`.padEnd(10, 'X');
   q(`insert into private.invites (code_hash) values (private.hash_code('${code}'))`);
   const r = db.sql(`insert into auth.users (email, raw_user_meta_data)
-    values ('p${n}@example.test', '{"consent":"privacy-8","invite":"${code}","platform":"web","version":"2.54.0"}'::jsonb) returning id`, 'auth');
+    values ('p${n}@example.test', '{"consent":"privacy-9","invite":"${code}","platform":"web","version":"2.54.0"}'::jsonb) returning id`, 'auth');
   assert.ok(r.ok, r.err);
   const id = r.rows[0];
   if (admin) q(`update public.profiles set role = 'admin' where id = '${id}'`);

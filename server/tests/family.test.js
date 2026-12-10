@@ -24,7 +24,7 @@ const count = (sql, who) => Number(q(sql, who)[0]);
 const json = (sql, who) => JSON.parse(q(sql, who)[0]);
 
 let n = 0;
-function account({ name = 'Сергей', consent = 'privacy-8' } = {}) {
+function account({ name = 'Сергей', consent = 'privacy-9' } = {}) {
   const code = `FAM${++n}`.padEnd(10, 'X');
   q(`insert into private.invites (code_hash) values (private.hash_code('${code}'))`);
   const r = db.sql(`insert into auth.users (email, raw_user_meta_data)
@@ -54,7 +54,7 @@ test('таблицы «Семьи»: RLS включён, без входа ни�
   fails(`update public.family set show_place = true where owner = '${a}'`, a, /permission denied/);
 });
 
-test('пригласить можно только с согласием privacy-8 и именем; не больше трёх', () => {
+test('пригласить можно только с согласием privacy-9 и именем; не больше трёх', () => {
   const old = account();
   q(`update public.consents set document = 'privacy-7' where user_id = '${old}'`);
   fails('select public.family_invite()', old, /consent required/);

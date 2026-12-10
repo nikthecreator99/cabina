@@ -1,0 +1,23 @@
+/* Страница пересланной новости (data/news.html, 2.55): новость и коротко, что такое CABINA (просьба Никиты 10.12.2026).
+   Стили самой новости — общие с лентой в app.css (.news-*). Без свечения. */
+.nwp { max-width: 34rem; margin: auto; padding: max(.6rem, env(safe-area-inset-top)) 1rem calc(24px + env(safe-area-inset-bottom));
+  display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; }
+.nwp-top { display: flex; align-items: center; justify-content: space-between; min-height: 52px; }
+.nwp-brand { display: inline-flex; align-items: center; gap: 10px; color: var(--text); text-decoration: none; font-weight: 800; font-size: calc(18px * var(--fs)); letter-spacing: .04em; }
+.nwp-brand img { border-radius: 10px; }
+.nwp-kicker { color: var(--muted); font-size: calc(14px * var(--fs)); font-weight: 700; }
+.nwp-item .news-title { font-size: calc(22px / var(--sys, 1)); }
+.nwp-item .news-r { cursor: default; }
+.nwp-app { padding: 16px; border-radius: 18px; background: var(--card-solid); border: 1px solid var(--line); box-shadow: 0 8px 18px rgba(0, 0, 0, .18); }
+.nwp-app-head { display: flex; align-items: center; gap: 12px; }
+.nwp-app-head img { border-radius: 14px; flex: none; }
+.nwp-app-head h2 { margin: 0; font-size: calc(20px * var(--fs)); }
+.nwp-about { margin: 2px 0 0; color: var(--text-2); font-size: calc(15px * var(--fs)); line-height: 1.3; }
+.nwp-list { margin: 12px 0 14px; padding-left: 20px; color: var(--text-2); font-size: calc(15px * var(--fs)); line-height: 1.4; }
+.nwp-list li { margin-bottom: 4px; }
+.nwp-btns { display: flex; flex-direction: column; gap: 8px; }
+.nwp-btns .btn { width: 100%; text-decoration: none; justify-content: center; text-align: center; }
+.nwp-rustore { background: var(--card-2); color: var(--text); border: 1px solid var(--line); }
+.nwp-ios { margin: 8px 0 0; }
+.nwp-foot { text-align: center; }
+.nwp-noscript { padding: 1rem; text-align: center; }

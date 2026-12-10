@@ -45,6 +45,7 @@ async function mockServer(context, { role = 'admin', ai = () => [200, ANSWER] } 
     if (/^\/rest\/v1\/\w+\?select=/.test(path) && bearer) return send(200, []);
     if (path === '/ai/v1/ask' && bearer) { const [s, b] = ai(body); return send(s, b); }
     if (path.startsWith('/rest/v1/rpc/') && bearer) return send(200, null);
+    if (path.startsWith('/rest/v1/rpc/news_feed')) return send(200, []); // 2.55: новости спрашиваются и без входа
     return send(401, { code: '42501', message: 'permission denied' });
   });
   return log;

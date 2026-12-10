@@ -52,10 +52,11 @@ import { renderFamily, familyRowHtml, familyProfileRowHtml, familyClick } from '
 import { initInvites, renderInvites, invitesClick, loadInvites, signupNagHtml, nagClick } from './invites.js';
 import { initIdeas, renderIdeas, ideasClick, ideasInput, loadIdeas, ideasRowHtml, checkAdminIdeas } from './ideas.js';
 import { initNotices, bellHtml, renderNotices, noticesEnter, noticesClick, noticeCount } from './notices.js';
+import { initNews, renderNews, newsEnter, newsClick, loadNews, newsCardHtml, newsRowHtml } from './news.js';
 import { initSupport, renderSupport, supportEnter, supportClick, supportRowHtml, loadSupport, checkAdminSupport } from './support.js';
 import { initLearn, renderLearn, renderLearnRoad, renderLearnModules, renderLearnMe, learnClick, learnAfter, learnResume, streakNagHtml, streakNudgeNow, streakClick } from './learn.js';
 
-export const VERSION = '2.54.3';
+export const VERSION = '2.55.0';
 const app = document.getElementById('app');
 // tab — вкладка нижнего меню; pages — открытые поверх неё экраны (последний — текущий)
 const V = { tab: 'home', pages: [], y: 2026, m: 10, extra: null, notesQ: '', tripQ: '', phonesQ: '', phonesGroup: null, sel: null, helpQ: '', helpOpen: new Set() };
@@ -339,7 +340,7 @@ function renderHome() {
     </div>
     ${moveNag()}
     <button class="btn btn-primary" data-act="add-trip">${I.plus} Добавить поездку</button>
-    ${isCurrent ? startCardHtml() : ''}
+    ${isCurrent ? startCardHtml() + newsCardHtml() : ''}
     ${pend ? `<div class="banner-row"><button class="rest-banner pending" data-act="trip" data-id="${esc(pend.id)}"><span class="pulse"></span><div class="grow" style="flex:1;min-width:0"><div class="t1">До явки осталось ${fmtDur((statsOf(pend).start - now) / MIN)}</div><div class="t2">Явка ${whenShort(statsOf(pend).start, now)}${routeOf(pend) ? ` · ${esc(routeOf(pend))}` : ''}</div>${normsLine(pend)}</div><span class="chev">${small(I.right, 18)}</span></button>${remindBtn('yavka', statsOf(pend).start, 'Напомнить о явке в календаре')}</div>` : ''}
     ${departBanner(lt && !pend ? lt : null, now)}
     ${turn ? turnBanner(turn, now) : rest ? `<div class="banner-row"><button class="rest-banner" data-act="${editableRest(rest) ? 'dayoff-edit' : 'trip'}" data-id="${esc(rest.trip.id)}"${editableRest(rest) ? ` aria-label="${rest.kind === 'dayOff' ? 'Выходной' : 'Полный отдых'} — изменить время окончания"` : ''}><span class="pulse"></span><div class="grow" style="flex:1;min-width:0"><div class="t1">${restText}</div><div class="t2">Осталось ${fmtDur(rest.left)}${rest.house ? ` · ${esc(rest.house)}` : ''}</div></div><span class="chev">${small(I.right, 18)}</span></button>${remindBtn(restRemindKind(rest.kind), rest.until, 'Напомнить о конце отдыха в календаре')}</div>` : ''}
@@ -467,6 +468,7 @@ function renderExtra() {
           <div class="grow"><div class="t1">Помощь и поддержка</div><div class="t2">Спросите своими словами: отдых, заработок, данные</div></div>${small(I.right, 18)}</button>`,
       shop: `<button class="row" data-act="extra-shop" data-key="shop"><span class="ico" style="--c:var(--accent)">${I.medal}</span>
           <div class="grow"><div class="t1">CABINA Плюс</div><div class="t2">Листок, статистика, обучение и премиум-персонажи</div></div>${small(I.right, 18)}</button>`,
+      news: newsRowHtml(),
       ideas: legalReady() ? ideasRowHtml('extra-ideas').replace('<button class="row"', '<button class="row" data-key="ideas"') : '',
     };
     // один общий список; порядок меняется удержанием пальца (2.21) и хранится в настройках
@@ -684,13 +686,14 @@ function renderSetAbout() {
 // ---------------------------------------------------------------- рендер и навигация
 // Гость (2.26): награды, рекорды и персонаж — с аккаунтом; вместо экрана — что там будет и «Зарегистрироваться»
 const locked = (kind, fn) => () => (isGuest() ? guestLockHtml(kind) : fn());
-const PAGES = { search: () => renderSearch(V.tripQ), work: renderWork, routes: renderRoutes, tariffs: renderTariffs, houses: renderHouses, stats: renderStats, settings: renderSettings, 'set-look': renderSetLook, 'set-privacy': renderSetPrivacy, 'set-data': renderSetData, 'set-time': renderSetTime, 'set-install': renderSetInstall, 'set-about': renderSetAbout, 'profile-edit': renderProfileEdit, avatar: locked('avatar', renderAvatarEdit), career: renderCareer, awards: locked('awards', renderAwards), records: locked('records', renderRecords), team: renderTeam, account: () => renderAccount(colleaguesAccountHtml() + familyRowHtml()), family: renderFamily, privacy: renderPrivacy, colleagues: renderColleagues, help: () => renderHelp(V.helpQ, V.helpOpen, helpCtx(), V.helpAsk === V.helpQ), support: renderSupport, invites: renderInvites, ideas: renderIdeas, notices: renderNotices, groups: renderGroups, group: renderGroup, 'learn-road': renderLearnRoad, 'learn-modules': renderLearnModules, 'learn-me': renderLearnMe, growth: renderGrowth, ai: renderAi, payslip: renderPayslip };
+const PAGES = { search: () => renderSearch(V.tripQ), work: renderWork, routes: renderRoutes, tariffs: renderTariffs, houses: renderHouses, stats: renderStats, settings: renderSettings, 'set-look': renderSetLook, 'set-privacy': renderSetPrivacy, 'set-data': renderSetData, 'set-time': renderSetTime, 'set-install': renderSetInstall, 'set-about': renderSetAbout, 'profile-edit': renderProfileEdit, avatar: locked('avatar', renderAvatarEdit), career: renderCareer, awards: locked('awards', renderAwards), records: locked('records', renderRecords), team: renderTeam, account: () => renderAccount(colleaguesAccountHtml() + familyRowHtml()), family: renderFamily, privacy: renderPrivacy, colleagues: renderColleagues, help: () => renderHelp(V.helpQ, V.helpOpen, helpCtx(), V.helpAsk === V.helpQ), support: renderSupport, news: renderNews, invites: renderInvites, ideas: renderIdeas, notices: renderNotices, groups: renderGroups, group: renderGroup, 'learn-road': renderLearnRoad, 'learn-modules': renderLearnModules, 'learn-me': renderLearnMe, growth: renderGrowth, ai: renderAi, payslip: renderPayslip };
 // «Помощь»: вопросы об аккаунте — только когда раздел аккаунта есть; кнопки на экраны аккаунта — после входа
 const helpCtx = () => ({ account: legalReady(), signed: !!session(), top: supportRowHtml() });
 // Уведомления (2.28): ответы на мои идеи и (у администратора) новые идеи подгружаем не чаще раза в 2 минуты, на «Профиле» — раз в 30 секунд;
 // просьбы коллег приходят вместе с «Коллегами» (раз в минуту). Красная точка — на колокольчике и на кнопке «Профиль».
 let lastPoke = 0;
 function pokeNotices(now) {
+  loadNews(); // новости (2.55) — и без аккаунта; сама не спрашивает сервер чаще раза в 2 минуты
   if (!session() || !legalReady() || isGuest()) return;
   if (!now && Date.now() - lastPoke < 120e3) return;
   lastPoke = Date.now();
@@ -781,6 +784,7 @@ function go(name) {
   if (name === 'groups' || name === 'group') loadColleagues({ force: true });
   if (name === 'help') { V.helpQ = ''; V.helpAsk = null; V.helpOpen = new Set(); loadSupport(); }
   if (name === 'support') supportEnter();
+  if (name === 'news') newsEnter();
   if (name === 'invites') loadInvites({ force: true });
   if (name === 'ideas') loadIdeas({ force: true });
   if (name === 'ai') aiEnter();
@@ -853,6 +857,7 @@ initNotices({ rerender, isAdmin: adminOk });
 // вопрос ушёл в поддержку — поле «Помощи» очищаем: вернувшись, человек видит «Мои обращения», а не тот же вопрос
 initSupport({ rerender, go, version: VERSION, sent: () => { V.helpQ = ''; V.helpAsk = null; } });
 initLearn({ rerender, go });
+initNews({ rerender, go });
 initColleagues({ rerender, go, back, active: () => (V.tab === 'profile' && !V.pages.length) || ['team', 'colleagues', 'privacy', 'account', 'groups', 'group'].includes(page()) });
 
 function openTariffsPage() { go('work'); V.pages.push('tariffs'); render(); }
@@ -902,7 +907,7 @@ document.querySelector('.tabbar').addEventListener('click', (e) => {
 
 // ---------------------------------------------------------------- действия
 const swipe = attachSwipe(app);
-attachReorder(app, '#extra-list', '.row', async (keys) => { await saveSettings({ extraOrder: [...keys, ...extraOrder().filter((k) => !keys.includes(k))].filter((k) => EXTRA_KEYS.includes(k)), extraPlusTop: true }); toast('Порядок сохранён'); });
+attachReorder(app, '#extra-list', '.row', async (keys) => { await saveSettings({ extraOrder: [...keys, ...extraOrder().filter((k) => !keys.includes(k))].filter((k) => EXTRA_KEYS.includes(k) && (k !== 'news' || keys.includes(k))), extraPlusTop: true }); toast('Порядок сохранён'); });
 attachLongPress(app, '.swipe > .trip.swipe-row', (row) => { if (!V.sel && V.tab === 'home' && !V.pages.length) startSel(row.dataset.id); });
 // Уход на страницу магазина (2.42.4, 2.43.1): «Назад» оттуда перезагружает приложение, поэтому запоминаем, где были —
 // вкладку, экраны и (из редактора персонажа) примерку. sessionStorage — только эта вкладка, 30 минут, никуда не уходит.
@@ -978,6 +983,7 @@ app.addEventListener('click', async (e) => {
   if (await invitesClick(act, b)) return;
   if (await noticesClick(act, b)) return;
   if (await ideasClick(act, b)) return;
+  if (await newsClick(act, b)) return;
   if (await supportClick(act, b, { q: page() === 'help' ? V.helpQ : '' })) return;
   if (nagClick(act, ctx)) return;
   if (welcomeClick(act, b, wctx)) return;

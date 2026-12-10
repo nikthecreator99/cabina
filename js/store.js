@@ -314,10 +314,12 @@ export const notesFor = (type, num) => {
 // «Помощь и поддержка» — первой (решение Никиты 26.11.2026); у тех, кто сам менял порядок, остаётся их порядок
 // 2.53 (Никита 04.12.2026): «CABINA Плюс» — первой строкой, сразу под CABINA AI и расчётным листком. Кто уже двигал строки
 // до этого, у того «Плюс» поднимается наверх один раз: пока человек снова не поменял порядок сам (тогда ставится plusTop).
-export const EXTRA_KEYS = ['shop', 'help', 'notes', 'docs', 'phones', 'fix', 'vu45', 'ideas'];
+// 'news' (2.55) — «Новости CABINA» сразу под «CABINA Плюс»; у кого порядок сохранён — встаёт туда же один раз
+export const EXTRA_KEYS = ['shop', 'news', 'help', 'notes', 'docs', 'phones', 'fix', 'vu45', 'ideas'];
 export function extraOrder(saved = S.settings.extraOrder, plusTop = S.settings.extraPlusTop) {
   let mine = Array.isArray(saved) ? saved.filter((k, i) => EXTRA_KEYS.includes(k) && saved.indexOf(k) === i) : [];
   if (mine.length && plusTop !== true) mine = ['shop', ...mine.filter((k) => k !== 'shop')];
+  if (mine.includes('shop') && !mine.includes('news')) mine.splice(mine.indexOf('shop') + 1, 0, 'news');
   return [...mine, ...EXTRA_KEYS.filter((k) => !mine.includes(k))];
 }
 

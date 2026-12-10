@@ -150,7 +150,7 @@ test('машинист приглашает жену: ссылка один ра
   await context.close();
 });
 
-test('у мужа: не больше трёх, отменить приглашение, без согласия privacy-8 — сначала согласие; старый сервер', async () => {
+test('у мужа: не больше трёх, отменить приглашение, без согласия privacy-9 — сначала согласие; старый сервер', async () => {
   const { context, page, errors } = await openApp(env);
   const srv = await ready(context, page, { consents: [{ document: 'privacy-7', withdrawn_at: null }] });
   await openFamily(page);
@@ -160,7 +160,7 @@ test('у мужа: не больше трёх, отменить приглаше
   // новая редакция согласия
   const c = top(page);
   await c.locator('input[type=checkbox]').first().waitFor();
-  assert.match(await c.innerText(), /privacy-8[\s\S]*«Семья»/);
+  assert.match(await c.innerText(), /privacy-9[\s\S]*«Семья»/);
   for (const b of await c.locator('input[type=checkbox]').all()) await b.check();
   await c.locator('.sheet-foot .btn-primary').click();
   await top(page).locator('#fam-qr').waitFor();

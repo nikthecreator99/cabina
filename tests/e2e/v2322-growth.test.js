@@ -69,6 +69,7 @@ async function mockServer(context, { oldServer = false } = {}) {
     }
     if (path === '/rest/v1/rpc/admin_stats' && bearer) return send(200, { today: '2026-10-20', total: 2, confirmed: 2, active_1: 1, active_7: 2, active_30: 2, platforms: { web: 2 }, versions: { '2.31.0': 2 }, daily: [] });
     if (path.startsWith('/rest/v1/rpc/') && bearer) return send(200, null);
+    if (path.startsWith('/rest/v1/rpc/news_feed')) return send(200, []); // 2.55: новости спрашиваются и без входа
     return send(401, { code: '42501', message: 'permission denied' });
   });
   return log;

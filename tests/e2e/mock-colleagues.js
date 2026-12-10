@@ -71,6 +71,32 @@ export async function mockServer(context, init = {}) {
     const send = (status, b) => route.fulfill({ status, headers: { ...cors, 'content-type': 'application/json' }, body: b === undefined ? '' : JSON.stringify(b) });
     const fail = (m) => send(400, { code: 'P0001', message: `cabina: ${m}` });
     const rpc = path.replace('/rest/v1/rpc/', '');
+    // 2.55: «Новости CABINA» (как в миграции 0020): news [{id, title, body, link, at, counts, reacts: {ME: kind}}]; без db.news — лента пустая.
+    // Читать — и без входа; реакция — с входом и согласием; публикует — администратор
+    if (/^news_/.test(rpc)) {
+      if (!db.news) return send(200, rpc === 'news_feed' ? [] : null);
+      if (db.newsOff) return send(404, { code: 'PGRST202', message: 'not found' });
+      const signed = !!h.authorization;
+      const view = (n) => ({ id: n.id, title: n.title, body: n.body, link: n.link || null, at: n.at, edited: !!n.edited,
+        counts: Object.values(n.reacts || {}).reduce((c, k) => ({ ...c, [k]: (c[k] || 0) + 1 }), { ...(n.counts || {}) }),
+        mine: signed ? n.reacts?.[ME] || null : null });
+      const list = () => [...db.news].sort((a, b) => b.at.localeCompare(a.at));
+      if (rpc === 'news_feed') return send(200, list().filter((n) => !body?.p_before || n.at < body.p_before).slice(0, 30).map(view));
+      if (rpc === 'news_one') { const n = db.news.find((x) => x.id === body.p_id); return send(200, n ? view(n) : null); }
+      if (!signed) return send(401, { code: '42501', message: 'permission denied' });
+      if (rpc === 'news_react') {
+        if (!main()) return fail('consent required');
+        const n = db.news.find((x) => x.id === body.p_id);
+        if (!n) return fail('not found');
+        n.reacts = { ...(n.reacts || {}) };
+        if (body.p_kind) n.reacts[ME] = body.p_kind; else delete n.reacts[ME];
+        return send(200, view(n));
+      }
+      if (db.role !== 'admin') return send(403, { code: '42501', message: 'cabina: forbidden' });
+      if (rpc === 'news_post') { const id = uuid(); db.news.push({ id, title: body.p_title, body: body.p_body, link: body.p_link, at: new Date(Date.parse(NOW) + seq * 1000).toISOString() }); return send(200, id); }
+      if (rpc === 'news_edit') { const n = db.news.find((x) => x.id === body.p_id); if (!n) return fail('not found'); Object.assign(n, { title: body.p_title, body: body.p_body, link: body.p_link, edited: true }); return send(204); }
+      if (rpc === 'news_delete') { db.news = db.news.filter((x) => x.id !== body.p_id); return send(204); }
+    }
     // «Семья»: телефон близкого (без входа)
     if (/^family_(peek|claim|view|leave)$/.test(rpc)) {
       if (db.familyOff) return send(404, { code: 'PGRST202', message: 'not found' });

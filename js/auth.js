@@ -139,6 +139,12 @@ async function withToken(path, opts = {}) {
   return call(path, { ...opts, token });
 }
 export const rpc = (name, args = {}) => withToken(`/rest/v1/rpc/${name}`, { body: args });
+// То, что можно и без входа (новости, 2.55): с входом — от имени человека (сервер вернёт его реакцию), без входа — как anon
+export async function rpcOpen(name, args = {}) {
+  if (!session()) return call(`/rest/v1/rpc/${name}`, { body: args });
+  const token = await accessToken();
+  return token ? call(`/rest/v1/rpc/${name}`, { body: args, token }) : session() ? null : call(`/rest/v1/rpc/${name}`, { body: args });
+}
 // Чтение своих строк из таблиц (что видно — решают правила базы, RLS): 'links?select=id,state'
 export const restGet = (path) => withToken(`/rest/v1/${path}`, { method: 'GET' });
 // CABINA AI (2.34): вопрос серверу помощника. Ответ нейросети ждём дольше обычного.

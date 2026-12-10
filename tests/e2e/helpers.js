@@ -25,6 +25,8 @@ export async function openApp(env, { onboard = true, tours = false, awards = fal
   if (!awards) await context.addInitScript(() => { try { localStorage.setItem('cabina-awards-quiet', '1'); } catch {} });
   // 2.49: первый запуск проходим «Назад» с первого шага, «Быстрый старт» на главной скрыт (его проверяет v249-welcome.test.js)
   if (onboard) await context.addInitScript(() => { try { if (!localStorage.getItem('cabina-start')) localStorage.setItem('cabina-start', '{"off":true}'); } catch {} });
+  // 2.55: «Новости CABINA» спрашивают сервер и без аккаунта — по умолчанию лента пустая (проверки новостей — v255-news.test.js)
+  await context.route('https://api.cabina-app.ru/rest/v1/rpc/news_feed', (r) => r.fulfill({ status: 200, headers: { 'access-control-allow-origin': '*', 'access-control-allow-headers': 'apikey, authorization, content-type', 'content-type': 'application/json' }, body: '[]' }));
   const page = await context.newPage();
   await page.clock.setFixedTime(new Date(now));
   const errors = [];

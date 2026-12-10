@@ -4,9 +4,9 @@ import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { startDb } from './db.js';
 
-// Текущая редакция согласия (с шагом 5 «Приглашения и идеи» — privacy-3; с шагом 7 «Группы» — privacy-4; с шагами 11 «Часы» и 12 «Заметки о локомотивах» — privacy-5; с шагом 13 «Поиск групп» — privacy-6; с шагом 17 «Поддержка» — privacy-7; с шагом 18 «Семья» — privacy-8) и прошлая, которая для регистрации уже не подходит
-const CONSENT = 'privacy-8';
-const OLD = 'privacy-7';
+// Текущая редакция согласия (с шагом 5 «Приглашения и идеи» — privacy-3; с шагом 7 «Группы» — privacy-4; с шагами 11 «Часы» и 12 «Заметки о локомотивах» — privacy-5; с шагом 13 «Поиск групп» — privacy-6; с шагом 17 «Поддержка» — privacy-7; с шагом 18 «Семья» — privacy-8; с шагом 20 «Новости» — privacy-9) и прошлая, которая для регистрации уже не подходит
+const CONSENT = 'privacy-9';
+const OLD = 'privacy-8';
 
 let db;
 before(async () => { db = await startDb(); });
@@ -217,6 +217,8 @@ test('всё, что ссылается на аккаунт, удаляется 
 });
 
 const FAMILY_ANON = new Set(['family_peek', 'family_claim', 'family_view', 'family_leave']);
+// «Новости» (шаг 20): читать новости можно без аккаунта — в них нет персональных данных
+const NEWS_ANON = new Set(['news_feed', 'news_one']);
 test('функции приложения защищены от подмены и закрыты для тех, кто не вошёл', () => {
   const rows = q(`select p.proname, p.prosecdef, coalesce(array_to_string(p.proconfig, ','), ''),
                          has_function_privilege('anon', p.oid, 'execute')
@@ -227,7 +229,7 @@ test('функции приложения защищены от подмены �
     assert.equal(secdef, 't', `${name}: security definer`);
     assert.match(conf, /search_path=/, `${name}: задан search_path`);
     // «Семья» (шаг 18): у близкого нет аккаунта — его телефон открывает только свою ссылку и свой ключ (80 и 192+ бит)
-    if (FAMILY_ANON.has(name)) continue;
+    if (FAMILY_ANON.has(name) || NEWS_ANON.has(name)) continue;
     assert.equal(anon, 'f', `${name}: недоступна без входа`);
   }
 });
