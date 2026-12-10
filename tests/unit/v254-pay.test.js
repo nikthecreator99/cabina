@@ -23,7 +23,7 @@ test('в ЮKassa уходит только сумма, название срок
   assert.deepEqual(r, {
     amount: { value: '699.00', currency: 'RUB' }, capture: true,
     confirmation: { type: 'redirect', return_url: `https://cabina-app.ru/data/plus.html?order=${ORDER}` },
-    description: 'CABINA Плюс на 6 месяцев', metadata: { order: ORDER },
+    description: 'CABINA Плюс на 6 месяцев, заказ № 0B5E7C1A', metadata: { order: ORDER },
   });
   assert.ok(!('receipt' in r), 'чек самозанятого ЮKassa больше не регистрирует — без receipt');
 });

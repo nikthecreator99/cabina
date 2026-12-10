@@ -50,6 +50,7 @@ export function parseNotice(body) {
 }
 
 const rub = (n) => Number(n).toFixed(2);
+export const orderNo = (id) => String(id || '').slice(0, 8).toUpperCase();
 
 // Запрос на создание платежа. Только название и срок, сумма и номер заказа: ни почты, ни имени, ни id человека.
 // Чека в запросе нет: с 29.12.2025 ЮKassa не регистрирует чеки самозанятых — чек Никита выбивает в «Мой налог».
@@ -58,7 +59,8 @@ export function paymentRequest(order, returnBase) {
     amount: { value: rub(order.amount), currency: 'RUB' },
     capture: true,
     confirmation: { type: 'redirect', return_url: `${returnBase}?order=${order.id}` },
-    description: String(order.title || 'CABINA Плюс').slice(0, 128),
+    // номер заказа — тот же, что видят покупатель («Мой Плюс») и администратор («Оплаты»): по нему ищут платёж для возврата
+    description: `${String(order.title || 'CABINA Плюс').slice(0, 100)}, заказ № ${orderNo(order.id)}`,
     metadata: { order: order.id },
   };
 }
