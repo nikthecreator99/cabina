@@ -67,17 +67,18 @@ export function newsUnseen(now = Date.now()) {
 }
 export function markNewsSeen() { if (N.list?.length) setSeen(N.list[0].at); }
 
-// Карточка на главной — самая свежая непрочитанная новость; «✕» отмечает всё прочитанным
+// Карточка в Профиле (решение Никиты 10.12.2026: не на главной, а в Профиле + точка на вкладке).
+// Видна, пока новости есть; непрочитанные — «новых: N» и красная точка, открыли ленту — прочитано.
 export function newsCardHtml() {
+  if (!newsOn() || (!N.list.length && !adminOk())) return '';
   const fresh = newsUnseen();
-  if (!fresh.length) return '';
-  const n = fresh[0];
-  const more = fresh.length > 1 ? ` · ещё ${fresh.length - 1}` : '';
-  return `<div class="news-card" id="news-card"><button class="news-card-main" data-act="go" data-page="news" aria-label="Новости CABINA: ${esc(n.title)}">
+  const n = fresh[0] || N.list[0];
+  const kick = fresh.length ? `Новости CABINA · новых: ${fresh.length}` : 'Новости CABINA';
+  const title = n ? n.title : 'Написать первую новость';
+  return `<div class="news-card${fresh.length ? ' fresh' : ''}" id="news-card"><button class="news-card-main" data-act="go" data-page="news" aria-label="Новости CABINA${fresh.length ? `, новых: ${fresh.length}` : ''}: ${esc(title)}">
       <img class="news-logo" src="icons/icon-192.png" alt="" width="40" height="40" decoding="async">
-      <span class="grow"><span class="t2 news-card-kicker">Новости CABINA${esc(more)}</span><span class="t1 news-card-title">${esc(n.title)}</span></span>
-      <span class="chev">${small(I.right, 18)}</span></button>
-    <button class="icon-btn news-card-x" data-act="news-hide" aria-label="Скрыть: прочитано">${small(I.x, 18)}</button></div>`;
+      <span class="grow"><span class="t2 news-card-kicker">${esc(kick)}</span><span class="t1 news-card-title">${esc(title)}</span></span>
+      ${fresh.length ? '<span class="bell-dot news-dot" aria-hidden="true"></span>' : ''}<span class="chev">${small(I.right, 18)}</span></button></div>`;
 }
 
 // Строка в «Ещё»
@@ -210,8 +211,7 @@ function formSheet({ title = '', body = '', link = '', ok, head }) {
 }
 
 export async function newsClick(act, b) {
-  if (!['news-react', 'news-share', 'news-new', 'news-edit', 'news-del', 'news-more', 'news-hide'].includes(act)) return false;
-  if (act === 'news-hide') { markNewsSeen(); rerender(); return true; }
+  if (!['news-react', 'news-share', 'news-new', 'news-edit', 'news-del', 'news-more'].includes(act)) return false;
   const id = newsId(b?.dataset.id);
   if (act === 'news-share') { await share(id); return true; }
   if (N.busy) return true;

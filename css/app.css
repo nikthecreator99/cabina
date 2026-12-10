@@ -3095,14 +3095,15 @@ button.av-order { width: 100%; font: inherit; font-weight: 700; text-align: left
 .news-share { flex: none; }
 .news-about { margin-top: 4px; }
 #news-more { width: 100%; }
-/* карточка на главной: самая свежая непрочитанная новость */
+/* карточка «Новости CABINA» в Профиле (под Плюсом) */
 .news-card { position: relative; display: flex; align-items: center; background: var(--card-solid); border: 1px solid var(--line); border-radius: var(--r-md); }
 .news-card-main { flex: 1; min-width: 0; display: flex; align-items: center; gap: 12px; padding: 12px 4px 12px 12px; background: none; border: 0; color: inherit; font: inherit; text-align: left; cursor: pointer; min-height: 64px; }
 .news-card-main .grow { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
 .news-card-kicker { color: var(--accent); font-size: calc(12px * var(--fs)); font-weight: 800; text-transform: uppercase; letter-spacing: .04em; }
 .news-card-title { font-weight: 700; font-size: calc(15px * var(--fs)); line-height: 1.3; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere; }
 .news-card .news-logo { width: 40px; height: 40px; }
-.news-card-x { flex: none; margin-right: 4px; }
+.news-card .chev { flex: none; margin-right: 8px; color: var(--muted); display: flex; }
+.news-card .news-dot { margin-right: 4px; }
 .row .ico.news-ico { background: none; overflow: hidden; }
 .row .ico.news-ico img { width: 36px; height: 36px; border-radius: 11px; display: block; }
 .news-new { color: var(--accent); font-weight: 700; }

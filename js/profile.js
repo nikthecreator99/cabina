@@ -105,8 +105,8 @@ function statusHtml(st) {
 // 2.22 (пример Никиты): персонаж слева, справа имя с ✎, должность, депо и стаж, телефон; статус — во всю ширину карточки.
 // Ниже — «Коллеги» и «Награды». Строки «Приватность профиля» с 2.21.2 нет (просьба Никиты: она есть в Настройках).
 // 2.26: без аккаунта — профиль гостя (guest.js): что даёт аккаунт и кнопки «Зарегистрироваться» / «Войти».
-export function renderProfile(colleagues = '', bell = '') {
-  if (isGuest()) return guestProfileHtml();
+export function renderProfile(colleagues = '', bell = '', news = '') {
+  if (isGuest()) return guestProfileHtml(news);
   const p = S.profile;
   const st = profileStatus();
   const t = totalTenure(careerOf(p));
@@ -126,6 +126,7 @@ export function renderProfile(colleagues = '', bell = '') {
       ${st ? statusHtml(st) : ''}
     </section>
     ${plusProfileHtml()}
+    ${news}
     ${colleagues}
     ${awardsStripHtml()}
     </div>`;

@@ -28,7 +28,7 @@ const perk = (id, icon, color, t1, t2, hot = false, tag = '') => `<div class="ro
 // 2.49.1 (Никита 29.11.2026: «вверх — самые основные функции, для которых нужна подписка: коллеги, расчётный лист, CABINA AI,
 // обучение, расширенная статистика — а потом уже всё остальное»). Честно: подписки ещё нет — у этих четырёх пометка «скоро»,
 // как на шаге аккаунта в первом запуске (welcome.js); то, что уже работает без аккаунта, не отбираем.
-export function guestProfileHtml() {
+export function guestProfileHtml(news = '') {
   const n = guestMedals();
   const ava = hasAvatar();
   const soon = '<span class="gp-soon">скоро</span>';
@@ -40,6 +40,7 @@ export function guestProfileHtml() {
       ${startBtns()}
       <div class="gp-free">${SIGNUP_OPEN ? 'Бесплатно' : 'Бесплатно, по приглашению коллеги'}</div>
     </section>
+    ${news}
     <div class="group"><div class="group-title">Главное с аккаунтом</div>
       <div class="panel gp-perks gp-main" id="gp-perks">
         ${perk('gp-team', I.users, 'ok', 'Коллеги и группы', 'Кто в пути, на отдыхе или дома. Своя группа бригады и депо')}

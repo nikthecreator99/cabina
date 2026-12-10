@@ -32,11 +32,15 @@ async function guest(page, context, init = {}) {
   return srv;
 }
 
-test('без аккаунта: карточка на главной и строка в «Ещё», лента читается, реакция — только с аккаунтом, разметка — текстом', async () => {
+test('без аккаунта: карточка в Профиле, точка на вкладке, строка в «Ещё», лента читается, реакция — только с аккаунтом, разметка — текстом', async () => {
   const { context, page, errors } = await openApp(env);
   const srv = await guest(page, context);
+  await page.waitForFunction(() => document.querySelector('.tab[data-tab=profile]')?.classList.contains('has-dot'));
+  assert.equal(await page.locator('#news-card').count(), 0, 'на главной карточки нет (решение Никиты)');
+  await tab(page, 'profile');
   await page.locator('#news-card').waitFor();
-  assert.match(await text(page, '#news-card'), /Новости CABINA · ещё 1[\s\S]*Новый модуль ПТЭ/i, 'свежая сверху, разметка — текстом');
+  assert.match(await text(page, '#news-card'), /Новости CABINA · новых: 2[\s\S]*Новый модуль ПТЭ/i, 'свежая сверху, разметка — текстом');
+  assert.equal(await page.locator('#news-card .news-dot').count(), 1);
   assert.equal(await page.evaluate(() => window.__x), undefined);
   await shot(page, 'news-card-dark-390');
   await tab(page, 'extra');
@@ -60,23 +64,32 @@ test('без аккаунта: карточка на главной и стро�
   assert.equal(srv.calls('news_react').length, 0);
   assert.ok(srv.calls('news_feed').every((c) => !c.auth), 'без входа — без ключа человека');
   await page.evaluate(() => history.back());
-  // прочитано: на главной карточки больше нет
+  // прочитано: в Профиле карточка без «новых» и без точки, на вкладке точки нет
   await page.locator('.screen [data-act=back]').click();
-  await tab(page, 'home');
-  await page.waitForSelector('.screen');
-  assert.equal(await page.locator('#news-card').count(), 0);
+  await tab(page, 'profile');
+  await page.locator('#news-card').waitFor();
+  assert.doesNotMatch(await text(page, '#news-card'), /новых/i);
+  assert.equal(await page.locator('#news-card .news-dot').count(), 0);
+  assert.equal(await page.locator('.tab[data-tab=profile].has-dot').count(), 0);
   assert.deepEqual(realErrors(errors), []);
   await context.close();
 });
 
-test('«✕» на карточке — прочитано; старый сервер — ни карточки, ни строки', async () => {
+test('карточка в Профиле — под плашкой Плюса и ведёт в ленту; старый сервер — ни карточки, ни строки, ни точки', async () => {
   const { context, page } = await openApp(env);
-  await guest(page, context);
-  await page.locator('#news-card .news-card-x').click();
-  await page.waitForFunction(() => !document.querySelector('#news-card'));
+  await ready(context, page, { ...NEW, news: NEWS() });
+  await tab(page, 'profile');
+  await page.locator('#news-card').waitFor();
+  const kids = await page.locator('.pr-page > *').evaluateAll((els) => els.map((e) => e.id || e.className));
+  assert.ok(kids.indexOf('news-card') > kids.findIndex((k) => /pr-card/.test(k)), 'ниже карточки профиля');
+  await page.locator('#news-card .news-card-main').click();
+  await page.locator('#news-list').waitFor();
   await context.close();
   const b = await openApp(env);
   await guest(b.page, b.context, { newsOff: true });
+  await tab(b.page, 'profile');
+  await b.page.waitForSelector('.screen');
+  assert.equal(await b.page.locator('#news-card, .tab[data-tab=profile].has-dot').count(), 0);
   await tab(b.page, 'extra');
   await b.page.locator('#extra-list').waitFor();
   assert.equal(await b.page.locator('#extra-news, #news-card').count(), 0);
@@ -183,8 +196,9 @@ for (const theme of ['dark', 'light']) {
     await page.evaluate(async (t) => { const s = await import('./js/store.js'); await s.saveSettings({ theme: t, textSize: 'xl' }); }, theme);
     await page.reload(); await page.waitForSelector('.screen');
     await page.setViewportSize({ width: 320, height: 640 });
+    await tab(page, 'profile');
     await page.locator('#news-card').waitFor();
-    assert.ok(await fits(page), 'главная');
+    assert.ok(await fits(page), 'профиль');
     await shot(page, `news-card-${theme}-320-xl`);
     await page.locator('#news-card .news-card-main').click();
     await page.locator('#news-list').waitFor();

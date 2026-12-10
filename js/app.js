@@ -52,7 +52,7 @@ import { renderFamily, familyRowHtml, familyProfileRowHtml, familyClick } from '
 import { initInvites, renderInvites, invitesClick, loadInvites, signupNagHtml, nagClick } from './invites.js';
 import { initIdeas, renderIdeas, ideasClick, ideasInput, loadIdeas, ideasRowHtml, checkAdminIdeas } from './ideas.js';
 import { initNotices, bellHtml, renderNotices, noticesEnter, noticesClick, noticeCount } from './notices.js';
-import { initNews, renderNews, newsEnter, newsClick, loadNews, newsCardHtml, newsRowHtml } from './news.js';
+import { initNews, renderNews, newsEnter, newsClick, loadNews, newsCardHtml, newsRowHtml, newsUnseen } from './news.js';
 import { initSupport, renderSupport, supportEnter, supportClick, supportRowHtml, loadSupport, checkAdminSupport } from './support.js';
 import { initLearn, renderLearn, renderLearnRoad, renderLearnModules, renderLearnMe, learnClick, learnAfter, learnResume, streakNagHtml, streakNudgeNow, streakClick } from './learn.js';
 
@@ -340,7 +340,7 @@ function renderHome() {
     </div>
     ${moveNag()}
     <button class="btn btn-primary" data-act="add-trip">${I.plus} Добавить поездку</button>
-    ${isCurrent ? startCardHtml() + newsCardHtml() : ''}
+    ${isCurrent ? startCardHtml() : ''}
     ${pend ? `<div class="banner-row"><button class="rest-banner pending" data-act="trip" data-id="${esc(pend.id)}"><span class="pulse"></span><div class="grow" style="flex:1;min-width:0"><div class="t1">До явки осталось ${fmtDur((statsOf(pend).start - now) / MIN)}</div><div class="t2">Явка ${whenShort(statsOf(pend).start, now)}${routeOf(pend) ? ` · ${esc(routeOf(pend))}` : ''}</div>${normsLine(pend)}</div><span class="chev">${small(I.right, 18)}</span></button>${remindBtn('yavka', statsOf(pend).start, 'Напомнить о явке в календаре')}</div>` : ''}
     ${departBanner(lt && !pend ? lt : null, now)}
     ${turn ? turnBanner(turn, now) : rest ? `<div class="banner-row"><button class="rest-banner" data-act="${editableRest(rest) ? 'dayoff-edit' : 'trip'}" data-id="${esc(rest.trip.id)}"${editableRest(rest) ? ` aria-label="${rest.kind === 'dayOff' ? 'Выходной' : 'Полный отдых'} — изменить время окончания"` : ''}><span class="pulse"></span><div class="grow" style="flex:1;min-width:0"><div class="t1">${restText}</div><div class="t2">Осталось ${fmtDur(rest.left)}${rest.house ? ` · ${esc(rest.house)}` : ''}</div></div><span class="chev">${small(I.right, 18)}</span></button>${remindBtn(restRemindKind(rest.kind), rest.until, 'Напомнить о конце отдыха в календаре')}</div>` : ''}
@@ -711,7 +711,7 @@ function renderTabbar() {
   // точка на «Обучении»: вечером серия ещё не продлена (2.29.0)
   document.querySelector('.tab[data-tab=learn]')?.classList.toggle('has-dot', !!streakNudgeNow());
   if (!tab) return;
-  tab.classList.toggle('has-dot', noticeCount() > 0); // красная точка: есть непрочитанные уведомления (2.28)
+  tab.classList.toggle('has-dot', noticeCount() > 0 || newsUnseen().length > 0); // красная точка: непрочитанные уведомления (2.28) или новости (2.55)
   const old = tab.querySelector('svg');
   if (tabFace.icon == null) tabFace.icon = old?.outerHTML || '';
   const rights = avatarRights();
@@ -733,7 +733,7 @@ function render({ still = false } = {}) {
   else if (V.tab === 'home') renderHome();
   else if (V.tab === 'extra') { app.innerHTML = `<div class="screen">${renderExtra()}</div>`; if (V.extra === 'docs') hydrateThumbs(app); if (V.extra === 'vu45') bindVu45(); }
   else if (V.tab === 'learn') app.innerHTML = `<div class="screen lr-hub">${renderLearn()}</div>`; // «Обучение» — своя вкладка (2.23.0)
-  else app.innerHTML = `<div class="screen">${renderProfile(colleaguesHtml(groupsRowHtml() + familyProfileRowHtml()), bellHtml())}</div>`;
+  else app.innerHTML = `<div class="screen">${renderProfile(colleaguesHtml(groupsRowHtml() + familyProfileRowHtml()), bellHtml(), newsCardHtml())}</div>`;
   pokeNotices(!p && V.tab === 'profile');
   learnAfter(p, V.tab, still);
   renderTabbar();
