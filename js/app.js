@@ -18,6 +18,7 @@ import { lockOn, lockScreen, initLock, openLockSettings } from './lock.js';
 import { initMoney, applyMoney, toggleMoney, eyeBtn, flipOn, setFlip } from './money.js';
 import { renderWork, renderRoutes, renderTariffs, renderHouses, workClick, workChange, openTariffSection } from './work.js';
 import { renderProfile, renderProfileEdit, profileClick, profileChange } from './profile.js';
+import { plusOn } from './plus-tag.js';
 import { renderAvatarEdit, avatarClick, avatarInput, avatarChange, premiumOk, adminOk, refreshPremium, hasAvatar, avatarRights, resumeAvatarEditor } from './avatar-edit.js';
 import { avatarSvg, normalizeAvatar } from './avatar.js';
 import { renderStats, statsClick, statsTap, statsAt } from './stats.js';
@@ -54,7 +55,7 @@ import { initNotices, bellHtml, renderNotices, noticesEnter, noticesClick, notic
 import { initSupport, renderSupport, supportEnter, supportClick, supportRowHtml, loadSupport, checkAdminSupport } from './support.js';
 import { initLearn, renderLearn, renderLearnRoad, renderLearnModules, renderLearnMe, learnClick, learnAfter, learnResume, streakNagHtml, streakNudgeNow, streakClick } from './learn.js';
 
-export const VERSION = '2.54.1';
+export const VERSION = '2.54.2';
 const app = document.getElementById('app');
 // tab — вкладка нижнего меню; pages — открытые поверх неё экраны (последний — текущий)
 const V = { tab: 'home', pages: [], y: 2026, m: 10, extra: null, notesQ: '', tripQ: '', phonesQ: '', phonesGroup: null, sel: null, helpQ: '', helpOpen: new Set() };
@@ -1364,7 +1365,7 @@ async function start() {
   // аккаунт: отметка «заходил сегодня» для статистики (раз в день; без аккаунта ничего не отправляется)
   touch(VERSION).catch(() => {});
   // премиум-персонаж: права с сервера (своя отметка у каждого адреса сайта); изменились — перерисовать персонажа
-  if (session()) { const was = premiumOk(); refreshPremium().then(() => { if (premiumOk() !== was && !layerCount()) rerender(); }); }
+  if (session()) { const was = premiumOk(), wasPlus = plusOn(); refreshPremium().then(() => { if ((premiumOk() !== was || plusOn() !== wasPlus) && !layerCount()) rerender(); }); }
   // коллеги: свежий список и статус для них (только с аккаунтом и только то, что человек включил)
   colleaguesWake();
   // приглашения: сколько засчитано — для вещей персонажа и награды «Наставник» (только с аккаунтом)

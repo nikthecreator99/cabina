@@ -25,12 +25,13 @@ const DATA = {
   ],
 };
 
-async function open(role, { width = 390, theme = 'dark', xl = false } = {}) {
+async function open(role, { width = 390, theme = 'dark', xl = false, plus = null } = {}) {
   const app = await openApp(env);
   const { context, page } = app;
   await page.setViewportSize({ width, height: 844 });
   await context.route('https://api.cabina-app.ru/**', (route) => {
     const u = new URL(route.request().url());
+    if (u.pathname === '/rest/v1/rpc/my_plus') return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(plus ? { active: true, until: plus } : { active: false }) });
     if (u.pathname === '/rest/v1/profiles') return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify([{ role }]) });
     return route.fulfill({ status: 200, contentType: 'application/json', body: 'null' });
   });
@@ -148,4 +149,29 @@ test('администратор: виды на 390 и 320 px в обеих те
     assert.deepEqual(errors, []);
     await context.close();
   }
+});
+
+// 2.54.2 (Никита 10.12.2026): у кого Плюс — зелёная отметка «ПЛЮС активен» под именем, «Подключить ПЛЮС» не показывается.
+test('Плюс активен — отметка под именем в профиле', async () => {
+  for (const [role, width, theme] of [['user', 390, 'dark'], ['admin', 320, 'light'], ['user', 320, 'dark']]) {
+    const { context, page, errors } = await open(role, { width, theme, plus: '2099-01-10T00:00:00Z' });
+    await page.locator('.tab[data-tab=profile]').click();
+    const on = page.locator('#pr-plus-on');
+    await on.waitFor();
+    assert.match(await on.innerText(), /ПЛЮС\s*активен/);
+    assert.equal(await page.locator('#pr-plus').count(), 0, 'без «Подключить»');
+    const box = await on.boundingBox();
+    const card = await page.locator('.pr-card').boundingBox();
+    assert.ok(box.x + box.width <= card.x + card.width + 0.5, 'в карточке');
+    await shot(page, `plus-on-${role}-${width}-${theme}`);
+    await on.click();
+    await page.waitForURL(/data\/plus\.html/);
+    assert.deepEqual(errors, []);
+    await context.close();
+  }
+  const { context, page } = await open('user', { plus: null });
+  await page.locator('.tab[data-tab=profile]').click();
+  await page.waitForSelector('.pr-card');
+  assert.equal(await page.locator('#pr-plus-on').count(), 0, 'без Плюса — нет');
+  await context.close();
 });

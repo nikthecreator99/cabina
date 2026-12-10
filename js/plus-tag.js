@@ -6,6 +6,10 @@
 import { session } from './auth.js';
 
 const PREM_KEY = 'cabina-premium-dev'; // то же, что в avatar-edit.js
+// Плюс оплачен и не истёк — срок знает сервер (my_plus), в телефоне — копия ответа (avatar-edit.js, тот же ключ).
+export function plusOn() {
+  try { const s = session(); const t = s && Date.parse(localStorage.getItem('cabina-plus-' + s.sub) || ''); return !!t && t > Date.now(); } catch { return false; }
+}
 export function plusPreview() {
   try { const s = session(); return !!s && localStorage.getItem(PREM_KEY) === s.sub; } catch { return false; }
 }
@@ -18,8 +22,13 @@ export function plusTag(cls = '') {
 }
 
 // Карточка «Подключить ПЛЮС» в профиле, под карточкой человека.
+// 2.54.2 (Никита 10.12.2026: «чтобы было видно, что Плюс активен»): у кого Плюс — зелёная отметка под именем, «Подключить» не показываем.
+export function plusOnHtml() {
+  if (!plusOn()) return '';
+  return `<button class="plus-on" id="pr-plus-on" data-act="plus-go" aria-label="CABINA Плюс активен — открыть"><svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg><b>ПЛЮС</b> активен</button>`;
+}
 export function plusProfileHtml() {
-  if (!plusPreview()) return '';
+  if (!plusPreview() || plusOn()) return '';
   return `<button class="plus-cta" id="pr-plus" data-act="plus-go" aria-label="Подключить CABINA Плюс">
     <span class="plus-cta-txt"><span class="plus-cta-k">CABINA ПЛЮС</span><b>Подключить ПЛЮС</b><small>Листок, статистика, обучение, персонажи</small></span>
     <span class="plus-cta-go" aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18"><path d="M9 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
