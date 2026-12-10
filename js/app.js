@@ -1,6 +1,6 @@
 // CABINA — главный модуль: экраны, навигация, настройки.
 import { I, esc, small, pageHead, openLayer, closeLayer, sheet, toast, confirmDialog, attachSwipe, attachLongPress, attachReorder, MONTHS, MONTHS_PREP, MONTHS_SHORT, WD, hm, whenShort, dayMonth, plural, fmtSize, layerCount, highlight, searchWords, normSearch } from './ui.js';
-import { S, loadAll, onChange, emit, timeNorms, statsOf, nowLocal, routeOf, locoLabel, locoKey, locosOf, saveSettings, setOnboarded, deleteNote, deleteTrip, isLive, isPending, tripNow, refreshLive, myPay, overRestByTrip, saveBackupInfo, EXTRA_KEYS, extraOrder, TEXT_SIZES, textSize } from './store.js';
+import { S, loadAll, onChange, emit, timeNorms, statsOf, nowLocal, routeOf, locoLabel, locoKey, locosOf, locoChips, saveSettings, setOnboarded, deleteNote, deleteTrip, isLive, isPending, tripNow, refreshLive, myPay, overRestByTrip, saveBackupInfo, EXTRA_KEYS, extraOrder, TEXT_SIZES, textSize } from './store.js';
 import { monthSummary, normSoFar, fmtDur, fmtHours, parseLocal, MIN, DAY, dateKeyOf } from './calc.js';
 import { yearInfo, officialYears, mergeCalendarData, normWeek } from './calendar.js';
 import { openTripForm, openDayOffEdit, openAbsenceForm, openAbsenceList, openNoteForm, openLocoNotesSheet, ABS_TYPES, setNavigator, setTariffsOpener, fmtDate } from './forms.js';
@@ -47,7 +47,7 @@ import { openTableExport, importTableFile } from './table.js';
 import { importBlocknotFile } from './blocknot.js';
 import { renderHelp, helpListHtml } from './help.js';
 import { groupsRowHtml, renderGroups, renderGroup, groupsClick, groupsInput, groupsReset, groupFromHash, joinByCode } from './groups.js';
-import { renderFamily, familyRowHtml, familyClick } from './family.js';
+import { renderFamily, familyRowHtml, familyProfileRowHtml, familyClick } from './family.js';
 import { initInvites, renderInvites, invitesClick, loadInvites, signupNagHtml, nagClick } from './invites.js';
 import { initIdeas, renderIdeas, ideasClick, ideasInput, loadIdeas, ideasRowHtml, checkAdminIdeas } from './ideas.js';
 import { initNotices, bellHtml, renderNotices, noticesEnter, noticesClick, noticeCount } from './notices.js';
@@ -171,7 +171,7 @@ function tripRow(t, mk, payCtx) {
   const pending = live && isPending(t);
   const s = new Date(st.start);
   // сменили локомотив — по значку на каждый (2.19.7)
-  const locos = locosOf(t).map((l) => locoLabel(l.type, l.number));
+  const locos = locoChips(t);
   const route = routeOf(t);
   const part = st.byMonth[mk];
   const partial = !live && part && Math.round(part.work) !== Math.round(st.work);
@@ -179,7 +179,7 @@ function tripRow(t, mk, payCtx) {
   const pay = payCtx && !pending ? tripPay(t, st, payCtx.cfg, { overRestMin: payCtx.or.get(t.id) || 0 }) : null;
   const chips = [
     pending ? `<span class="chip pending">${small(I.clock, 13)} Ждёт явки</span>` : live ? '<span class="chip live"><span class="live-dot"></span> В пути</span>' : '',
-    ...locos.map((loco) => `<span class="chip loco">${small(I.train, 13)} ${esc(loco)}</span>`),
+    ...locos.map((l) => `<span class="chip loco${l.kindLabel ? ' has-kind' : ''}">${small(I.train, 13)} <span>${esc(locoLabel(l.type, l.number))}</span>${l.kindLabel ? `<small class="chip-kind">${esc(l.kindLabel)}</small>` : ''}</span>`),
     st.night ? `<span class="chip" style="--c:var(--night)">${small(I.moon, 13)} ${fmtDur(st.night, { short: true })}</span>` : '',
     st.holiday ? `<span class="chip" style="--c:var(--holiday)">${small(I.calStar, 13)} ${fmtDur(st.holiday, { short: true })}</span>` : '',
     (t.passenger || []).length ? `<span class="chip" style="--c:var(--medical)">${small(I.passenger, 13)} пасс.</span>` : '',
@@ -586,6 +586,7 @@ function renderSettings() {
   const warnData = !isMemoryMode() && !S.backup.lastAt && S.trips.length > 0;
   return `${pageHead('Настройки', { back: true })}
     ${accountRowHtml()}
+    <div class="panel" id="set-work"><button class="row" data-act="go" data-page="work" id="set-work-row"><span class="ico" style="--c:var(--accent)">${I.menu}</span><div class="grow"><div class="t1">Настройки работы</div><div class="t2">Участки, ставки, дома отдыха, выходной</div></div>${small(I.right, 18)}</button></div>
     <div class="panel set-list" id="set-list">${SET_SECTIONS.map(([id, t, ic, c]) => `<button class="row" data-act="go" data-page="${id}" id="${id}-row"><span class="ico" style="--c:${id === 'set-data' && (warnData || isMemoryMode()) ? 'var(--warn)' : c}">${ic}</span><div class="grow"><div class="t1">${t}</div><div class="t2">${esc(setSub(id))}</div></div>${small(I.right, 18)}</button>`).join('')}</div>`;
 }
 function renderSetLook() {
@@ -612,13 +613,17 @@ function renderSetPrivacy() {
 function renderSetData() {
   const age = backupAge();
   const every = bkEvery();
-  return `${pageHead('Данные и резервная копия', { back: true })}
+  const noCopy = !isMemoryMode() && !S.backup.lastAt;
+  return `${pageHead('Данные и копия', { back: true })}
     ${isMemoryMode() ? `<div class="notice">${I.alert}<div><b>Записи не сохраняются.</b> Хранилище браузера недоступно — данные пропадут после закрытия. Откройте CABINA в обычном (не приватном) окне.</div></div>`
-      : `<button class="notice notice-btn" data-act="storage-info" id="storage-note">${I.alert}<div class="grow"><b>Записи — только в этом телефоне.</b> Без копии их не вернуть.</div>${small(I.right, 18)}</button>`}
+      : noCopy ? '' : `<button class="notice notice-btn" data-act="storage-info" id="storage-note">${I.alert}<div class="grow"><b>Записи — только в этом телефоне.</b> Без копии их не вернуть.</div>${small(I.right, 18)}</button>`}
     <div class="panel bk-card${age.warn ? ' warn' : ''}" id="bk-card">
-      <div class="bk-head"><span class="ico" style="--c:${age.warn ? 'var(--warn)' : 'var(--ok)'}">${age.warn ? I.alert : I.check}</span><div class="grow"><div class="t1">${age.t1}</div><div class="t2">${age.t2}</div></div></div>
+      <div class="bk-head"><span class="ico" style="--c:${age.warn ? 'var(--warn)' : 'var(--ok)'}">${age.warn ? I.alert : I.check}</span><div class="grow"><div class="t1">${age.t1}</div>${noCopy
+        // 2.53.6: копии нет — одно предупреждение в карточке, а не две плашки подряд; подробности — по нажатию
+        ? `<button class="bk-why" data-act="storage-info" id="storage-note">Записи — только в этом телефоне. Без копии их не вернуть ›</button>`
+        : `<div class="t2">${age.t2}</div>`}</div></div>
       <button class="btn btn-primary" data-act="export" id="bk-send">${IS_MOBILE ? `${small(I.share, 20)} Отправить копию себе` : `${small(I.download, 20)} Сохранить копию`}</button>
-      <div class="hint">${IS_MOBILE ? 'Одним нажатием: выберите свою почту, облако или «Файлы».' : 'Файл скачается — сохраните его в надёжном месте.'} В файле ваши записи — не пересылайте его другим людям.</div>
+      <div class="hint">${IS_MOBILE ? 'Выберите свою почту, облако или «Файлы».' : 'Файл скачается — сохраните его в надёжном месте.'} Чужим не пересылайте.</div>
     </div>
     <div class="group-title">Напоминать о копии</div>
     <div class="seg" id="bk-every">${BK_EVERY.map(([d, n]) => `<button data-act="bk-every" data-v="${d}" aria-pressed="${every === d}">${n}</button>`).join('')}</div>
@@ -724,7 +729,7 @@ function render({ still = false } = {}) {
   else if (V.tab === 'home') renderHome();
   else if (V.tab === 'extra') { app.innerHTML = `<div class="screen">${renderExtra()}</div>`; if (V.extra === 'docs') hydrateThumbs(app); if (V.extra === 'vu45') bindVu45(); }
   else if (V.tab === 'learn') app.innerHTML = `<div class="screen lr-hub">${renderLearn()}</div>`; // «Обучение» — своя вкладка (2.23.0)
-  else app.innerHTML = `<div class="screen">${renderProfile(colleaguesHtml(groupsRowHtml()), bellHtml())}</div>`;
+  else app.innerHTML = `<div class="screen">${renderProfile(colleaguesHtml(groupsRowHtml() + familyProfileRowHtml()), bellHtml())}</div>`;
   pokeNotices(!p && V.tab === 'profile');
   learnAfter(p, V.tab, still);
   renderTabbar();
@@ -800,6 +805,12 @@ function showSpot(sel) {
 // какие ответы человек открыл — чтобы после перерисовки они остались открытыми (toggle не всплывает — ловим при погружении)
 app.addEventListener('toggle', (e) => {
   const d = e.target;
+  // 2.53.6: тема «Помощи» — тоже помним; свернул тему — её ответы тоже свёрнуты
+  if (d.matches?.('details.faq-topic')) {
+    if (d.open) V.helpOpen.add(`g:${d.dataset.topic}`);
+    else { V.helpOpen.delete(`g:${d.dataset.topic}`); d.querySelectorAll('details.faq').forEach((x) => V.helpOpen.delete(x.dataset.id)); }
+    return;
+  }
   if (!d.matches?.('details.faq')) return;
   if (d.dataset.auto) { delete d.dataset.auto; return; } // открыт поиском при отрисовке, а не человеком
   if (d.open) V.helpOpen.add(d.dataset.id); else V.helpOpen.delete(d.dataset.id);
@@ -971,14 +982,17 @@ app.addEventListener('click', async (e) => {
   if (welcomeClick(act, b, wctx)) return;
   if (statsClick(act, b, ctx)) return;
   if (growthClick(act, b, ctx)) return;
-  if (await payslipAction(act, rerender)) return;
+  if (await payslipAction(act, rerender, b)) return;
   if (aiClick(act, b)) return;
   if (yearClick(act, b, ctx)) return;
   const sk = streakClick(act);
   if (sk === 'tab') { V.tab = 'learn'; V.pages = learnResume(); window.scrollTo(0, 0); render(); return; }
   if (sk) return;
   switch (act) {
-    case 'go': if (b.dataset.focus) openTariffSection(b.dataset.focus); go(b.dataset.page); if (b.dataset.focus) showSpot(b.dataset.focus); break;
+    case 'go': if (b.dataset.focus) openTariffSection(b.dataset.focus); go(b.dataset.page); if (b.dataset.focus) showSpot(b.dataset.focus);
+      // 2.53.6: «Проверить» листок, пока сохранённых листков нет, — сразу выбор файла (экран листка остаётся под ним)
+      if (b.dataset.pick && !(S.payslips || []).length) app.querySelector('.ps-upload.btn-primary #ps-files')?.click();
+      break;
     case 'help-clear': V.helpQ = ''; rerender(); app.querySelector('#help-q')?.focus(); break;
     case 'back': back(); break;
     case 'stats': go('stats'); break;

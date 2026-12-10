@@ -17,6 +17,9 @@ const fits = (page) => page.evaluate(() => document.documentElement.scrollWidth 
 const realErrors = (errors) => errors.filter((e) => !/Failed to load resource/.test(e));
 const faq = (page, id) => page.locator(`details.faq[data-id=${id}]`);
 const isOpen = (page, id) => faq(page, id).evaluate((d) => d.open);
+// 2.53.6: вопросы — внутри свёрнутых тем (кроме пяти частых); раскрыть все темы, как сделал бы человек
+const openTopics = (page) => page.evaluate(() => document.querySelectorAll('details.faq-topic:not([open])').forEach((d) => { d.open = true; }));
+const tap = async (page, id) => { await openTopics(page); await faq(page, id).locator('summary').click(); };
 async function openHelpFromExtra(page) {
   await tab(page, 'extra');
   await page.locator('#extra-help').click();
@@ -36,7 +39,7 @@ test('«Ещё» → «Помощь»: вопросы по группам, от�
   // ответ свёрнут, по нажатию — раскрыт
   assert.equal(await isOpen(page, 'abs-sick'), false);
   assert.equal(await faq(page, 'abs-sick').locator('.faq-a').isVisible(), false);
-  await faq(page, 'abs-sick').locator('summary').click();
+  await tap(page, 'abs-sick');
   assert.equal(await isOpen(page, 'abs-sick'), true);
   assert.match(await faq(page, 'abs-sick').innerText(), /Календарные дни больничного × оплата одного дня[\s\S]*Открыть «Тарифные ставки»/);
   // «Открыть» — экран ставок, прокрутка к больничному и подсветка
@@ -79,7 +82,7 @@ test('поиск (с 2.44 — умный): «копия» — подходящи
   // открытые поиском ответы не запоминаются как открытые человеком
   assert.equal(await isOpen(page, 'data-lost'), false);
   // «Открыть «Резервная копия»» — Настройки, строка копии подсвечена
-  await faq(page, 'data-lost').locator('summary').click();
+  await tap(page, 'data-lost');
   await faq(page, 'data-lost').locator('.faq-go').click();
   await page.waitForSelector('.screen[data-page=set-data] #bk-card.spot-flash', { timeout: 3000 });
   assert.deepEqual(errors, []);
@@ -92,15 +95,16 @@ test('Настройки → «Помощь»; без входа нет кноп
   await openSettings(page, 'set-about');
   await page.locator('#settings-help').click();
   await page.waitForSelector('#help-q');
-  await faq(page, 'col-see').locator('summary').click();
+  await tap(page, 'col-see');
   assert.match(await faq(page, 'col-see').innerText(), /Номер поезда, точное время явки и причину отвлечения коллеги не видят никогда/);
   assert.equal(await faq(page, 'col-see').locator('.faq-go').count(), 0, 'не вошли — «Приватность» не открываем');
   // узкий экран: всё помещается, кнопка «Открыть» не вылезает
   await page.setViewportSize({ width: 320, height: 700 });
-  await faq(page, 'pay-heavy').locator('summary').click();
+  await tap(page, 'pay-heavy');
   assert.ok(await fits(page), '320 px без прокрутки вбок');
   const go = await faq(page, 'pay-heavy').locator('.faq-go').boundingBox();
   assert.ok(go.x >= 0 && go.x + go.width <= 320, `кнопка в ширину экрана: ${go.x}+${go.width}`);
+  await openTopics(page);
   const sum = await faq(page, 'data-lost').locator('summary').boundingBox();
   assert.ok(sum.height >= 48, `вопрос — крупная зона нажатия: ${sum.height}`);
   // светлая тема
@@ -115,7 +119,7 @@ test('Настройки → «Помощь»; без входа нет кноп
   await tab(b.page, 'extra');
   await b.page.locator('#extra-help').click();
   await b.page.waitForSelector('#help-q');
-  await faq(b.page, 'col-see').locator('summary').click();
+  await tap(b.page, 'col-see');
   await faq(b.page, 'col-see').locator('.faq-go').click();
   await b.page.waitForSelector('.screen[data-page=privacy]');
   assert.deepEqual(realErrors(b.errors), []);
@@ -128,14 +132,14 @@ test('каждая кнопка «Открыть» (без входа) откр�
   const btns = await page.locator('.faq-go').evaluateAll((els) => els.map((b) => ({ id: b.closest('details').dataset.id, page: b.dataset.page, focus: b.dataset.focus || null })));
   assert.ok(btns.length >= 10, `кнопок ${btns.length}`);
   for (const b of btns) {
-    await faq(page, b.id).locator('summary').click();
+    await tap(page, b.id);
     await faq(page, b.id).locator('.faq-go').click();
     await page.waitForSelector(`.screen[data-page=${b.page}]`);
     if (b.focus) await page.waitForSelector(`.spot-flash :is(${b.focus}), ${b.focus}.spot-flash`, { timeout: 3000 });
     await page.locator('[data-act=back]').first().click();
     await page.waitForSelector('#help-q');
     assert.equal(await isOpen(page, b.id), true, `${b.id}: после «Назад» ответ открыт`);
-    await faq(page, b.id).locator('summary').click(); // свернуть обратно
+    await tap(page, b.id); // свернуть обратно
   }
   assert.deepEqual(realErrors(errors), []);
   await context.close();

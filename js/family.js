@@ -40,6 +40,17 @@ function writeName(id, name) {
 const nameOf = (f, i) => readNames()[f.id] || `Близкий ${i + 1}`;
 
 // ---------------------------------------------------------------- экран
+// 2.53.6 (разбор экранов): «Семья» и в Профиле — строкой под «Группами», а не только на третьем экране настроек
+export function familyProfileRowHtml() {
+  if (!legalReady() || !colMine()) return '';
+  const snap = colSnap();
+  const joined = snap?.family?.filter((f) => f.joined != null) || [];
+  const seen = joined.filter((f) => f.status);
+  const sub = !joined.length ? 'Близкие видят, что вы в пути, — без часов и заработка' : seen.length
+    ? `Статус видят: ${seen.map((f) => nameOf(f, snap.family.indexOf(f))).join(', ')}` : 'Статус сейчас никому не показывается';
+  return `<button class="row" data-act="go" data-page="family" id="pr-family"><span class="ico" style="--c:var(--fam, #e75a9a)">${I.heart}</span>
+      <div class="grow"><div class="t1">Семья</div><div class="t2">${esc(sub)}</div></div>${small(I.right, 18)}</button>`;
+}
 export function familyRowHtml() {
   if (!legalReady() || !colMine()) return '';
   const snap = colSnap();

@@ -87,7 +87,11 @@ test('«Обучение» — своя вкладка внизу; уроки о
   assert.equal(await page.locator('.lr-next').count(), 0);
   assert.equal(await page.locator('.lr-course-main').getAttribute('aria-label'), 'Курс ПТЭ. Начать: Что такое ПТЭ, урок 1');
   assert.equal(await page.evaluate(async () => (await import('./js/learn/pte.js')).PTE.modules.flatMap((m) => m.topics).flatMap((t) => t.lessons).filter((l) => l.draft).length), 0);
-  assert.match(await page.locator('.lr-foot').innerText(), /сверены с ним, но экспертом пока не проверены[\s\S]*«Сообщить об ошибке»/);
+  assert.match(await page.locator('.lr-foot').innerText(), /сверены с текстом ПТЭ, но экспертом пока не проверены[\s\S]*Подробнее/);
+  await page.locator('#lr-about').click();
+  assert.match(await page.locator('#layers .layer').last().innerText(), /экспертом пока не проверены[\s\S]*«Сообщить об ошибке»/);
+  await page.locator('#layers .layer').last().getByRole('button', { name: 'Понятно' }).click();
+  await page.waitForFunction(() => !document.querySelector('#layers .layer:not(.closing)'));
   assert.doesNotMatch(await page.locator('.screen').innerText(), /проверены работником/);
   assert.deepEqual(errors, []);
   await context.close();

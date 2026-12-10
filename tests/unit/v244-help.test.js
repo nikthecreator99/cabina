@@ -73,7 +73,7 @@ test('на экране: уверенный ответ открыт и подп�
   assert.ok((sug.match(/data-id=/g) || []).length <= 6, 'не больше шести');
   assert.equal(markText('<b>отдых</b>', 'отдых', esc), '&lt;b&gt;<mark>отдых</mark>&lt;/b&gt;');
   const all = helpListHtml('', new Set(), ALL);
-  assert.match(all, /Частые вопросы/);
+  assert.match(all, /Чаще всего спрашивают[\s\S]*Все темы/);
 });
 
 test('умный поиск ничего не отправляет и не хранит: в модуле нет сети и хранилищ', () => {

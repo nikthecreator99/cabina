@@ -2,7 +2,7 @@
 import * as db from './db.js';
 import { tripStats, parseLocal, MIN, legsOf, hasLegs, PENDING_MAX } from './calc.js';
 import { payCfg, overRestIntervals } from './pay.js';
-import { bonusRecordId, isBonusRecord, meanBonus, summarizeBonus } from './payslip-bonus.js';
+import { bonusRecordId, isBonusRecord, meanBonus, summarizeBonus, isSheetRecord, sheetRecordId, cleanSheet } from './payslip-bonus.js';
 import { emptyLearn, normalizeLearn } from './learn-state.js';
 import { setNormWeek, normWeekOf } from './calendar.js';
 
@@ -23,7 +23,7 @@ export const S = {
   contacts: [], // записная книжка «Телефоны»: [{ id, group, name, who, phones: [], note, createdAt, updatedAt }], только в этом телефоне
   contactGroups: [], // названия групп «Телефонов», запоминаются для следующих номеров
   learn: emptyLearn(), // «Обучение» (2.23.0): прогресс курсов, серия, заморозки — только в этом телефоне (learn-state.js)
-  bonusRecords: [], bonusEstimate: null,
+  bonusRecords: [], bonusEstimate: null, payslips: [],
   onboarded: false,
 };
 
@@ -263,6 +263,21 @@ export const usesRoute = (trip, id) => !!id && legsOf(trip).some((l) => l.routeI
 // Локомотивы поездки по порядку — только те, где указан тип или номер: [{ type, number }]
 export const locosOf = (trip) => legsOf(trip).filter((l) => String(l.locoType || '').trim() || normNum(l.locoNumber))
   .map((l) => ({ type: l.locoType || '', number: l.locoNumber || '' }));
+// Локомотивы для карточки поездки на главной (просьба Никиты 08.12.2026): тот же локомотив подряд с тем же видом — одним значком;
+// если в поездке разные виды движения (тот же локомотив — грузом, потом резервом) — у каждого значка мелко вид: [{ type, number, kind }]
+export const KIND_SHORT = { freight: 'груз', passenger: 'пасс.', reserve: 'резерв', shunt: 'манёвры' };
+export function locoChips(trip) {
+  const out = [];
+  for (const l of legsOf(trip)) {
+    if (!(String(l.locoType || '').trim() || normNum(l.locoNumber))) continue;
+    const kind = KIND_SHORT[l.kind] ? l.kind : 'freight';
+    const last = out[out.length - 1];
+    if (last && last.kind === kind && locoKey(last.type, last.number) === locoKey(l.locoType, l.locoNumber)) continue;
+    out.push({ type: l.locoType || '', number: l.locoNumber || '', kind });
+  }
+  const mixed = new Set(out.map((c) => c.kind)).size > 1;
+  return out.map((c) => ({ ...c, kindLabel: mixed ? KIND_SHORT[c.kind] : '' }));
+}
 export const locosText = (trip) => locosOf(trip).map((l) => locoLabel(l.type, l.number)).join(', ');
 
 const LAT2CYR = { A: 'А', B: 'В', C: 'С', E: 'Е', H: 'Н', K: 'К', M: 'М', O: 'О', P: 'Р', T: 'Т', X: 'Х', Y: 'У' };
@@ -313,6 +328,23 @@ export const textSize = (v = S.settings?.textSize) => (TEXT_SIZES.some((x) => x.
 function readBonusRecords(meta) {
   S.bonusRecords = meta.filter(r => isBonusRecord(r.id));
   S.bonusEstimate = meanBonus(S.bonusRecords);
+  S.payslips = meta.filter(r => isSheetRecord(r.id) && cleanSheet(r.sheet)).sort((a, b) => (a.id < b.id ? 1 : -1));
+}
+
+// Сохранённые листки (2.53.4): один на месяц, новый за тот же месяц заменяет старый. Свои данные — без подписки тоже.
+export async function savePayslipSheet(sheet, ocr = false) {
+  const clean = cleanSheet(sheet), id = sheetRecordId(clean?.period);
+  if (!id || !clean.rows.length) return null;
+  try {
+    await db.put('meta', { id, sheet: clean, ocr: !!ocr, savedAt: new Date().toISOString() });
+    readBonusRecords(await db.getAll('meta'));
+  } catch { return null; }
+  return id;
+}
+export async function forgetPayslipSheet(id) {
+  if (!isSheetRecord(id)) return;
+  await db.write([{ store: 'meta', del: id }]);
+  readBonusRecords(await db.getAll('meta'));
 }
 
 export async function rememberPayslipBonus(sheet, replacedPeriod = null) {

@@ -40,8 +40,9 @@ test('итог проверки одной фразой', () => {
   assert.match(verdict([], [st('ok'), st('ok')]).text, /Проверили 2 строки/);
   const warn = verdict([{code: '004L', status: 'diff'}], [st('ok'), st('approx'), st('none')]);
   assert.equal(warn.tone, 'warn', 'строки с кодом в checks не считаются дважды');
-  assert.deepEqual(warn.counts, {ok: 1, approx: 1, diff: 0, none: 1});
+  assert.deepEqual(warn.counts, {ok: 1, approx: 1, diff: 0, ask: 0, none: 1});
   assert.equal(verdict([], [st('diff'), st('ok')]).title, 'Нашли расхождение');
+  assert.equal(verdict([], [st('ask'), st('ok')]).title, 'Есть вопрос расчётчику');
   assert.equal(verdict([], [st('none')]).tone, 'none');
   const html = verdictHtml(warn);
   assert.match(html, /data-verdict="warn"/);

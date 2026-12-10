@@ -323,7 +323,10 @@ button.stat:active { transform: scale(.98); }
 .trip-time { font-weight: 700; font-size: calc(17px * var(--fs)); font-variant-numeric: tabular-nums; }
 .trip-time .plus { font-size: calc(11px * var(--fs)); color: var(--muted); font-weight: 600; vertical-align: super; }
 .trip-route { display: flex; align-items: center; gap: 6px; color: var(--text-2); font-size: calc(14px * var(--fs)); min-width: 0; }
-.trip-route span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.trip-route { align-items: flex-start; }
+.trip-route > svg { margin-top: 2px; flex: none; }
+/* 2.53.6: маршрут не обрезается до «Няндома → …» — переносится на вторую строку */
+.trip-route span { white-space: normal; overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; line-height: 1.3; }
 /* со сменой локомотива маршрут длиннее («А → Б → А») — до трёх строк (2.19.7) */
 .trip-route.multi { align-items: flex-start; }
 .trip-route.multi > svg { margin-top: 2px; flex: none; }
@@ -331,6 +334,9 @@ button.stat:active { transform: scale(.98); }
 .chips { display: flex; flex-wrap: wrap; gap: 6px; }
 .chip { --c: var(--muted); max-width: 100%; overflow: hidden; display: inline-flex; align-items: center; gap: 4px; padding: 3px 8px; border-radius: 99px; font-size: calc(12px * var(--fs)); font-weight: 600; color: var(--c); background: color-mix(in srgb, var(--c) 13%, transparent); white-space: nowrap; font-variant-numeric: tabular-nums; }
 .chip.loco { --c: var(--text-2); }
+.chip.loco.has-kind { flex-wrap: wrap; white-space: normal; row-gap: 0; border-radius: 12px; }
+.chip.loco.has-kind > span:not(.chip-kind) { white-space: nowrap; }
+.chip-kind { margin-left: 3px; font-size: calc(11px * var(--fs)); font-weight: 500; color: var(--muted); white-space: nowrap; }
 .trip-right { display: flex; align-items: center; gap: 6px; }
 .dur { text-align: right; font-weight: 800; font-size: calc(16px * var(--fs)); font-variant-numeric: tabular-nums; white-space: nowrap; }
 .dur small { display: block; font-size: calc(11px * var(--fs)); color: var(--muted); font-weight: 500; }
@@ -341,6 +347,14 @@ button.stat:active { transform: scale(.98); }
 :root[data-text] .trip-right { grid-column: 2; justify-content: space-between; }
 :root[data-text] .trip-right .dur { text-align: left; display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 10px; white-space: normal; }
 :root[data-text] .trip-right .dur small { display: inline; margin: 0; }
+/* 2.53.6: на узком экране (≤ 380 px) — так же, иначе часы и деньги справа сжимают время и маршрут */
+@media (max-width: 380px) {
+  .trip { grid-template-columns: 46px minmax(0, 1fr); row-gap: 6px; }
+  .trip .date-block { grid-row: span 2; }
+  .trip-right { grid-column: 2; justify-content: space-between; }
+  .trip-right .dur { text-align: left; display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 10px; white-space: normal; }
+  .trip-right .dur small { display: inline; margin: 0; }
+}
 
 .abs-row { display: grid; grid-template-columns: 40px minmax(0,1fr) auto; gap: 12px; align-items: center; padding: 12px; border-radius: var(--r-md); background: var(--card-solid); border: 1px solid var(--line); text-align: left; width: 100%; }
 .abs-row .tile { width: 40px; height: 40px; border-radius: 12px; display: grid; place-items: center; color: var(--c); background: color-mix(in srgb, var(--c) 16%, transparent); }
@@ -597,9 +611,20 @@ input[type="date"]::-webkit-date-and-time-value, input[type="time"]::-webkit-dat
 .add-btn + .add-btn, .add-btn + .hint, .list:not(:empty) + .add-btn, [hidden] + .add-btn { margin-top: 8px; }
 #tf-wait:empty, #tf-pass:empty, #tf-loco-notes:empty, #tf-legs:empty { display: none; }
 /* смена локомотива (2.19.7): карточка следующего локомотива */
-.interval.leg { gap: 8px; border-left: 3px solid var(--accent); }
+/* 2.53.7: участки по порядку («Как ехали») — карточка участка 2, 3… с номером в кружке, вид движения кнопками */
+.interval.leg { gap: 8px; }
 .interval.leg .interval-head > span { display: inline-flex; align-items: center; gap: 8px; font-size: calc(15px * var(--fs)); color: var(--text); }
-.interval.leg .interval-head > span svg { color: var(--accent); width: 20px; height: 20px; }
+.leg-n { display: inline-grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; background: var(--field); border: 1px solid var(--line-2); font-size: calc(12px / var(--sys, 1)); font-weight: 800; color: var(--text-2); flex: none; }
+#tf-route-cap .leg-n { margin-right: 6px; }
+.interval.leg .kind-list { margin-top: 0; }
+.leg-when { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: center; gap: 8px; }
+.interval.leg .leg-when .mini-label { margin: 0; }
+.leg-same { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; font-size: calc(14px * var(--fs)); color: var(--text-2); }
+.leg-same b { color: var(--text); font-weight: 700; }
+.leg-back-same { align-self: flex-start; min-height: 36px; padding: 0 2px; color: var(--text-2); font-weight: 600; font-size: calc(13px * var(--fs)); text-decoration: underline; text-underline-offset: 3px; }
+[data-leg-loco] { display: flex; flex-direction: column; gap: 8px; }
+.leg-add { margin-top: 10px; border-style: dashed; }
+#tf-legs:not(:empty) { margin-top: 10px; }
 .interval.leg .mini-label { display: block; margin-top: 4px; }
 .interval.leg .leg-loco .mini-label { margin: 4px 0 4px; }
 .interval.leg [data-leg-notes]:empty, .interval.leg [data-leg-train]:empty { display: none; }
@@ -732,7 +757,7 @@ input[type="date"]::-webkit-date-and-time-value, input[type="time"]::-webkit-dat
 }
 @media (max-width: 350px) {
   .hero { padding: 14px; gap: 6px 10px; }
-  .trip { grid-template-columns: 46px minmax(0,1fr) auto; gap: 10px; }
+  .trip { gap: 10px; }
   .date-block .d { font-size: calc(21px * var(--fs)); }
 }
 /* ---------- Окно обновления ---------- */
@@ -1499,6 +1524,19 @@ body.selecting .screen { padding-bottom: calc(var(--tabbar-h) + env(safe-area-in
 .help-lead { margin: 0 2px 10px; }
 .help-ask { margin-bottom: 14px; }
 .faq-top { margin-bottom: -6px; }
+/* 2.53.6: темы «Помощи» свёрнуты, вопросы — внутри темы */
+.faq-topic { border-bottom: 1px solid var(--line); }
+.faq-topic:last-child { border-bottom: 0; }
+.faq-topic > summary { display: flex; align-items: center; gap: 10px; padding: 12px 14px; min-height: 60px; cursor: pointer; list-style: none; }
+.faq-topic > summary::-webkit-details-marker { display: none; }
+.faq-topic > summary::after { content: "›"; margin-left: auto; flex: none; font-size: calc(22px * var(--fs)); color: var(--muted); transition: transform .15s; }
+.faq-topic[open] > summary::after { transform: rotate(90deg); }
+.faq-topic > summary .grow { display: flex; flex-direction: column; min-width: 0; }
+.faq-topic > summary .t1 { font-weight: 700; font-size: calc(16px * var(--fs)); }
+.faq-topic > summary .t2 { font-size: calc(13px * var(--fs)); color: var(--muted); margin-top: 2px; }
+.faq-topic[open] > summary { border-bottom: 1px solid var(--line); }
+.faq-topic .faq-list { background: color-mix(in srgb, var(--text) 3%, transparent); }
+.faq-topic .faq summary { padding-left: 22px; }
 #help-found .faq[open] { background: color-mix(in srgb, var(--accent) 7%, transparent); }
 /* «Написать в поддержку» и «Мои обращения» (2.44) */
 .sup-cta { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin: 14px 0 4px; padding: 12px 14px; border-radius: 16px; background: var(--card); border: 1px solid var(--line); }
@@ -1689,6 +1727,11 @@ button.pr-status svg { color: var(--text-2); }
 :root[data-text] .sel-mode > .trip { grid-template-columns: 24px 44px minmax(0, 1fr); }
 :root[data-text] .sel-mode > .trip .sel-dot { grid-row: span 2; }
 :root[data-text] .sel-mode > .trip .trip-right { grid-column: 3; }
+@media (max-width: 380px) {
+  .sel-mode > .trip { grid-template-columns: 24px 44px minmax(0, 1fr); }
+  .sel-mode > .trip .sel-dot { grid-row: span 2; }
+  .sel-mode > .trip .trip-right { grid-column: 3; }
+}
 /* «Напомнить в календаре» (2.21.7): колокольчик рядом с отдыхом и явкой, окно с выбором «за сколько» */
 .banner-row { display: flex; gap: 8px; align-items: stretch; }
 .banner-row > .rest-banner { flex: 1; min-width: 0; }
@@ -1864,6 +1907,9 @@ button.pr-status svg { color: var(--text-2); }
 .lr-course-main:focus-visible { outline: none; }
 .lr-course-main:focus-visible::after { outline: 3px solid var(--accent-2); outline-offset: -3px; border-radius: var(--r-lg); }
 .lr-all { position: relative; z-index: 2; }
+/* 2.53.6: новичку — явная кнопка первого урока (поверх слоя карточки) */
+.lr-go { position: relative; z-index: 2; align-self: flex-start; margin: 4px 0 2px 18px; min-height: 44px; padding: 0 18px; border-radius: 14px; background: var(--accent); color: #fff; font-weight: 800; font-size: calc(16px * var(--fs)); box-shadow: 0 3px 8px rgba(0, 0, 0, .25); }
+.lr-more { padding: 0; color: var(--accent); font-weight: 600; font-size: inherit; text-decoration: underline; text-underline-offset: 3px; }
 .lr-repair .grow, .lr-mod-h .grow { flex: 1; min-width: 0; }
 .lr-foot { margin: 0 2px; }
 @media (max-width: 360px) { .lr-title { font-size: calc(34px / var(--sys, 1)); } .lr-course .bar { width: 60%; } }
@@ -2838,6 +2884,8 @@ button.av-order { width: 100%; font: inherit; font-weight: 700; text-align: left
 .rto-n { flex: none; min-width: 30px; height: 30px; padding: 0 8px; border-radius: 15px; display: grid; place-items: center; font-weight: 800; font-size: calc(14px * var(--fs)); }
 .rto-n.ok { color: var(--ok); background: color-mix(in srgb, var(--ok) 15%, transparent); }
 .rto-n.bad { color: var(--warn); background: color-mix(in srgb, var(--warn) 18%, transparent); }
+.rto-ok .t1 { color: var(--ok); }
+.rto-ok .t1 svg { vertical-align: -3px; }
 .rto-btns { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 .rto-btns .btn { min-width: 0; }
 :root[data-text="xl"] .rto-btns { grid-template-columns: 1fr; }
@@ -2855,6 +2903,7 @@ button.av-order { width: 100%; font: inherit; font-weight: 700; text-align: left
 .tf-route-line > span { display: flex; }
 .tf-route-line .pick { flex: 1; min-width: 0; }
 .tf-route-line .pick .grow, .tf-route-line .pick .pick-sub { white-space: normal; overflow-wrap: anywhere; }
+.interval.leg .pick .grow, .interval.leg .pick .pick-sub { white-space: normal; overflow-wrap: anywhere; }
 .pick.is-sug { border-color: color-mix(in srgb, var(--ok) 55%, var(--line-2)); background: color-mix(in srgb, var(--ok) 8%, var(--field)); }
 .label-row .why.sug { color: var(--ok); font-weight: 600; }
 .route-ok { flex: none; width: 50px; border-radius: 14px; display: grid; place-items: center; color: var(--ok); background: color-mix(in srgb, var(--ok) 14%, var(--card-solid)); border: 1.5px solid color-mix(in srgb, var(--ok) 60%, transparent); animation: route-ok-in .35s ease-out both; }
@@ -2916,6 +2965,7 @@ button.av-order { width: 100%; font: inherit; font-weight: 700; text-align: left
 .bk-head { display: flex; align-items: center; gap: 12px; }
 .bk-head .t1 { font-weight: 800; font-size: calc(17px * var(--fs)); }
 .bk-head .t2 { color: var(--muted); font-size: calc(13.5px * var(--fs)); margin-top: 2px; }
+.bk-why { display: block; padding: 0; margin-top: 2px; text-align: left; color: var(--muted); font-size: calc(13.5px * var(--fs)); line-height: 1.35; }
 .bk-card .btn svg { vertical-align: -4px; margin-right: 4px; }
 #bk-every + .hint { margin: 6px 4px 14px; }
 .type-pick button { text-align: center; line-height: 1.2; }
@@ -3006,3 +3056,14 @@ button.av-order { width: 100%; font: inherit; font-weight: 700; text-align: left
 .plus-cta b { font-family: var(--font-display); font-size: calc(19px * var(--fs)); line-height: 1.15; font-weight: 700; }
 .plus-cta small { font-size: calc(13px * var(--fs)); color: #c8d0e2; line-height: 1.3; }
 .plus-cta-go { flex: none; display: grid; place-items: center; width: 34px; height: 34px; border-radius: 50%; background: #2fd07f; color: #06301b; }
+/* 2.53.4 — вопросы расчётчику и пункт закона у строки листка */
+.ps-ask .ps-mark, .ps-body .ps-ask .ps-mark { color: var(--study); }
+.ps-seg-ask { background: var(--study); }
+.ps-row .ps-law { margin-top: 6px; padding-left: 9px; border-left: 2px solid var(--line-2); color: var(--muted); font-size: calc(13px * var(--fs)); }
+.ps-saved .ps-part { width: 100%; text-align: left; color: inherit; background: none; border-left: 0; border-right: 0; border-bottom: 0; font: inherit; cursor: pointer; min-height: 48px; }
+
+/* 2.53.6: короткая плашка, подробности — по «Подробнее» без отдельного окна */
+.more-txt { margin-top: 4px; }
+.more-txt > summary { display: inline; cursor: pointer; color: var(--accent); font-weight: 600; list-style: none; text-decoration: underline; text-underline-offset: 3px; }
+.more-txt > summary::-webkit-details-marker { display: none; }
+.more-txt[open] > summary { display: none; }

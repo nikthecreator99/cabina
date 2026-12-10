@@ -258,17 +258,17 @@ export function validateTrip(trip, { live = false, now } = {}) {
     if (!Number.isFinite(ps) || !Number.isFinite(pe)) return `Заполните начало и окончание ожидания следования пассажиром №${n} или удалите его.`;
     if (pe <= ps) return `Ожидание следования пассажиром №${n}: окончание должно быть позже начала.`;
   }
-  // смена локомотива: каждая — позже предыдущей (или начала поездки) и раньше окончания
+  // участки поездки (до 2.53.7 — «смена локомотива»): каждый начинается позже прошлого (или явки) и раньше окончания
   const legs = Array.isArray(trip.legs) ? trip.legs : [];
-  if (legs.length > LEGS_MAX) return `В одной поездке — не больше ${LEGS_MAX + 1} локомотивов.`;
+  if (legs.length > LEGS_MAX) return `В одной поездке — не больше ${LEGS_MAX + 1} участков.`;
   let prev = s;
   for (const [i, l] of legs.entries()) {
-    const name = `${LEG_NAMES[i]} локомотив`;
+    const name = `Участок ${i + 2}`;
     const x = parseLocal(l?.start);
-    if (!Number.isFinite(x)) return `${name}: укажите дату и время смены локомотива или удалите его.`;
-    if (x <= prev) return i ? `${name}: смена должна быть позже, чем на ${LEG_NAMES[i - 1].toLowerCase()}.` : `${name}: смена должна быть позже начала поездки.`;
-    if (trip.end && Number.isFinite(e) && x >= e) return `${name}: смена должна быть раньше окончания поездки.`;
-    if (!trip.end && Number.isFinite(now) && x > now) return `${name}: время смены ещё не наступило. Проверьте дату и время.`;
+    if (!Number.isFinite(x)) return `${name}: укажите, когда поехали, или уберите участок.`;
+    if (x <= prev) return i ? `${name}: время должно быть позже, чем у участка ${i + 1}.` : `${name}: время должно быть позже явки.`;
+    if (trip.end && Number.isFinite(e) && x >= e) return `${name}: время должно быть раньше окончания поездки.`;
+    if (!trip.end && Number.isFinite(now) && x > now) return `${name}: это время ещё не наступило. Проверьте время.`;
     prev = x;
   }
   return null;
