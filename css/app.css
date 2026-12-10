@@ -611,7 +611,7 @@ input[type="date"]::-webkit-date-and-time-value, input[type="time"]::-webkit-dat
 .add-btn + .add-btn, .add-btn + .hint, .list:not(:empty) + .add-btn, [hidden] + .add-btn { margin-top: 8px; }
 #tf-wait:empty, #tf-pass:empty, #tf-loco-notes:empty, #tf-legs:empty { display: none; }
 /* смена локомотива (2.19.7): карточка следующего локомотива */
-/* 2.54: участки по порядку («Как ехали») — карточка участка 2, 3… с номером в кружке, вид движения кнопками */
+/* 2.53.7: участки по порядку («Как ехали») — карточка участка 2, 3… с номером в кружке, вид движения кнопками */
 .interval.leg { gap: 8px; }
 .interval.leg .interval-head > span { display: inline-flex; align-items: center; gap: 8px; font-size: calc(15px * var(--fs)); color: var(--text); }
 .leg-n { display: inline-grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; background: var(--field); border: 1px solid var(--line-2); font-size: calc(12px / var(--sys, 1)); font-weight: 800; color: var(--text-2); flex: none; }

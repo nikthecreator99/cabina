@@ -24,7 +24,7 @@ test('в пути: «Добавить локомотив» — время «се
   assert.equal(await f.locator('#tf-lt-cap').innerText(), 'Тип локомотива', 'пока локомотив один — подписи прежние');
   await f.locator('#tf-add-leg').click();
   const card = f.locator('#tf-legs .leg');
-  // 2.54 («Как ехали»): участок 2 — сразу обратный, локомотив тот же, время «сейчас»
+  // 2.53.7 («Как ехали»): участок 2 — сразу обратный, локомотив тот же, время «сейчас»
   assert.match(await card.innerText(), /Участок 2[\s\S]*Ольховка → Сосновка[\s\S]*Когда поехали[\s\S]*Локомотив тот же · 2ЭС5К №355/);
   assert.equal(await card.locator('[data-lf=st]').inputValue(), '12:00', 'поездка идёт — поехали только что');
   assert.equal(await card.locator('[data-lrev]').count(), 0, 'обратный уже подставлен');

@@ -58,7 +58,7 @@ test('новая поездка: «Обратно?», отдых после ко
   assert.doesNotMatch(await f.innerText(), /для километров, доплат и дома отдыха/);
   // «Ещё» — редкое кнопками
   for (const sel of ['[data-act=add-pass]', '#tf-add-routeno', '#tf-add-meter']) assert.equal(await f.locator(`#tf-more ${sel}`).count(), 1, sel);
-  // 2.54: «Ещё участок» — в блоке участка, а не в «Ещё»
+  // 2.53.7: «Ещё участок» — в блоке участка, а не в «Ещё»
   assert.equal(await f.locator('section[aria-label="Участок и вид движения"] #tf-add-leg').count(), 1);
   // номеров локомотивов не предлагаем (2.49)
   await f.locator('#tf-type-quick [data-type="2ЭС5К"]').click();

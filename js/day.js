@@ -36,7 +36,7 @@ function tripCard(t, key, ctx) {
   const legRow = (l, i) => {
     const loco = locoLabel(l.locoType, l.locoNumber);
     const train = trainOf(l);
-    // 2.54: участки по порядку, у каждого — вид движения (локомотив мог остаться тем же)
+    // 2.53.7: участки по порядку, у каждого — вид движения (локомотив мог остаться тем же)
     const head = i ? `Участок ${i + 1} · с ${at(parseLocal(l.start), key)}` : 'Участок 1';
     const sub = [legRoute(l), LEG_KIND[l.kind] || '', train].filter(Boolean).join(' · ');
     return `<div class="kv"><span>${small(I.train, 14)} ${head}</span><b>${loco ? esc(loco) : 'не указан'}</b></div>${sub ? `<div class="hint">${esc(sub)}</div>` : ''}`;

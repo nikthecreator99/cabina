@@ -285,7 +285,7 @@ export function openTripForm(tripId) {
     homeChoice: base.homeChoice || null,
     whole: null, // 2.51.1: id следования, если вся поездка — пассажиром (явка и конец работы берутся из него)
   };
-  // 2.54: участок на том же локомотиве, что прошлый, — «Локомотив тот же» (без своих полей); показания энергии — только у своего
+  // 2.53.7: участок на том же локомотиве, что прошлый, — «Локомотив тот же» (без своих полей); показания энергии — только у своего
   F.legs.forEach((l, i) => {
     const p = i ? F.legs[i - 1] : F;
     l.same = !l.meters && l.locoType.trim().toUpperCase() === p.locoType.trim().toUpperCase() && normNum(l.locoNumber) === normNum(p.locoNumber);
@@ -564,13 +564,13 @@ export function openTripForm(tripId) {
   function renderTrain() {
     const box = $(el, '#tf-train');
     $(el, '#tf-train-cap').textContent = F.legs.length ? 'Поезд на участке 1' : 'Поезд';
-    // 2.54: у резерва (одиночно следующий локомотив) поезда нет — вес и длину не спрашиваем, если их ещё не вписали
+    // 2.53.7: у резерва (одиночно следующий локомотив) поезда нет — вес и длину не спрашиваем, если их ещё не вписали
     $(el, '#tf-train-field').hidden = baseKind(F.kind) === 'reserve' && !F.weight && !F.axles && !F.length;
     // 2.47: подписи вместо чисел-образцов — серые «6000 · 280 · 71» выглядели как уже вписанные
     const f = (k, label, ph, max) => `<div><label for="tf-${k}" class="mini-label">${label}</label><input class="input" id="tf-${k}" data-tf="${k}" inputmode="numeric" maxlength="${max}" autocomplete="off" placeholder="${ph}" value="${esc(F[k])}"></div>`;
     if (!box.querySelector('#tf-weight')) setHTML(box, `<div class="train-row">${f('weight', 'Вес, т (брутто)', '', 6)}${f('axles', 'Кол-во осей', '', 4)}${f('length', 'Длина, усл. ваг.', '', 4)}</div>`);
   }
-  // ---- участки по порядку (2.54, вариант «Как ехали» — выбор Никиты 09.12.2026; до этого «Смена локомотива», 2.19.7) ----
+  // ---- участки по порядку (2.53.7, вариант «Как ехали» — выбор Никиты 09.12.2026; до этого «Смена локомотива», 2.19.7) ----
   // Поездка — участок 1 (поля самой поездки), F.legs — участки 2, 3…: у каждого участок, вид движения и время, когда поехали.
   // Локомотив по умолчанию тот же (l.same): тип и номер берутся у прошлого участка при сохранении; «Сменили» — свои поля.
   const prevLeg = (i) => (i ? F.legs[i - 1] : F);
@@ -1173,7 +1173,7 @@ export function openTripForm(tripId) {
       const nowMs = nowLocal();
       const n = fmtLocal(nowMs);
       const going = !F.et && F.sd && F.st && parseLocal(`${F.sd}T${F.st}`) < nowMs;
-      // 2.54: следующий участок — сразу обратный к прошлому (поправить — нажатием), вид — как у прошлого, локомотив тот же
+      // 2.53.7: следующий участок — сразу обратный к прошлому (поправить — нажатием), вид — как у прошлого, локомотив тот же
       const i = F.legs.length;
       F.legs.push({ id: uid(), sd: going ? n.slice(0, 10) : F.sd || today, st: going ? n.slice(11, 16) : '', routeId: null, routeLabel: '', stFrom: '', stTo: '', locoType: '', locoNumber: '', weight: '', axles: '', length: '', kind: F.legs.at(-1)?.kind || F.kind, same: true });
       const rev = reverseOf(i);
