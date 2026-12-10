@@ -66,7 +66,7 @@ export function renderRoutes() {
         </button>
       </div></div>`;
     }).join('')}</div>
-    <div class="hint">Нажмите на участок, чтобы добавить станции по порядку. Тогда в поездке можно выбрать часть участка, например «Малошуйка → Поньга», а километры посчитаются по перегонам.</div>`
+    <div class="hint">Нажмите на участок, чтобы добавить станции: тогда в поездке можно выбрать часть участка.</div>`
       : `<div class="empty"><div class="em-ico">${I.route}</div><b>Участков пока нет</b><p>Например: Малошуйка — Обозерская, а внутри — станции по порядку. Участок выбирается первым полем при добавлении поездки.</p></div>`}`;
 }
 
@@ -133,7 +133,7 @@ export function renderTariffs() {
   const slipCard = avg ? '' : `<div class="panel tr-slip" id="tr-slip">
       <div class="tr-slip-k">Быстрее всего</div>
       <div class="tr-slip-t">Заполнить по расчётному листку</div>
-      <div class="hint">CABINA найдёт в листке ставку, доплаты (ночные, вредность, районный, северная) и удержания (профсоюз, корп. пенсия, алименты) — вы отметите, что подставить. Файл читается в телефоне и не сохраняется.</div>
+      <div class="hint">Ставка, доплаты и удержания — сами, вы только отметите. Листок читается в телефоне и не сохраняется.</div>
       <label class="btn btn-primary tr-slip-btn">Выбрать PDF или фото листка<input type="file" id="tr-slip-file" accept="application/pdf,.pdf,image/*" multiple hidden></label></div>`;
   const rateBlock = avg ? '' : `<div class="panel pay-panel tr-rate-panel"><div class="pay-field tr-rate">
       <div class="tr-rate-row"><label for="pf-rate" class="grow"><span class="t1">Тарифная ставка</span><span class="t2">${cur && curFrom ? `с ${dateText(curFrom)}` : cur ? 'в листке — «Оклад/Тариф» в шапке' : 'нужна для заработка · в листке — «Оклад/Тариф»'}</span></label>
@@ -153,7 +153,7 @@ export function renderTariffs() {
       <div class="t1">Премия по расчётным листкам</div>
       <div class="hint">${cfg.bonusEstimate != null ? 'Средний процент — ' + numText(cfg.bonusEstimate) + '%.' : 'Для оценки нужны строки обычной премии и база за месяц, за который её начислили.'} На устройстве сохранены только месячные итоги для расчёта.</div>
       <button class="btn btn-ghost btn-sm" data-act="bonus-forget">Удалить данные о премии из листков</button></div>` : '';
-  return `${pageHead('Тарифные ставки и надбавки', { back: true })}
+  return `${pageHead('Ставки и надбавки', { back: true })}
     ${slipCard}
     <div class="tr-group">
     ${avg ? avgSec : ''}
@@ -258,7 +258,7 @@ export function renderHouses() {
   const gen = S.settings.minRest;
   return `${pageHead('Дома отдыха', { back: true })}
     <div class="panel" id="rest-panel">
-      <div class="row"><span class="ico" style="--c:var(--ok)">${I.bed2}</span><div class="grow"><div class="t1">Минимальный отдых в пункте оборота</div><div class="t2">Общий для всех домов отдыха без своего значения. Отдых = больше из 50% рабочего времени и этого значения. По приказу Минтранса № 339 — не меньше 3 ч; в депо бывает больше.</div></div></div>
+      <div class="row"><span class="ico" style="--c:var(--ok)">${I.bed2}</span><div class="grow"><div class="t1">Минимальный отдых в пункте оборота</div><div class="t2">Отдых — не меньше половины рабочего времени и не меньше этого значения (по приказу № 339 — от 3 ч). Для домов отдыха без своего.</div></div></div>
       <div class="row" style="justify-content:center">${stepperHtml('min-rest', gen, { minus: 'rest-minus', plus: 'rest-plus', fmt: fmtDur })}</div>
     </div>
     <div class="group-title">Ваши дома отдыха</div>

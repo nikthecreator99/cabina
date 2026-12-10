@@ -207,7 +207,8 @@ export function renderCareer() {
     ${nextHtml}
     ${ms.length ? `<div class="panel loyal-list">${shown.map((x) => `<div class="row ${x.date <= today ? 'done' : ''}"><span class="ico" style="--c:${x.date <= today ? 'var(--ok)' : 'var(--warn)'}">${x.date <= today ? I.check : I.medal}</span>
       <div class="grow"><div class="t1">${x.years} ${plural(x.years, 'год', 'года', 'лет')} — ${x.salaries} ${plural(x.salaries, 'оклад', 'оклада', 'окладов')}${amount(x)}</div><div class="t2">право ${dateText(x.date)} · выплата: ${monthText(x.payMonth)}</div></div></div>`).join('')}</div>` : ''}
-    <div class="notice">${I.info}<div><b>Расчёт ориентировочный.</b> За 3 года непрерывного стажа — 2 оклада, за 5 лет — 3, за 10 лет — 4, за 15 лет и дальше каждые 5 лет — 5 окладов. Выплата — с зарплатой за первый месяц следующего квартала. Сумма может быть больше при высокой эффективности и меньше при взысканиях. Итог — по вашему расчётному листку.</div></div>`;
+    <div class="notice">${I.info}<div><b>Расчёт ориентировочный</b> — итог по вашему расчётному листку.
+      <details class="more-txt"><summary>Как считаем</summary>За 3 года непрерывного стажа — 2 оклада, за 5 лет — 3, за 10 лет — 4, за 15 лет и дальше каждые 5 лет — 5 окладов. Выплата — с зарплатой за первый месяц следующего квартала. Сумма может быть больше при высокой эффективности и меньше при взысканиях.</details></div></div>`;
 }
 
 // Должность: добавить или изменить

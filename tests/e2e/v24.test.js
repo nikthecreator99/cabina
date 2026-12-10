@@ -22,7 +22,7 @@ test('больничный: после добавления подсказыва
   await dlg.getByText('Посчитать оплату больничного?').waitFor();
   await dlg.getByRole('button', { name: 'Указать' }).click();
   await waitNoLayers(page);
-  assert.match(await text(page, '.page-head'), /Тарифные ставки и надбавки/);
+  assert.match(await text(page, '.page-head'), /Ставки и надбавки/);
   const box = page.locator('#pay-sick');
   assert.match(await box.innerText(), /Оплата одного дня больничного[\s\S]*календарный день/);
   await page.fill('#pf-sickDay', '2500');

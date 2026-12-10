@@ -47,14 +47,14 @@ import { openTableExport, importTableFile } from './table.js';
 import { importBlocknotFile } from './blocknot.js';
 import { renderHelp, helpListHtml } from './help.js';
 import { groupsRowHtml, renderGroups, renderGroup, groupsClick, groupsInput, groupsReset, groupFromHash, joinByCode } from './groups.js';
-import { renderFamily, familyRowHtml, familyClick } from './family.js';
+import { renderFamily, familyRowHtml, familyProfileRowHtml, familyClick } from './family.js';
 import { initInvites, renderInvites, invitesClick, loadInvites, signupNagHtml, nagClick } from './invites.js';
 import { initIdeas, renderIdeas, ideasClick, ideasInput, loadIdeas, ideasRowHtml, checkAdminIdeas } from './ideas.js';
 import { initNotices, bellHtml, renderNotices, noticesEnter, noticesClick, noticeCount } from './notices.js';
 import { initSupport, renderSupport, supportEnter, supportClick, supportRowHtml, loadSupport, checkAdminSupport } from './support.js';
 import { initLearn, renderLearn, renderLearnRoad, renderLearnModules, renderLearnMe, learnClick, learnAfter, learnResume, streakNagHtml, streakNudgeNow, streakClick } from './learn.js';
 
-export const VERSION = '2.53.5';
+export const VERSION = '2.53.6';
 const app = document.getElementById('app');
 // tab — вкладка нижнего меню; pages — открытые поверх неё экраны (последний — текущий)
 const V = { tab: 'home', pages: [], y: 2026, m: 10, extra: null, notesQ: '', tripQ: '', phonesQ: '', phonesGroup: null, sel: null, helpQ: '', helpOpen: new Set() };
@@ -586,6 +586,7 @@ function renderSettings() {
   const warnData = !isMemoryMode() && !S.backup.lastAt && S.trips.length > 0;
   return `${pageHead('Настройки', { back: true })}
     ${accountRowHtml()}
+    <div class="panel" id="set-work"><button class="row" data-act="go" data-page="work" id="set-work-row"><span class="ico" style="--c:var(--accent)">${I.menu}</span><div class="grow"><div class="t1">Настройки работы</div><div class="t2">Участки, ставки, дома отдыха, выходной</div></div>${small(I.right, 18)}</button></div>
     <div class="panel set-list" id="set-list">${SET_SECTIONS.map(([id, t, ic, c]) => `<button class="row" data-act="go" data-page="${id}" id="${id}-row"><span class="ico" style="--c:${id === 'set-data' && (warnData || isMemoryMode()) ? 'var(--warn)' : c}">${ic}</span><div class="grow"><div class="t1">${t}</div><div class="t2">${esc(setSub(id))}</div></div>${small(I.right, 18)}</button>`).join('')}</div>`;
 }
 function renderSetLook() {
@@ -612,13 +613,17 @@ function renderSetPrivacy() {
 function renderSetData() {
   const age = backupAge();
   const every = bkEvery();
-  return `${pageHead('Данные и резервная копия', { back: true })}
+  const noCopy = !isMemoryMode() && !S.backup.lastAt;
+  return `${pageHead('Данные и копия', { back: true })}
     ${isMemoryMode() ? `<div class="notice">${I.alert}<div><b>Записи не сохраняются.</b> Хранилище браузера недоступно — данные пропадут после закрытия. Откройте CABINA в обычном (не приватном) окне.</div></div>`
-      : `<button class="notice notice-btn" data-act="storage-info" id="storage-note">${I.alert}<div class="grow"><b>Записи — только в этом телефоне.</b> Без копии их не вернуть.</div>${small(I.right, 18)}</button>`}
+      : noCopy ? '' : `<button class="notice notice-btn" data-act="storage-info" id="storage-note">${I.alert}<div class="grow"><b>Записи — только в этом телефоне.</b> Без копии их не вернуть.</div>${small(I.right, 18)}</button>`}
     <div class="panel bk-card${age.warn ? ' warn' : ''}" id="bk-card">
-      <div class="bk-head"><span class="ico" style="--c:${age.warn ? 'var(--warn)' : 'var(--ok)'}">${age.warn ? I.alert : I.check}</span><div class="grow"><div class="t1">${age.t1}</div><div class="t2">${age.t2}</div></div></div>
+      <div class="bk-head"><span class="ico" style="--c:${age.warn ? 'var(--warn)' : 'var(--ok)'}">${age.warn ? I.alert : I.check}</span><div class="grow"><div class="t1">${age.t1}</div>${noCopy
+        // 2.53.6: копии нет — одно предупреждение в карточке, а не две плашки подряд; подробности — по нажатию
+        ? `<button class="bk-why" data-act="storage-info" id="storage-note">Записи — только в этом телефоне. Без копии их не вернуть ›</button>`
+        : `<div class="t2">${age.t2}</div>`}</div></div>
       <button class="btn btn-primary" data-act="export" id="bk-send">${IS_MOBILE ? `${small(I.share, 20)} Отправить копию себе` : `${small(I.download, 20)} Сохранить копию`}</button>
-      <div class="hint">${IS_MOBILE ? 'Одним нажатием: выберите свою почту, облако или «Файлы».' : 'Файл скачается — сохраните его в надёжном месте.'} В файле ваши записи — не пересылайте его другим людям.</div>
+      <div class="hint">${IS_MOBILE ? 'Выберите свою почту, облако или «Файлы».' : 'Файл скачается — сохраните его в надёжном месте.'} Чужим не пересылайте.</div>
     </div>
     <div class="group-title">Напоминать о копии</div>
     <div class="seg" id="bk-every">${BK_EVERY.map(([d, n]) => `<button data-act="bk-every" data-v="${d}" aria-pressed="${every === d}">${n}</button>`).join('')}</div>
@@ -724,7 +729,7 @@ function render({ still = false } = {}) {
   else if (V.tab === 'home') renderHome();
   else if (V.tab === 'extra') { app.innerHTML = `<div class="screen">${renderExtra()}</div>`; if (V.extra === 'docs') hydrateThumbs(app); if (V.extra === 'vu45') bindVu45(); }
   else if (V.tab === 'learn') app.innerHTML = `<div class="screen lr-hub">${renderLearn()}</div>`; // «Обучение» — своя вкладка (2.23.0)
-  else app.innerHTML = `<div class="screen">${renderProfile(colleaguesHtml(groupsRowHtml()), bellHtml())}</div>`;
+  else app.innerHTML = `<div class="screen">${renderProfile(colleaguesHtml(groupsRowHtml() + familyProfileRowHtml()), bellHtml())}</div>`;
   pokeNotices(!p && V.tab === 'profile');
   learnAfter(p, V.tab, still);
   renderTabbar();
@@ -800,6 +805,12 @@ function showSpot(sel) {
 // какие ответы человек открыл — чтобы после перерисовки они остались открытыми (toggle не всплывает — ловим при погружении)
 app.addEventListener('toggle', (e) => {
   const d = e.target;
+  // 2.53.6: тема «Помощи» — тоже помним; свернул тему — её ответы тоже свёрнуты
+  if (d.matches?.('details.faq-topic')) {
+    if (d.open) V.helpOpen.add(`g:${d.dataset.topic}`);
+    else { V.helpOpen.delete(`g:${d.dataset.topic}`); d.querySelectorAll('details.faq').forEach((x) => V.helpOpen.delete(x.dataset.id)); }
+    return;
+  }
   if (!d.matches?.('details.faq')) return;
   if (d.dataset.auto) { delete d.dataset.auto; return; } // открыт поиском при отрисовке, а не человеком
   if (d.open) V.helpOpen.add(d.dataset.id); else V.helpOpen.delete(d.dataset.id);
@@ -978,7 +989,10 @@ app.addEventListener('click', async (e) => {
   if (sk === 'tab') { V.tab = 'learn'; V.pages = learnResume(); window.scrollTo(0, 0); render(); return; }
   if (sk) return;
   switch (act) {
-    case 'go': if (b.dataset.focus) openTariffSection(b.dataset.focus); go(b.dataset.page); if (b.dataset.focus) showSpot(b.dataset.focus); break;
+    case 'go': if (b.dataset.focus) openTariffSection(b.dataset.focus); go(b.dataset.page); if (b.dataset.focus) showSpot(b.dataset.focus);
+      // 2.53.6: «Проверить» листок, пока сохранённых листков нет, — сразу выбор файла (экран листка остаётся под ним)
+      if (b.dataset.pick && !(S.payslips || []).length) app.querySelector('.ps-upload.btn-primary #ps-files')?.click();
+      break;
     case 'help-clear': V.helpQ = ''; rerender(); app.querySelector('#help-q')?.focus(); break;
     case 'back': back(); break;
     case 'stats': go('stats'); break;

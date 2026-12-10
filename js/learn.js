@@ -4,7 +4,7 @@
 // вкладку — вернётся на дорогу, к своему уроку (просьба Никиты 06.11.2026).
 // Прогресс — только в телефоне (meta 'learn'), правила — в learn-state.js, курс — в js/learn/pte.js, урок — в learn-play.js,
 // рисунки — в learn-art.js. Тексты курса — наши, но всё равно выводятся через esc().
-import { I, esc, small, sheet, openLayer, closeLayer, toast, plural, confirmDialog, MONTHS_GEN } from './ui.js';
+import { I, esc, small, sheet, openLayer, closeLayer, toast, plural, confirmDialog, infoDialog, MONTHS_GEN } from './ui.js';
 import { S, nowLocal, saveLearn } from './store.js';
 import { dateKeyOf } from './calc.js';
 import * as L from './learn-state.js';
@@ -199,13 +199,14 @@ export function renderLearn() {
       <button class="lr-course-main" data-act="lr-road" aria-label="${esc(go)}">
         <span class="lr-course-txt"><span class="lr-kicker">Твой курс</span><span class="lr-title">${esc(c.title)}</span><span class="lr-sub">${esc(c.name)}</span>${plusTag('lr-plus')}</span>
       </button>
+      ${f && !Object.keys(s.done).length ? `<button class="lr-go" data-act="lr-start" data-id="${esc(cur.lesson.id)}" id="lr-go">Начать первый урок · 1 мин</button>` : ''}
       <div class="lr-course-foot lr-prog">
         <div class="bar${p >= 1 ? ' full' : ''}"><i class="${p > 0 ? 'on' : ''}" style="width:${p > 0 ? Math.max(2, p * 100).toFixed(1) : 0}%"></i></div>
         <div class="lr-prog-row"><span class="lr-prog-t">Пройдено <b>${L.progressLabel(p)}</b></span>
           <button class="lr-all" data-act="go" data-page="learn-modules">Все модули ${small(I.right, 18)}</button></div>
       </div>
     </div>
-    <p class="hint lr-foot">Вопросы составлены по тексту ПТЭ (${esc(c.edition)}) и сверены с ним, но экспертом пока не проверены. Нашли ошибку — нажмите «Сообщить об ошибке» под ответом. Учебник не заменяет обучение и аттестацию: в работе сверяйтесь с действующими документами.</p>`;
+    <p class="hint lr-foot">Вопросы сверены с текстом ПТЭ, но экспертом пока не проверены. <button class="lr-more" data-act="lr-about" id="lr-about">Подробнее</button></p>`;
 }
 
 // ---------------------------------------------------------------- дорога курса
@@ -844,6 +845,8 @@ export async function learnClick(act, b) {
     case 'lr-shop': openShop(b.dataset.focus); break;
     case 'lr-courses': openCourses(); break;
     case 'lr-league': openLeague(); break;
+    // 2.53.6: под карточкой курса — коротко, полный текст — по «Подробнее»
+    case 'lr-about': { const c = course(); infoDialog({ title: 'О вопросах курса', text: `Вопросы составлены по тексту ПТЭ (${c.edition}) и сверены с ним, но экспертом пока не проверены. Нашли ошибку — нажмите «Сообщить об ошибке» под ответом. Учебник не заменяет обучение и аттестацию: в работе сверяйтесь с действующими документами.` }); break; }
     case 'lr-node': openPop(b); break;
     case 'lr-chest': await chestTap(b); break;
     case 'lr-start': await start(b.dataset.id); break;
