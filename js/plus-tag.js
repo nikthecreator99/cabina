@@ -21,16 +21,19 @@ export function plusTag(cls = '') {
   return `<span class="plus-tag${cls ? ` ${cls}` : ''}" data-act="plus-go" role="link" tabindex="0" aria-label="Доступно с CABINA Плюс — открыть"><span>доступно с <b>ПЛЮС</b></span></span>`;
 }
 
-// Карточка «Подключить ПЛЮС» в профиле, под карточкой человека.
-// 2.54.2 (Никита 10.12.2026: «чтобы было видно, что Плюс активен»): у кого Плюс — зелёная отметка под именем, «Подключить» не показываем.
-export function plusOnHtml() {
-  if (!plusOn()) return '';
-  return `<button class="plus-on" id="pr-plus-on" data-act="plus-go" aria-label="CABINA Плюс активен — открыть"><svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg><b>ПЛЮС</b> активен</button>`;
-}
+// Карточка в профиле, под карточкой человека. 2.54.2 (Никита 10.12.2026): у кого Плюс — та же плашка, но «Подписка активна» и дата окончания
+// (видят все, у кого Плюс по серверу); у остальных — «Подключить ПЛЮС», пока только администратору.
+const DATE = (iso) => { try { return new Date(iso).toLocaleDateString('ru-RU', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Europe/Moscow' }); } catch { return ''; } };
 export function plusProfileHtml() {
-  if (!plusPreview() || plusOn()) return '';
-  return `<button class="plus-cta" id="pr-plus" data-act="plus-go" aria-label="Подключить CABINA Плюс">
-    <span class="plus-cta-txt"><span class="plus-cta-k">CABINA ПЛЮС</span><b>Подключить ПЛЮС</b><small>Листок, статистика, обучение, персонажи</small></span>
-    <span class="plus-cta-go" aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18"><path d="M9 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+  const on = plusOn();
+  if (!on && !plusPreview()) return '';
+  const until = on ? DATE(localStorage.getItem('cabina-plus-' + session().sub)) : '';
+  const title = on ? 'Подписка активна' : 'Подключить ПЛЮС';
+  const sub = on ? (until ? `до ${until}` : 'CABINA Плюс подключён') : 'Листок, статистика, обучение, персонажи';
+  return `<button class="plus-cta${on ? ' on' : ''}" id="pr-plus" data-act="plus-go" aria-label="${on ? `CABINA Плюс: подписка активна${until ? ` до ${until}` : ''}` : 'Подключить CABINA Плюс'}">
+    <span class="plus-cta-txt"><span class="plus-cta-k">CABINA ПЛЮС</span><b>${title}</b><small>${sub}</small></span>
+    <span class="plus-cta-go" aria-hidden="true">${on
+      ? '<svg viewBox="0 0 24 24" width="18" height="18"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/></svg>'
+      : '<svg viewBox="0 0 24 24" width="18" height="18"><path d="M9 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>'}</span>
   </button>`;
 }

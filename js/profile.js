@@ -14,7 +14,7 @@ import { hasAvatar, avatarRights } from './avatar-edit.js';
 import { awardsStripHtml } from './awards.js';
 import { isGuest } from './auth.js';
 import { guestProfileHtml } from './guest.js';
-import { plusProfileHtml, plusOnHtml } from './plus-tag.js';
+import { plusProfileHtml } from './plus-tag.js';
 
 const CLASSES = ['3', '2', '1'];
 // Должность в профиле: для расчёта заработка важны только помощник и машинист, «Другая» — для поиска коллег
@@ -121,7 +121,6 @@ export function renderProfile(colleagues = '', bell = '') {
         <div class="pr-info">
           <div class="profile-name with-edit">${p.name ? `<span>${esc(p.name)}</span>` : '<span class="ph">Имя не указано</span>'}<button class="pr-edit" id="pr-edit" data-act="go" data-page="profile-edit" aria-label="Редактировать профиль">${small(I.edit, 18)}</button></div>
           ${subs}
-          ${plusOnHtml()}
         </div>
       </div>
       ${st ? statusHtml(st) : ''}

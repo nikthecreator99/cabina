@@ -3067,11 +3067,5 @@ button.av-order { width: 100%; font: inherit; font-weight: 700; text-align: left
 .more-txt > summary { display: inline; cursor: pointer; color: var(--accent); font-weight: 600; list-style: none; text-decoration: underline; text-underline-offset: 3px; }
 .more-txt > summary::-webkit-details-marker { display: none; }
 .more-txt[open] > summary { display: none; }
-/* 2.54.2 — «ПЛЮС активен» под именем в профиле (plusOnHtml в plus-tag.js). Зелёный, как оплата; без свечения. */
-.plus-on { display: inline-flex; align-items: center; gap: 5px; align-self: flex-start; width: max-content; max-width: 100%; margin-top: 6px; min-height: 30px; padding: 4px 11px 4px 9px;
-  border-radius: 999px; border: 1px solid var(--plus-line); background: var(--plus-bg); color: var(--plus-c); font: inherit; font-size: calc(13px * var(--fs)); font-weight: 600;
-  line-height: 1.2; white-space: nowrap; cursor: pointer; -webkit-tap-highlight-color: transparent; }
-.plus-on b { font-weight: 800; letter-spacing: .03em; }
-.plus-on svg { flex: none; }
-.plus-on:active { transform: scale(.96); }
-.plus-on:focus-visible { outline: 2px solid var(--plus-c); outline-offset: 2px; }
+/* 2.54.2 — у кого Плюс: плашка «Подписка активна» с датой, галочка вместо стрелки */
+.plus-cta.on small { color: #9ff0c5; }

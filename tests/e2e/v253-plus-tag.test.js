@@ -151,20 +151,21 @@ test('администратор: виды на 390 и 320 px в обеих те
   }
 });
 
-// 2.54.2 (Никита 10.12.2026): у кого Плюс — зелёная отметка «ПЛЮС активен» под именем, «Подключить ПЛЮС» не показывается.
-test('Плюс активен — отметка под именем в профиле', async () => {
+// 2.54.2 (Никита 10.12.2026): у кого Плюс — вместо «Подключить ПЛЮС» на той же плашке «Подписка активна» и дата окончания.
+test('Плюс активен — «Подписка активна» на плашке в профиле', async () => {
   for (const [role, width, theme] of [['user', 390, 'dark'], ['admin', 320, 'light'], ['user', 320, 'dark']]) {
-    const { context, page, errors } = await open(role, { width, theme, plus: '2099-01-10T00:00:00Z' });
+    const { context, page, errors } = await open(role, { width, theme, plus: '2099-01-10T09:00:00Z' });
     await page.locator('.tab[data-tab=profile]').click();
-    const on = page.locator('#pr-plus-on');
-    await on.waitFor();
-    assert.match(await on.innerText(), /ПЛЮС\s*активен/);
-    assert.equal(await page.locator('#pr-plus').count(), 0, 'без «Подключить»');
-    const box = await on.boundingBox();
-    const card = await page.locator('.pr-card').boundingBox();
-    assert.ok(box.x + box.width <= card.x + card.width + 0.5, 'в карточке');
+    const card = page.locator('#pr-plus.on');
+    await card.waitFor();
+    const txt = await card.innerText();
+    assert.match(txt, /Подписка активна/);
+    assert.match(txt, /до 10 января 2099/);
+    assert.doesNotMatch(txt, /Подключить/);
+    const box = await card.boundingBox();
+    assert.ok(box.x >= 0 && box.x + box.width <= width + 0.5, 'в ширине экрана');
     await shot(page, `plus-on-${role}-${width}-${theme}`);
-    await on.click();
+    await card.click();
     await page.waitForURL(/data\/plus\.html/);
     assert.deepEqual(errors, []);
     await context.close();
@@ -172,6 +173,6 @@ test('Плюс активен — отметка под именем в проф
   const { context, page } = await open('user', { plus: null });
   await page.locator('.tab[data-tab=profile]').click();
   await page.waitForSelector('.pr-card');
-  assert.equal(await page.locator('#pr-plus-on').count(), 0, 'без Плюса — нет');
+  assert.equal(await page.locator('#pr-plus').count(), 0, 'без Плюса у обычного человека плашки нет');
   await context.close();
 });
