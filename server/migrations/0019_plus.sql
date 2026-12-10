@@ -24,7 +24,8 @@
 
 insert into private.config (key, value) values
   ('plus_orders_per_day', '10'),   -- новых заказов в день от одного человека
-  ('plus_offer', '2026-12-10')     -- редакция оферты, на которой оформляется заказ (data/oferta.html)
+  ('plus_offer', '2026-12-10'),    -- редакция оферты, на которой оформляется заказ (data/oferta.html)
+  ('plus_open', 'off')             -- 'on' — платить могут все; до этого — только администратор (и в настоящем магазине)
 on conflict (key) do nothing;
 
 -- ---------------------------------------------------------------- роль сервиса оплаты
@@ -100,7 +101,7 @@ $$;
 
 -- ---------------------------------------------------------------- человек
 
--- Новый заказ. p_test — тестовый магазин ЮKassa: только администратор. Без вызова сервиса оплаты заказ так и останется
+-- Новый заказ. p_test — тестовый магазин ЮKassa: только администратор. Настоящий — всем только при plus_open = 'on'. Без вызова сервиса оплаты заказ так и останется
 -- «new» (платежа нет) и сотрётся через 30 дней. Согласие не проверяем: покупка — по договору, а не по согласию.
 create function public.plus_order_new(p_days integer, p_test boolean default false) returns jsonb
 language plpgsql security definer set search_path = '' as $$
@@ -111,6 +112,11 @@ declare
 begin
   if u is null then raise exception 'cabina: not signed in' using errcode = '42501'; end if;
   if coalesce(p_test, false) and not private.is_admin() then raise exception 'cabina: forbidden' using errcode = '42501'; end if;
+  -- Пока оплата не открыта для всех (после изменения уведомления в РКН), настоящий заказ может создать только администратор —
+  -- даже если кто-то обратится к сервису оплаты в обход страницы (PAY_LIVE в приложении — только кнопка).
+  if not coalesce(p_test, false) and private.conf('plus_open') is distinct from 'on' and not private.is_admin() then
+    raise exception 'cabina: forbidden' using errcode = '42501';
+  end if;
   select * into t from private.plus_terms where days = p_days;
   if not found then raise exception 'cabina: bad term' using errcode = 'P0001'; end if;
   if (select count(*) from private.plus_orders where user_id = u and created_on = private.today())

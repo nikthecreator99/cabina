@@ -6,7 +6,7 @@ import assert from 'node:assert/strict';
 import { startDb } from './db.js';
 
 let db;
-before(async () => { db = await startDb(); });
+before(async () => { db = await startDb(); q("update private.config set value = 'on' where key = 'plus_open'"); });
 after(async () => { await db?.stop(); });
 
 const q = (text, who) => {
@@ -123,6 +123,19 @@ test('тестовый магазин — только администрато�
   payFails(`select public.pay_paid('${o.id}', '${p}', 149, false)`, /amount mismatch/);
   pay(`select public.pay_paid('${o.id}', '${p}', 149, true)`);
   assert.equal(mine(adm).orders[0].test, true);
+});
+
+test('пока оплата не открыта для всех — настоящий заказ только у администратора', () => {
+  const me = account();
+  const adm = account({ admin: true });
+  q("update private.config set value = 'off' where key = 'plus_open'");
+  try {
+    fails('select public.plus_order_new(30, false)', me, /forbidden/);
+    assert.equal(order(adm, 30, false).amount, 149);
+  } finally {
+    q("update private.config set value = 'on' where key = 'plus_open'");
+  }
+  assert.equal(order(me, 30, false).amount, 149);
 });
 
 test('чужой не видит мои оплаты; лимит заказов в день', () => {

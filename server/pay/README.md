@@ -50,5 +50,9 @@ curl -s https://api.cabina-app.ru/pay/v1/status   # → {"mode":"test"}
 `https://api.cabina-app.ru/pay/v1/notify`, события `payment.succeeded`, `payment.canceled`, `refund.succeeded`.
 Тестовая карта ЮKassa — `2202 4743 0132 2987` (Мир, без 3-D Secure), срок — любой в будущем, CVC — любой.
 
+Настоящий магазин можно подключить заранее: пока `private.config.plus_open` = `off`, настоящий заказ создаёт только
+администратор (база откажет остальным, даже в обход страницы). Открыть для всех — после изменения уведомления в РКН:
+`update private.config set value = 'on' where key = 'plus_open';` и выпуск с `PAY_LIVE = true`.
+
 Переход на настоящие деньги: `sh server/pay/setup.sh` с режимом `live` и ключом `live_…`, адрес уведомлений — в настоящем
 магазине, `docker compose up -d pay`. Перед этим — изменение уведомления в Роскомнадзор (получатель ООО НКО «ЮМани»).
