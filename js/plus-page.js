@@ -66,9 +66,13 @@ pay.addEventListener('click', async () => {
   if (!canPay()) { say('Оплата картой и через СБП подключается. Загляните чуть позже — деньги сейчас не списываются.'); return; }
   P.busy = true; pay.disabled = true;
   say(P.mode === 'test' ? 'Тестовый магазин ЮKassa: деньги не списываются. Переходим к оплате…' : 'Переходим на защищённую страницу ЮKassa…');
-  const r = await payCall('create', { days: Number(plan().dataset.days) });
+  const r = await payCall('create', { days: Number(plan().dataset.days), ...(IN_APP ? { app: true } : {}) });
   const url = r?.ok ? r.data?.url : '';
-  if (typeof url === 'string' && /^https:\/\/([a-z0-9-]+\.)*yoomoney\.ru\//.test(url)) { location.assign(url); return; }
+  if (typeof url === 'string' && /^https:\/\/([a-z0-9-]+\.)*yoomoney\.ru\//.test(url)) {
+    // С экрана «Домой» ЮKassa открывается поверх приложения; вернутся сюда же — тогда и проверим оплату
+    if (IN_APP && typeof r.data.order === 'string') localStorage.setItem(PENDING, JSON.stringify({ order: r.data.order, t: Date.now() }));
+    location.assign(url); return;
+  }
   P.busy = false; pay.disabled = false;
   const code = r?.data?.error;
   say(!r ? 'Нет связи с сервером. Проверьте интернет и попробуйте ещё раз.'
@@ -98,21 +102,51 @@ async function loadMine() {
   mine.hidden = false;
 }
 
-// Вернулись со страницы ЮKassa: ?order=… — спрашиваем сервер, пока ЮKassa не ответит (до ~20 с)
-async function checkReturn() {
-  const id = new URLSearchParams(location.search).get('order');
-  if (!id) return;
-  history.replaceState(null, '', location.pathname);
-  if (!/^[0-9a-f-]{36}$/.test(id) || !session()?.sub) return;
+// Оплату начали в CABINA с экрана «Домой» (на iPhone у неё свои данные, отдельно от браузера)
+const IN_APP = matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+const PENDING = 'cabina-plus-pending';
+const isId = (id) => typeof id === 'string' && /^[0-9a-f-]{36}$/.test(id);
+
+// Спрашиваем сервер о заказе, пока ЮKassa не ответит (до ~20 с)
+async function pollOrder(id) {
+  if (!isId(id) || !session()?.sub || P.polling) return;
+  P.polling = true;
   say('Проверяем оплату…');
-  for (let i = 0; i < 8; i++) {
-    const r = await payCall('check', { order: id });
-    const st = r?.ok ? r.data?.status : null;
-    if (st === 'paid') { say('Оплачено. Спасибо! CABINA Плюс подключён.'); await loadMine(); return; }
-    if (st === 'canceled') { say('Оплата не прошла, деньги не списаны. Можно попробовать ещё раз.'); return; }
-    await new Promise((ok) => setTimeout(ok, 2500));
+  try {
+    for (let i = 0; i < 8; i++) {
+      const r = await payCall('check', { order: id });
+      const st = r?.ok ? r.data?.status : null;
+      if (st === 'paid') { localStorage.removeItem(PENDING); say('Оплачено. Спасибо! CABINA Плюс подключён.'); await loadMine(); return; }
+      if (st === 'canceled') { localStorage.removeItem(PENDING); say('Оплата не прошла, деньги не списаны. Можно попробовать ещё раз.'); return; }
+      await new Promise((ok) => setTimeout(ok, 2500));
+    }
+    say('Платёж ещё обрабатывается. Обновите страницу через минуту — Плюс включится сам.');
+  } finally { P.polling = false; }
+}
+
+// Закрыли окно ЮKassa и снова видим приложение — проверяем заказ, который ждёт ответа (не дольше 2 часов)
+function checkPending() {
+  if (document.visibilityState !== 'visible') return;
+  let p = null;
+  try { p = JSON.parse(localStorage.getItem(PENDING) || 'null'); } catch {}
+  if (!p || !isId(p.order) || !(Date.now() - p.t < 2 * 3600000)) { localStorage.removeItem(PENDING); return; }
+  pollOrder(p.order);
+}
+
+// Вернулись со страницы ЮKassa: ?order=… (&app=1 — платили из приложения с экрана «Домой»)
+function checkReturn() {
+  const q = new URLSearchParams(location.search);
+  const id = q.get('order');
+  if (!id) return false;
+  history.replaceState(null, '', location.pathname);
+  if (q.get('app') === '1' && !IN_APP) {
+    // Мы в браузере, а данные человека — в приложении: не пускаем в «пустую» CABINA, просим вернуться
+    document.querySelector('.plus').classList.add('plus-in-browser');
+    document.querySelector('#plus-ret').hidden = false;
+    return true;
   }
-  say('Платёж ещё обрабатывается. Обновите страницу через минуту — Плюс включится сам.');
+  pollOrder(id);
+  return false;
 }
 
 // ---------------------------------------------------------------- администратор: режим оплаты, суммы, чеки «Мой налог»
@@ -148,8 +182,10 @@ adm.addEventListener('click', async (e) => {
 });
 
 async function init() {
-  checkReturn();
+  if (checkReturn()) return;
   if (!session()?.sub) return;
+  checkPending();
+  document.addEventListener('visibilitychange', checkPending);
   const [role, st] = await Promise.all([myRole(), payStatus()]);
   P.admin = role === 'admin';
   P.mode = st?.ok && ['test', 'live'].includes(st.data?.mode) ? st.data.mode : 'off';

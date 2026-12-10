@@ -183,3 +183,15 @@
   .plus *, .plus-pay, .plus-pay::after { animation: none !important; }
   .plus-pay::after { display: none; }
 }
+
+/* Вернулись из ЮKassa в браузер, а платили из приложения с экрана «Домой» — только просьба вернуться */
+.plus.plus-in-browser > :not(.plus-ret), .plus.plus-in-browser ~ .plus-bar { display: none !important; }
+.plus-ret { padding: 48px 20px 32px; text-align: center; }
+.plus-ret-ok { width: 72px; height: 72px; margin: 0 auto 16px; border-radius: 50%; display: grid; place-items: center;
+  background: var(--plus-pick, #1f9d55); color: #fff; font-size: calc(36px / var(--sys, 1)); font-weight: 700; }
+.plus-ret h1 { margin: 0 0 10px; font-size: calc(26px / var(--sys, 1)); }
+.plus-ret p { margin: 0 auto 14px; max-width: 420px; font-size: calc(17px * var(--fs, 1)); line-height: 1.45; }
+.plus-ret-steps { margin: 18px auto; max-width: 420px; padding: 14px 16px 14px 36px; text-align: left; border-radius: 14px;
+  background: var(--card, rgba(127, 127, 127, .12)); font-size: calc(17px * var(--fs, 1)); line-height: 1.45; }
+.plus-ret-steps li + li { margin-top: 8px; }
+.plus-ret-note { opacity: .75; font-size: calc(15px * var(--fs, 1)) !important; }

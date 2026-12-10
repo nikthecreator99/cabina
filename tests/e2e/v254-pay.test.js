@@ -13,12 +13,13 @@ const RECEIPT = 'https://lknpd.nalog.ru/api/v1/receipt/123456789012/20abc3def4/p
 const b64 = (o) => Buffer.from(JSON.stringify(o)).toString('base64url');
 const ACCESS = `${b64({ alg: 'HS256' })}.${b64({ sub: 'u-1', exp: 4102444800 })}.sig`;
 
-async function plusPage({ width = 390, theme = 'dark', text = 'm', role = 'user', mode = 'test', plus = null, query = '', check = 'paid' } = {}) {
+async function plusPage({ width = 390, theme = 'dark', text = 'm', role = 'user', mode = 'test', plus = null, query = '', check = 'paid', account = true, standalone = false } = {}) {
   const context = await env.browser.newContext({ viewport: { width, height: 844 }, locale: 'ru-RU', serviceWorkers: 'block' });
-  await context.addInitScript(([t, x, access]) => {
+  await context.addInitScript(([t, x, access, acc, sa]) => {
     localStorage.setItem('cabina-theme', t); localStorage.setItem('cabina-text', x);
-    localStorage.setItem('cabina-account', JSON.stringify({ access, refresh: 'r', exp: 4102444800000, email: 'ivan@example.com', sub: 'u-1' }));
-  }, [theme, text, ACCESS]);
+    if (acc) localStorage.setItem('cabina-account', JSON.stringify({ access, refresh: 'r', exp: 4102444800000, email: 'ivan@example.com', sub: 'u-1' }));
+    if (sa) { const mm = window.matchMedia.bind(window); window.matchMedia = (q) => /standalone/.test(q) ? { matches: true, media: q, addEventListener() {}, removeEventListener() {} } : mm(q); }
+  }, [theme, text, ACCESS, account, standalone]);
   const log = [];
   const state = { plus, receipt: '' };
   const cors = { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*', 'access-control-allow-methods': 'GET, POST, OPTIONS' };
@@ -143,4 +144,35 @@ test('320 px с очень крупным текстом в обеих тема�
     assert.deepEqual(errors, []);
     await context.close();
   }
+});
+
+test('платили из приложения с экрана «Домой», ЮKassa вернула в браузер — «Вернитесь в приложение CABINA», пустой CABINA нет', async () => {
+  for (const width of [390, 320]) for (const theme of ['dark', 'light']) {
+    const { context, page, errors, log } = await plusPage({ width, theme, account: false, query: `?order=${ORDER}&app=1` });
+    await page.locator('#plus-ret').waitFor();
+    assert.match(await page.locator('#plus-ret').innerText(), /Вернитесь в приложение CABINA[\s\S]*Плюс включится там сам[\s\S]*Готово/);
+    assert.ok(await page.locator('.plus-back').isHidden(), 'стрелки в «пустую» CABINA нет');
+    assert.ok(await page.locator('#plus-pay').isHidden(), 'тарифов и кнопки оплаты нет');
+    assert.equal(new URL(page.url()).search, '', 'номер заказа убран из адреса');
+    assert.ok(!log.some((x) => x[0] === '/pay/v1/check'));
+    assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `без прокрутки вбок, ${width} ${theme}`);
+    assert.deepEqual(errors, []);
+    await context.close();
+  }
+});
+
+test('с экрана «Домой»: заказ помечен для ЮKassa (app), после возвращения в приложение оплата проверяется сама', async () => {
+  const { context, page, errors, log } = await plusPage({ role: 'admin', mode: 'live', standalone: true });
+  await page.locator('#plus-adm h2').waitFor();
+  await page.locator('#plus-pay').click();
+  await page.waitForURL(/yoomoney\.ru/);
+  const create = log.find((x) => x[0] === '/pay/v1/create');
+  assert.equal(create[1].app, true);
+  await page.goto(env.url + 'data/plus.html');   // закрыли окно ЮKassa — снова приложение, без ?order=
+  await page.locator('#plus-mine:not([hidden])').waitFor();
+  assert.match(await page.locator('#plus-status').innerText(), /Оплачено/);
+  assert.equal(await page.evaluate(() => localStorage.getItem('cabina-plus-pending')), null);
+  assert.ok(await page.locator('#plus-ret').isHidden());
+  assert.deepEqual(errors, []);
+  await context.close();
 });

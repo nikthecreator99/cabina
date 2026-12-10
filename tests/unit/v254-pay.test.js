@@ -26,6 +26,8 @@ test('в ЮKassa уходит только сумма, название срок
     description: 'CABINA Плюс на 6 месяцев, заказ № 0B5E7C1A', metadata: { order: ORDER },
   });
   assert.ok(!('receipt' in r), 'чек самозанятого ЮKassa больше не регистрирует — без receipt');
+  assert.equal(paymentRequest({ id: ORDER, amount: 149, title: 'x' }, 'https://cabina-app.ru/data/plus.html', true).confirmation.return_url,
+    `https://cabina-app.ru/data/plus.html?order=${ORDER}&app=1`);
 });
 
 test('разбор уведомления и проверка платежа', () => {

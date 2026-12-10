@@ -85,7 +85,7 @@ export async function create(token, raw, cfg = defaults()) {
   const order = o.data;
   if (!isOrderId(order?.id)) return fail(502, 'db');
   // ключ идемпотентности — номер заказа: повтор запроса не создаст второй платёж
-  const p = await cfg.ykCreate(paymentRequest(order, cfg.returnUrl), order.id);
+  const p = await cfg.ykCreate(paymentRequest(order, cfg.returnUrl, raw?.app === true), order.id);
   const url = p.data?.confirmation?.confirmation_url;
   if (!p.ok || !isPaymentId(p.data?.id) || typeof url !== 'string' || !/^https:\/\/([a-z0-9-]+\.)*yoomoney\.ru\//.test(url)) {
     return fail(502, 'yookassa');
