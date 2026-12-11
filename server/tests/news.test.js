@@ -160,3 +160,16 @@ test('фото новости: ставит только администрат�
   q(`select public.news_delete('${id}')`, adm);
   assert.equal(Number(q(`select count(*) from public.news_photos where news_id = '${id}'`)[0]), 0);
 });
+
+test('поиск: по заголовку и тексту, без учёта регистра и «ё», % и _ — буквально, от 2 знаков, без аккаунта', () => {
+  const adm = account({ admin: true });
+  post(adm, 'Ёлка в депо Сосновка', 'Праздник для детей работников');
+  post(adm, 'Индексация 100% ставок', 'Текст про индексацию');
+  const s = (x) => json(`select public.news_search(${lit(x)})`, 'anon').map((n) => n.title);
+  assert.ok(s('ЕЛКА').includes('Ёлка в депо Сосновка'));
+  assert.ok(s('детей').includes('Ёлка в депо Сосновка'), 'и по тексту');
+  assert.deepEqual(s('100%'), ['Индексация 100% ставок']);
+  assert.deepEqual(s('%'), [], 'один знак — ничего');
+  assert.deepEqual(s('_%'), [], '«_» и «%» — буквально');
+  assert.deepEqual(s('нет такого'), []);
+});

@@ -73,16 +73,22 @@ export async function mockServer(context, init = {}) {
     const rpc = path.replace('/rest/v1/rpc/', '');
     // 2.55: «Новости CABINA» (как в миграции 0020): news [{id, title, body, link, at, counts, reacts: {ME: kind}}]; без db.news — лента пустая.
     // Читать — и без входа; реакция — с входом и согласием; публикует — администратор
-    if (/^news_/.test(rpc)) {
+    if (/^(my_|admin_)?news_/.test(rpc)) {
       if (!db.news) return send(200, rpc === 'news_feed' ? [] : null);
       if (db.newsOff) return send(404, { code: 'PGRST202', message: 'not found' });
       const signed = !!h.authorization;
       const view = (n) => ({ id: n.id, title: n.title, body: n.body, link: n.link || null, at: n.at, edited: !!n.edited,
         counts: Object.values(n.reacts || {}).reduce((c, k) => ({ ...c, [k]: (c[k] || 0) + 1 }), { ...(n.counts || {}) }),
-        mine: signed ? n.reacts?.[ME] || null : null, photo: n.photo ? n.photoV || 1 : null });
+        mine: signed ? n.reacts?.[ME] || null : null, photo: n.photo ? n.photoV || 1 : null,
+        ...(n.by ? { by: { name: n.by.name || null, card: signed && n.by.name && n.by.card ? n.by.card : null } } : {}) });
       const list = () => [...db.news].sort((a, b) => b.at.localeCompare(a.at));
       if (rpc === 'news_feed') return send(200, list().filter((n) => !body?.p_before || n.at < body.p_before).slice(0, 30).map(view));
       if (rpc === 'news_one') { const n = db.news.find((x) => x.id === body.p_id); return send(200, n ? view(n) : null); }
+      if (rpc === 'news_search') {
+        const q = String(body?.p_q || '').toLowerCase().replace(/ё/g, 'е');
+        if (q.length < 2) return send(200, []);
+        return send(200, list().filter((n) => `${n.title} ${n.body}`.toLowerCase().replace(/ё/g, 'е').includes(q)).slice(0, 30).map(view));
+      }
       if (rpc === 'news_photo') { const n = db.news.find((x) => x.id === body.p_id); return send(200, n?.photo || null); }
       if (!signed) return send(401, { code: '42501', message: 'permission denied' });
       if (rpc === 'news_react') {
@@ -93,7 +99,39 @@ export async function mockServer(context, init = {}) {
         if (body.p_kind) n.reacts[ME] = body.p_kind; else delete n.reacts[ME];
         return send(200, view(n));
       }
-      if (db.role !== 'admin') return send(403, { code: '42501', message: 'cabina: forbidden' });
+      // шаг 21: предложения (db.sugMode: off / admin / on; db.plusMe — у меня Плюс); db.sugs [{id, title, body, link, photo, sign, name, state, news}]
+      db.sugs = db.sugs || [];
+      const mode = db.sugMode ?? 'admin';
+      const can = () => (db.role === 'admin' && mode !== 'off' ? 'on' : mode !== 'on' ? 'off' : db.plusMe ? 'on' : 'plus');
+      const sv = (s) => ({ id: s.id, title: s.title, body: s.body, link: s.link || null, photo: !!s.photo, sign: !!s.sign, name: s.sign ? s.name : null, state: s.state, news: s.news || null, at: s.at });
+      if (rpc === 'news_suggest_state') return send(200, can());
+      if (rpc === 'my_news_suggestions') return send(200, { list: db.sugs.map(sv), unseen: db.sugs.filter((s) => s.state !== 'new' && !s.seen).length });
+      if (rpc === 'news_suggestions_seen') { db.sugs.forEach((s) => { if (s.state !== 'new') s.seen = true; }); return send(204); }
+      if (rpc === 'news_suggest_delete') { db.sugs = db.sugs.filter((s) => s.id !== body.p_id || s.state === 'published'); return send(204); }
+      if (rpc === 'news_suggest') {
+        if (can() === 'off') return fail('suggest off');
+        if (can() === 'plus') return fail('plus required');
+        const id = uuid();
+        db.sugs.push({ id, title: body.p_title, body: body.p_body, link: body.p_link, photo: body.p_photo, sign: !!body.p_sign, name: body.p_sign ? body.p_name : null, state: 'new', at: NOW });
+        return send(200, id);
+      }
+      if (db.role !== 'admin') {
+        if (rpc === 'admin_news_pending') return send(200, 0);
+        return send(403, { code: '42501', message: 'cabina: forbidden' });
+      }
+      if (rpc === 'admin_news_pending') return send(200, db.sugs.filter((s) => s.state === 'new').length);
+      if (rpc === 'admin_news_suggestions') return send(200, db.sugs.filter((s) => s.state === 'new').map(sv));
+      if (rpc === 'admin_news_suggestion_photo') return send(200, db.sugs.find((s) => s.id === body.p_id)?.photo || null);
+      if (rpc === 'admin_news_decide') {
+        const s = db.sugs.find((x) => x.id === body.p_id && x.state === 'new');
+        if (!s) return fail('not found');
+        if (!body.p_ok) { s.state = 'rejected'; s.photo = null; return send(200, null); }
+        const id = uuid();
+        db.news.push({ id, title: body.p_title || s.title, body: body.p_body || s.body, link: body.p_link, at: new Date(Date.parse(NOW) + seq * 1000).toISOString(),
+          photo: body.p_photo !== false ? s.photo : null, by: { name: s.sign ? s.name : null, card: db.sugCard || null } });
+        Object.assign(s, { state: 'published', news: id, photo: null });
+        return send(200, id);
+      }
       if (rpc === 'news_post') { const id = uuid(); db.news.push({ id, title: body.p_title, body: body.p_body, link: body.p_link, at: new Date(Date.parse(NOW) + seq * 1000).toISOString() }); return send(200, id); }
       if (rpc === 'news_edit') { const n = db.news.find((x) => x.id === body.p_id); if (!n) return fail('not found'); Object.assign(n, { title: body.p_title, body: body.p_body, link: body.p_link, edited: true }); return send(204); }
       if (rpc === 'news_set_photo') {

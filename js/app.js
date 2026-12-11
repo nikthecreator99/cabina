@@ -52,7 +52,7 @@ import { renderFamily, familyRowHtml, familyProfileRowHtml, familyClick } from '
 import { initInvites, renderInvites, invitesClick, loadInvites, signupNagHtml, nagClick } from './invites.js';
 import { initIdeas, renderIdeas, ideasClick, ideasInput, loadIdeas, ideasRowHtml, checkAdminIdeas } from './ideas.js';
 import { initNotices, bellHtml, renderNotices, noticesEnter, noticesClick, noticeCount } from './notices.js';
-import { initNews, renderNews, newsEnter, newsClick, loadNews, newsTileHtml, newsRowHtml, newsUnseen } from './news.js';
+import { initNews, renderNews, newsEnter, newsClick, loadNews, newsTileHtml, newsRowHtml, newsUnseen, newsInput, newsReset } from './news.js';
 import { initSupport, renderSupport, supportEnter, supportClick, supportRowHtml, loadSupport, checkAdminSupport } from './support.js';
 import { initLearn, renderLearn, renderLearnRoad, renderLearnModules, renderLearnMe, learnClick, learnAfter, learnResume, streakNagHtml, streakNudgeNow, streakClick } from './learn.js';
 
@@ -784,7 +784,7 @@ function go(name) {
   if (name === 'groups' || name === 'group') loadColleagues({ force: true });
   if (name === 'help') { V.helpQ = ''; V.helpAsk = null; V.helpOpen = new Set(); loadSupport(); }
   if (name === 'support') supportEnter();
-  if (name === 'news') newsEnter();
+  if (name === 'news') { newsReset(); newsEnter(); }
   if (name === 'invites') loadInvites({ force: true });
   if (name === 'ideas') loadIdeas({ force: true });
   if (name === 'ai') aiEnter();
@@ -857,7 +857,7 @@ initNotices({ rerender, isAdmin: adminOk });
 // вопрос ушёл в поддержку — поле «Помощи» очищаем: вернувшись, человек видит «Мои обращения», а не тот же вопрос
 initSupport({ rerender, go, version: VERSION, sent: () => { V.helpQ = ''; V.helpAsk = null; } });
 initLearn({ rerender, go });
-initNews({ rerender, go });
+initNews({ rerender, go, leave });
 initColleagues({ rerender, go, back, active: () => (V.tab === 'profile' && !V.pages.length) || ['team', 'colleagues', 'privacy', 'account', 'groups', 'group'].includes(page()) });
 
 function openTariffsPage() { go('work'); V.pages.push('tariffs'); render(); }
@@ -1132,6 +1132,7 @@ app.addEventListener('input', (e) => {
   if (avatarInput(e.target)) return;
   if (colleaguesInput(e.target)) return;
   if (groupsInput(e.target)) return;
+  if (newsInput(e.target)) return;
   if (fixInput(e.target)) return;
   if (ideasInput(e.target)) return;
   if (aiInput(e.target)) return;

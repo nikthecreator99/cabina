@@ -4,7 +4,7 @@
 // когда приложение там появится. Ничего не сохраняет и не отправляет, кроме запроса самой новости.
 import { API, ANON_KEY } from './auth.js';
 import { esc } from './ui.js';
-import { cleanNews, newsId, bodyHtml, linkLabel, newsDate, REACTIONS, countText, RUSTORE_URL, photoSrc, photoHtml } from './news-core.js';
+import { cleanNews, newsId, bodyHtml, linkLabel, newsDate, REACTIONS, countText, RUSTORE_URL, photoSrc, photoHtml, byText } from './news-core.js';
 
 const box = document.getElementById('nwp-item');
 const id = newsId(new URLSearchParams(location.search).get('n'));
@@ -52,7 +52,7 @@ async function load() {
   document.title = `${n.title} — Новости CABINA`;
   const reacts = REACTIONS.filter((x) => n.counts[x.k]).map((x) => `<span class="news-r" aria-label="${esc(x.name)}: ${n.counts[x.k]}"><span class="news-e" aria-hidden="true">${x.e}</span><span class="news-c">${esc(countText(n.counts[x.k]))}</span></span>`).join('');
   show(`<header class="news-by"><img class="news-logo" src="../icons/icon-192.png" alt="" width="36" height="36">
-      <div class="grow"><div class="t1">CABINA</div><div class="t2">${esc(newsDate(n.at))}${n.edited ? ' · изменено' : ''}</div></div></header>
+      <div class="grow"><div class="t1">CABINA</div><div class="t2">${esc(newsDate(n.at))}${n.edited ? ' · изменено' : ''}</div>${n.by ? `<div class="news-sugg">${esc(byText(n.by))}</div>` : ''}</div></header>
     <h1 class="news-title">${esc(n.title)}</h1>
     ${n.photo ? '<div class="news-photo-box wait" id="nwp-photo"></div>' : ''}
     <div class="news-body">${bodyHtml(n.body)}</div>

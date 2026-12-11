@@ -1197,6 +1197,15 @@ export function myDataHtml(d, nowAbs = Date.now(), off = tzOffset()) {
     <div class="hint">Ещё 30 дней сервер хранит журнал входов (IP-адрес, браузер, время) — для защиты от взлома. Его можно запросить на ${esc(OPERATOR.email)}.</div>`;
 }
 
+// Карточка человека не из поиска (автор новости, 11.12.2026): тот же вид и те же кнопки, что в найденных.
+// Карточка — с сервера (только тех, кого можно найти), поэтому через cleanCard.
+export function personRowHtml(x) {
+  const c = cleanCard(x);
+  if (!c) return '';
+  C.peek = c;
+  return resultRow(c);
+}
+
 // Экран «Найти коллегу»: имя (от 3 букв), депо и должность — по желанию
 const ROLE_FILTER = [['', 'Любая'], ['driver', 'Машинист'], ['assistant', 'Помощник']];
 function resultRow(c) {
@@ -1540,7 +1549,7 @@ export async function colleaguesClick(act, b) {
   C.busy = true;
   try {
     const id = String(b.dataset.id || '').toLowerCase();
-    const who = C.results?.find((x) => x.id === id) || [...(C.snap?.incoming || []), ...(C.snap?.outgoing || [])].find((x) => x.id === id)?.card;
+    const who = C.results?.find((x) => x.id === id) || (C.peek?.id === id ? C.peek : null) || [...(C.snap?.incoming || []), ...(C.snap?.outgoing || [])].find((x) => x.id === id)?.card;
     switch (act) {
       case 'col-consent': await ensureConsent(); break;
       case 'col-offer': {

@@ -22,6 +22,7 @@ export const S = {
   daysOff: [], // дни, отмеченные в календаре как «Выходной» ('YYYY-MM-DD'): только отметка, на норму и заработок не влияет
   contacts: [], // записная книжка «Телефоны»: [{ id, group, name, who, phones: [], note, createdAt, updatedAt }], только в этом телефоне
   contactGroups: [], // названия групп «Телефонов», запоминаются для следующих номеров
+  newsSaved: [], // «Сохранённые» новости (11.12.2026, просьба Никиты): копии новостей с сервера, только в этом телефоне и в копии
   learn: emptyLearn(), // «Обучение» (2.23.0): прогресс курсов, серия, заморозки — только в этом телефоне (learn-state.js)
   bonusRecords: [], bonusEstimate: null, payslips: [],
   onboarded: false,
@@ -53,6 +54,7 @@ export async function loadAll() {
   S.daysOff = Array.isArray(m.daysOff?.list) ? m.daysOff.list.filter((k) => /^\d{4}-\d{2}-\d{2}$/.test(k)) : [];
   S.contacts = Array.isArray(m.contacts?.list) ? m.contacts.list.filter((c) => c && typeof c === 'object' && c.id) : [];
   S.contactGroups = Array.isArray(m.contacts?.groups) ? m.contacts.groups.filter((g) => typeof g === 'string' && g.trim()).map((g) => g.trim().slice(0, 60)).slice(0, 50) : [];
+  S.newsSaved = Array.isArray(m.newsSaved?.list) ? m.newsSaved.list.filter((x) => x && typeof x === 'object').slice(0, 300) : [];
   S.learn = normalizeLearn(m.learn);
   S.onboarded = !!m.onboarded;
   S.trips.forEach(normalizeTrip);
@@ -411,6 +413,14 @@ export async function setDayOff(key, on) {
   list.sort();
   await db.put('meta', { id: 'daysOff', list });
   S.daysOff = list;
+  emit();
+}
+
+// Сохранённые новости — одной записью в meta (как записная книжка): попадают в резервную копию, на сервер не уходят.
+// Что внутри — проверяет news.js (cleanNews) при каждом показе.
+export async function saveNewsSaved(list) {
+  await db.put('meta', { id: 'newsSaved', list });
+  S.newsSaved = list;
   emit();
 }
 

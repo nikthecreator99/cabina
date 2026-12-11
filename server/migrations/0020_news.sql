@@ -104,6 +104,20 @@ language sql stable security definer set search_path = '' as $$
   select private.news_json(n, auth.uid()) from public.news n where n.id = p_id
 $$;
 
+-- Поиск по заголовку и тексту (от 2 знаков): новые сверху, до 30. «ё» и «е» — одно и то же, регистр не важен
+-- (lower по правилам ICU — русские буквы при любой локали базы; новостей немного, поэтому без индекса).
+create function public.news_search(p_q text) returns jsonb
+language sql stable security definer set search_path = '' as $$
+  with r as (select replace(lower(private.clean(p_q, 60) collate "und-x-icu"), 'ё', 'е') as s),
+       q as (select replace(replace(replace(r.s, '\', '\\'), '%', '\%'), '_', '\_') as s, char_length(r.s) as len from r)
+  select coalesce(jsonb_agg(private.news_json(n, auth.uid()) order by n.created_at desc), '[]'::jsonb)
+  from (select x.* from public.news x, q
+        where q.len >= 2
+          and (replace(lower(x.title collate "und-x-icu"), 'ё', 'е') like '%' || q.s || '%'
+               or replace(lower(x.body collate "und-x-icu"), 'ё', 'е') like '%' || q.s || '%')
+        order by x.created_at desc limit 30) n
+$$;
+
 -- Фото новости: JPEG в base64 или null
 create function public.news_photo(p_id uuid) returns text
 language sql stable security definer set search_path = '' as $$
@@ -207,12 +221,12 @@ $$;
 
 revoke all on function private.clean_body(text, int), private.clean_link(text), private.news_json(public.news, uuid)
   from public, anon, authenticated;
-revoke all on function public.news_feed(timestamptz), public.news_one(uuid), public.news_photo(uuid),
+revoke all on function public.news_feed(timestamptz), public.news_one(uuid), public.news_photo(uuid), public.news_search(text),
   public.news_set_photo(uuid, text), public.news_react(uuid, text),
   public.news_post(text, text, text), public.news_edit(uuid, text, text, text), public.news_delete(uuid),
   public.export_my_data() from public, anon, authenticated;
 -- читать новости можно без аккаунта: в них нет персональных данных, своя реакция без входа — всегда null
-grant execute on function public.news_feed(timestamptz), public.news_one(uuid), public.news_photo(uuid) to anon, authenticated;
+grant execute on function public.news_feed(timestamptz), public.news_one(uuid), public.news_photo(uuid), public.news_search(text) to anon, authenticated;
 grant execute on function public.news_set_photo(uuid, text), public.news_react(uuid, text), public.news_post(text, text, text),
   public.news_edit(uuid, text, text, text), public.news_delete(uuid), public.export_my_data() to authenticated;
 

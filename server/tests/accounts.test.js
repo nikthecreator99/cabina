@@ -218,7 +218,7 @@ test('всё, что ссылается на аккаунт, удаляется 
 
 const FAMILY_ANON = new Set(['family_peek', 'family_claim', 'family_view', 'family_leave']);
 // «Новости» (шаг 20): читать новости можно без аккаунта — в них нет персональных данных
-const NEWS_ANON = new Set(['news_feed', 'news_one']);
+const NEWS_ANON = new Set(['news_feed', 'news_one', 'news_photo', 'news_search']);
 test('функции приложения защищены от подмены и закрыты для тех, кто не вошёл', () => {
   const rows = q(`select p.proname, p.prosecdef, coalesce(array_to_string(p.proconfig, ','), ''),
                          has_function_privilege('anon', p.oid, 'execute')

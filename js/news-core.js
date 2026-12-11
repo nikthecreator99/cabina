@@ -55,7 +55,9 @@ export function cleanNews(x) {
   const c = x.counts && typeof x.counts === 'object' ? x.counts : {};
   const counts = Object.fromEntries(REACTIONS.map((r) => [r.k, count(c[r.k])]));
   const photo = Number.isSafeInteger(x.photo) && x.photo > 0 ? x.photo : 0; // есть фото — номер его версии
-  return { id, title, body, link: cleanLink(x.link), at, iso: String(x.at), edited: x.edited === true, counts, mine: KINDS.has(x.mine) ? x.mine : null, photo };
+  // Предложено пользователем (шаг 21): подпись — только если автор сам подписал; карточка (если его можно найти) проверяется в news.js
+  const by = x.by && typeof x.by === 'object' ? { name: oneLine(x.by.name, 40), card: x.by.card && typeof x.by.card === 'object' ? x.by.card : null } : null;
+  return { id, title, body, link: cleanLink(x.link), at, iso: String(x.at), edited: x.edited === true, counts, mine: KINDS.has(x.mine) ? x.mine : null, photo, by };
 }
 
 // Фото с сервера — непроверенное: только JPEG (base64 начинается с «/9j/»), иначе не показываем
@@ -63,6 +65,8 @@ export function photoSrc(b64) {
   const s = typeof b64 === 'string' ? b64.replace(/\s+/g, '') : '';
   return s.length <= 270000 && s.startsWith('/9j/') && /^[A-Za-z0-9+/]+=*$/.test(s) ? `data:image/jpeg;base64,${s}` : '';
 }
+// Строка под «CABINA» у предложенной новости (без рода: пол автора неизвестен)
+export const byText = (by) => (by.name ? `Предложено: ${by.name}` : 'Предложено пользователем');
 export const photoHtml = (src, alt = '') => (src ? `<img class="news-photo" src="${esc(src)}" alt="${esc(alt)}" decoding="async">` : '');
 export const cleanFeed = (rows) => {
   const seen = new Set();
