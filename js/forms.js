@@ -399,8 +399,6 @@ export function openTripForm(tripId) {
         <div class="kind-list" id="tf-kind-list" hidden>${kindChoices(F.kind).map(([k, v]) => `<button type="button" class="choice" data-kchoice="${k}"><span>${v.label}${v.hint ? `<small>${v.hint}</small>` : ''}</span></button>`).join('')}</div>
         <div id="tf-solo-ask"></div>
       </div>
-      <div class="list" id="tf-legs"></div>
-      <button type="button" class="add-btn leg-add" data-act="add-leg" id="tf-add-leg">${I.route} Ещё участок</button>
     </section>
     <section class="tf-sec" aria-label="Локомотив и поезд">
       <div class="field">
@@ -427,6 +425,8 @@ export function openTripForm(tripId) {
         <div class="label" id="tf-train-cap">Поезд</div>
         <div id="tf-train"></div>
       </div>
+      <div class="list" id="tf-legs"></div>
+      <button type="button" class="add-btn leg-add" data-act="add-leg" id="tf-add-leg">${I.route} Добавить участок</button>
     </section>
     <div class="field tf-more-field">
       <div class="list" id="tf-pass"></div>
@@ -579,7 +579,7 @@ export function openTripForm(tripId) {
   const locoOfLeg = (i) => (i < 0 ? F : F.legs[i].same ? locoOfLeg(i - 1) : F.legs[i]);
   const locoText = (x) => [x.locoType.trim(), normNum(x.locoNumber) ? `№${normNum(x.locoNumber)}` : ''].filter(Boolean).join(' ');
   const baseKind = (c) => (KIND_CHOICES[c] || KIND_CHOICES.freight).kind;
-  // «Когда поехали» — только время; дата — первая, при которой участок не раньше прошлого (ночью — следующий день)
+  // «Время отправления» — только время; дата — первая, при которой участок не раньше прошлого (ночью — следующий день)
   const prevStartOf = (i) => { const p = prevLeg(i); return p.sd && p.st ? `${p.sd}T${p.st}` : ''; };
   function legDate(i, st) {
     const ps = prevStartOf(i);
@@ -614,7 +614,7 @@ export function openTripForm(tripId) {
       <div class="quick" data-leg-quick></div>
       <button class="pick" type="button" data-act="leg-kind" aria-expanded="false" aria-label="Вид движения на участке ${i + 2}">${I.train}<span class="grow" data-leg-kind-label></span>${I.right}</button>
       <div class="kind-list" data-leg-kinds hidden></div>
-      <div class="leg-when"><label class="mini-label" for="tf-lst-${i}" data-leg-when>Когда поехали</label>
+      <div class="leg-when"><label class="mini-label" for="tf-lst-${i}" data-leg-when>Время отправления</label>
         <input type="time" class="input" id="tf-lst-${i}" data-lf="st" value="${esc(l.st)}"></div>
       <div data-leg-loco></div>
       <div data-leg-train></div>
@@ -636,7 +636,7 @@ export function openTripForm(tripId) {
     kl.hidden = !l.kindOpen;
     setHTML(kl, l.kindOpen ? kindChoices().map(([k, v]) => `<button type="button" class="choice" data-lkchoice="${k}" aria-pressed="${k === l.kind}"><span>${v.label}${v.hint ? `<small>${v.hint}</small>` : ''}</span></button>`).join('') : '');
     const day = l.sd && F.sd && l.st && l.sd !== F.sd ? ` · ${dayMonth(parseLocal(`${l.sd}T${l.st}`))}` : '';
-    card.querySelector('[data-leg-when]').textContent = `Когда поехали${day}`;
+    card.querySelector('[data-leg-when]').textContent = `Время отправления${day}`;
     // локомотив: тот же — одной строкой; сменили — тип и номер
     const lb = card.querySelector('[data-leg-loco]');
     const prevLoco = locoText(locoOfLeg(i - 1));
@@ -1173,11 +1173,8 @@ export function openTripForm(tripId) {
       const nowMs = nowLocal();
       const n = fmtLocal(nowMs);
       const going = !F.et && F.sd && F.st && parseLocal(`${F.sd}T${F.st}`) < nowMs;
-      // 2.53.7: следующий участок — сразу обратный к прошлому (поправить — нажатием), вид — как у прошлого, локомотив тот же
-      const i = F.legs.length;
+      // следующий участок пустой (просьба Никиты 11.12.2026: обратный сам не подставляем, под полем — «Обратно: Б → А»), вид — как у прошлого, локомотив тот же
       F.legs.push({ id: uid(), sd: going ? n.slice(0, 10) : F.sd || today, st: going ? n.slice(11, 16) : '', routeId: null, routeLabel: '', stFrom: '', stTo: '', locoType: '', locoNumber: '', weight: '', axles: '', length: '', kind: F.legs.at(-1)?.kind || F.kind, same: true });
-      const rev = reverseOf(i);
-      if (rev) setSec(F.legs[i], rev);
       renderLegs(); refreshAll();
       legCard(F.legs.length - 1)?.scrollIntoView({ behavior: 'smooth', block: 'center' });
     } else if (b.id === 'tf-note-share') {

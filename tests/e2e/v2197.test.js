@@ -24,10 +24,12 @@ test('в пути: «Добавить локомотив» — время «се
   assert.equal(await f.locator('#tf-lt-cap').innerText(), 'Тип локомотива', 'пока локомотив один — подписи прежние');
   await f.locator('#tf-add-leg').click();
   const card = f.locator('#tf-legs .leg');
-  // 2.53.7 («Как ехали»): участок 2 — сразу обратный, локомотив тот же, время «сейчас»
-  assert.match(await card.innerText(), /Участок 2[\s\S]*Ольховка → Сосновка[\s\S]*Когда поехали[\s\S]*Локомотив тот же · 2ЭС5К №355/);
+  // участок 2 — пустой, обратный по кнопке «Обратно» (Никита 11.12.2026), локомотив тот же, время «сейчас»
+  assert.match(await card.innerText(), /Участок 2[\s\S]*Обратно: Ольховка → Сосновка[\s\S]*Время отправления[\s\S]*Локомотив тот же · 2ЭС5К №355/);
   assert.equal(await card.locator('[data-lf=st]').inputValue(), '12:00', 'поездка идёт — поехали только что');
-  assert.equal(await card.locator('[data-lrev]').count(), 0, 'обратный уже подставлен');
+  await card.locator('[data-lrev]').click();
+  assert.match(await card.locator('[data-leg-route]').innerText(), /Ольховка → Сосновка/);
+  assert.equal(await card.locator('[data-lrev]').count(), 0, 'обратный подставлен — кнопки нет');
   assert.equal(await f.locator('#tf-lt-cap').innerText(), 'Тип локомотива', 'локомотив тот же — подписи прежние');
   assert.match(await f.locator('#tf-route-cap').innerText(), /Участок 1/);
   await card.locator('[data-lf=st]').fill('10:30');
@@ -95,7 +97,7 @@ test('законченная поездка: ошибки времени сме�
   const card = f.locator('#tf-legs .leg');
   assert.equal(await card.locator('[data-lf=st]').inputValue(), '', 'законченная поездка — время вписывает человек');
   await f.locator('[data-act=save-trip]').click();
-  assert.match(await text(f, '[data-error]'), /Участок 2: укажите, когда поехали, или уберите участок/);
+  assert.match(await text(f, '[data-error]'), /Участок 2: укажите время отправления или уберите участок/);
   await card.locator('[data-lf=st]').fill('18:00');
   await f.locator('[data-act=save-trip]').click();
   assert.match(await text(f, '[data-error]'), /время должно быть раньше окончания поездки/);

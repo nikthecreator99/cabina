@@ -54,7 +54,7 @@ test('проверка смены локомотива: время обязат�
   const ok = roundTrip();
   assert.equal(validateTrip(ok), null);
   const leg = (start) => ({ ...ok, legs: [{ ...ok.legs[0], start }] });
-  assert.match(validateTrip(leg('')), /Участок 2: укажите, когда поехали/);
+  assert.match(validateTrip(leg('')), /Участок 2: укажите время отправления/);
   assert.match(validateTrip(leg('2026-10-14T05:00')), /позже явки/);
   assert.match(validateTrip(leg('2026-10-14T19:00')), /раньше окончания поездки/);
   const two = { ...ok, legs: [ok.legs[0], { id: 'l2', start: '2026-10-14T10:00' }] };
