@@ -43,12 +43,10 @@ test('профиль: ✎ у имени вместо большой кнопки
   assert.deepEqual(await page.locator('#pr-edit').evaluate((b) => [b.offsetWidth, b.offsetHeight]), [38, 38], 'на значок легко попасть');
   // порядок: карточка → награды → «Найти коллегу» → «Мои коллеги»; рекордов в профиле нет
   // 2.22 (пример Никиты): карточка → «Коллеги» → «Награды»
-  // 11.12.2026 (новый Профиль): карточка → «Найти» → плитки «Коллеги», «Награды»
-  assert.match(await text(page, ".screen"), /Иван Тестовый[\s\S]*Найти[\s\S]*Коллеги[\s\S]*Награды/i);
-  assert.equal((await text(page, '#col-find')).trim(), 'Найти', 'с 2.21.2 — снова просто «Найти» (просьба Никиты)');
+  // 11.12.2026 (новый Профиль): карточка → плитки «Коллеги», «Награды»; строки «Найти» в Профиле нет (Никита: непонятно, что ищет)
+  assert.match(await text(page, ".screen"), /Иван Тестовый[\s\S]*Коллеги[\s\S]*Награды/i);
+  assert.equal(await page.locator('#col-find').count(), 0);
   assert.equal(await page.locator('#pr-records').count(), 0);
-  assert.ok((await box(page, '#col-find')).y < (await box(page, '#col-entry')).y);
-  assert.doesNotMatch(await text(page, '#col-find'), /нов/i, 'без слова «новых»');
   for (const theme of ['dark', 'light']) {
     await seed(page, { settings: { theme } });
     await page.setViewportSize({ width: 320, height: 700 });
@@ -65,10 +63,13 @@ test('профиль: ✎ у имени вместо большой кнопки
   await page.locator('#pr-name').waitFor();
   assert.match(await text(page, '.page-head'), /Мой профиль/);
   await page.locator('[data-act=back]').click();
-  // «Найти коллегу» — сразу экран поиска
+  // «Найти коллегу» — в «Коллегах», сразу экран поиска
+  await page.locator('#col-entry').click();
   await page.locator('#col-find').click();
   await passGate(page); // 2.26: сначала «Меня можно найти»
   assert.match(await text(page, '.page-head'), /Найти коллегу/);
+  await page.locator('[data-act=back]').click();
+  await page.locator('#col-sec').waitFor();
   await page.locator('[data-act=back]').click();
   // рекорды — на экране наград
   await page.locator('#pr-awards').click();
@@ -78,7 +79,7 @@ test('профиль: ✎ у имени вместо большой кнопки
   await context.close();
 });
 
-test('«Мои коллеги»: поиск в самом верху даже при одном коллеге, под ним предложения и коллеги; кнопки «Найти» нет, пока есть коллеги', async () => {
+test('«Мои коллеги»: поиск в самом верху даже при одном коллеге, под ним предложения и коллеги; «Найти коллегу» — под поиском (с 11.12.2026)', async () => {
   const { context, page, errors } = await openApp(env);
   await ready(context, page, {
     consents: [{ document: CUR, withdrawn_at: null }],
@@ -92,7 +93,9 @@ test('«Мои коллеги»: поиск в самом верху даже п
   assert.match(first, /\bsearch\b/, 'первым на экране — поиск');
   assert.ok((await box(page, '#team-q')).y < (await box(page, '.col-offers')).y, 'поиск выше предложений');
   assert.ok((await box(page, '.col-offers')).y < (await box(page, '#col-list')).y, 'предложения выше списка');
-  assert.equal(await sec.locator('.col-search').count(), 0, 'искать новых — строкой в профиле');
+  // 11.12.2026 (Никита): строки «Найти» в Профиле нет — «Найти коллегу» здесь всегда, под поиском среди своих
+  assert.equal(await sec.locator('#col-find').count(), 1);
+  assert.ok((await box(page, '#team-q')).y < (await box(page, '#col-find')).y && (await box(page, '#col-find')).y < (await box(page, '.col-offers')).y);
   await page.locator('#team-q').fill('анна');
   assert.match(await text(page, '#col-list'), /Анна Тестовая/);
   await page.locator('#team-q').fill('тч-13');
@@ -108,7 +111,7 @@ test('«Мои коллеги»: поиск в самом верху даже п
   await waitNoLayers(page);
   await sec.locator('.col-empty').waitFor();
   assert.equal(await page.locator('#team-q').count(), 0);
-  await sec.locator('.col-search').click();
+  await sec.locator('#col-find').click();
   await page.locator('#col-gate').waitFor(); // 2.26: поиск — после «Меня можно найти»
   assert.deepEqual(realErrors(errors), []);
   await context.close();

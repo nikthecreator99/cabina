@@ -57,10 +57,10 @@ test('профиль по примеру Никиты: персонаж слев
   const stBox = await box(page.locator('#pr-status'));
   const card = await box(page.locator('.pr-card'));
   assert.ok(stBox.width > card.width - 40, 'статус — во всю ширину карточки');
-  assert.equal((await text(page, '#col-find')).trim(), 'Найти'); // 2.21.2
+  assert.equal(await page.locator('#col-find').count(), 0); // 11.12.2026 — «Найти коллегу» внутри «Коллег»
   const order = GROUPS_LIVE
-    ? /Профиль[\s\S]*Найти[\s\S]*Коллеги[\s\S]*Группы[\s\S]*Награды[\s\S]*\d+ из 40/
-    : /Профиль[\s\S]*Найти[\s\S]*Коллеги[\s\S]*Награды[\s\S]*\d+ из 40/; // 11.12.2026 — плитки
+    ? /Профиль[\s\S]*Коллеги[\s\S]*Группы[\s\S]*Награды[\s\S]*\d+ из 40/
+    : /Профиль[\s\S]*Коллеги[\s\S]*Награды[\s\S]*\d+ из 40/; // 11.12.2026 — плитки
   assert.match(await text(page, '.screen'), order);
   assert.equal(await page.locator('#inv-entry').count(), 0, '2.33.1: «Пригласить коллег» убрана из профиля');
   assert.equal(await page.locator('#pr-awards .pr-tile-aw.locked').count(), 0, 'на плитке — полученная награда');

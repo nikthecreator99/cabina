@@ -3154,3 +3154,4 @@ button.av-order { width: 100%; font: inherit; font-weight: 700; text-align: left
 .nw-pick-row { display: flex; }
 .nw-pick { cursor: pointer; display: inline-flex; align-items: center; gap: 8px; }
 .nw-unphoto { align-self: flex-start; color: var(--sick); }
+.col-find-new { width: 100%; }

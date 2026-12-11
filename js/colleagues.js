@@ -957,11 +957,7 @@ export function colleaguesHtml(extra = '') {
       <div class="grow"><div class="t1">Мои коллеги</div><div class="t2">${esc(sub)}</div></div>${badge}${small(I.right, 18)}</button>${extra}</div></div>`;
 }
 
-// 11.12.2026, новый Профиль: «Найти» — отдельной строкой, «Мои коллеги» — плиткой
-export function colFindHtml() {
-  if (!legalReady() || !mine()) return '';
-  return `<button class="col-search" data-act="go" data-page="colleagues" id="col-find" aria-label="Найти коллегу">${small(I.search, 20)}<span>Найти</span></button>`;
-}
+// 11.12.2026, новый Профиль: «Мои коллеги» — плиткой; «Найти коллегу» — внутри «Коллег» (Никита: строка «Найти» в Профиле непонятна)
 export function colTileHtml() {
   if (!legalReady() || !mine()) return '';
   ensureFresh();
@@ -983,7 +979,7 @@ export function colTileHtml() {
 export function teamReset() { C.teamQ = ''; }
 
 // Экран «Коллеги»: поиск среди своих (в самом верху), предложения, список по статусам, «Ждут ответа».
-// Найти нового коллегу — строкой «Найти коллегу» в профиле (здесь кнопка только пока коллег нет)
+// Найти нового коллегу — кнопка `#col-find` «Найти коллегу» (с 11.12.2026 — всегда здесь, в Профиле строки нет): есть коллеги — под поиском среди своих, нет — внизу
 export function renderTeam() {
   // 2.33.1 (Никита): «Пригласить» — справа от заголовка (раньше отдельная строка в Профиле)
   const inviteBtn = legalReady() && mine() ? `<button class="btn btn-plain btn-sm inv-top" data-act="go" data-page="invites" id="inv-entry">${small(I.gift, 18)}<span>Пригласить</span></button>` : '';
@@ -1002,13 +998,15 @@ export function renderTeam() {
   }
   const q = C.teamQ;
   const n = snap.colleagues.length;
+  const findBtn = `<button class="btn btn-plain col-find-new" data-act="go" data-page="colleagues" id="col-find">${small(I.search, 18)} Найти коллегу</button>`;
   return `${head}<div class="col-sec" id="col-sec">
     ${n ? `<div class="search"><span aria-hidden="true">${small(I.search, 18)}</span><input type="search" class="input" id="team-q" placeholder="Поиск: имя или депо" autocomplete="off" enterkeyhint="search" value="${esc(q)}" aria-label="Поиск среди коллег">${q ? `<button class="search-x" data-act="col-team-clear" aria-label="Очистить поиск">${small(I.x, 16)}</button>` : ''}</div>` : ''}
+    ${n ? findBtn : ''}
     ${snap.incoming.length ? `<div class="group-title">Предлагают стать коллегами</div><div class="panel col-offers">${snap.incoming.map(offerRow).join('')}</div>` : ''}
     ${n ? `<div id="col-list">${teamListHtml(snap)}</div>`
       : '<div class="hint col-empty">Пока никого. Найдите коллегу по имени и предложите стать коллегами — когда он согласится, появится здесь.</div>'}
     ${snap.outgoing.length ? `<div class="group-title">Ждут ответа</div><div class="panel">${snap.outgoing.map(sentRow).join('')}</div>` : ''}
-    ${n ? '' : `<button class="col-search" data-act="go" data-page="colleagues">${small(I.search, 20)}<span>Найти коллегу</span></button>`}
+    ${n ? '' : findBtn}
   </div>`;
 }
 

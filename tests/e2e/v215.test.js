@@ -34,13 +34,13 @@ test('коллеги: новая редакция согласия, поиск, 
   await sheet(page).locator('[data-act=col-agree-ok]').click();
   await toastHas(page, /Согласие принято/);
   assert.deepEqual(srv.calls('give_consent')[0].body, { p_document: CUR });
-  await page.locator('.col-search').waitFor();
+  await page.locator('#col-find').waitFor();
   assert.match(await sec.innerText(), /Пока никого/);
   assert.equal(await sec.locator('.switch').count(), 0, 'переключателей у коллег нет — они в «Приватности»');
   assert.equal(srv.calls('save_card').length + srv.calls('set_status').length, 0, 'пока ничего не включено, карточка и статус не уходят');
 
   // поиск
-  await page.locator('.col-search').click();
+  await page.locator('#col-find').click();
   await passGate(page); // 2.26: искать может тот, кого самого можно найти
   await page.locator('#col-name').fill('ан');
   await page.locator('#col-submit').click();
@@ -283,8 +283,7 @@ test('экраны «Коллег» помещаются на 320 px в тёмн
     assert.ok(await fits(), `окно коллеги, ${theme}`);
     await sheet(page).locator('button[data-close]').first().click();
     await waitNoLayers(page);
-    await page.locator('[data-act=back]').click();
-    await page.locator('#col-find').click();
+    await page.locator('#col-find').click(); // 11.12.2026 — «Найти коллегу» внутри «Коллег"
     if (await page.locator('#col-gate').count()) { assert.ok(await fits(), `поиск закрыт, ${theme}`); await passGate(page); }
     await page.locator('#col-name').fill('Анна');
     await page.locator('#col-submit').click();

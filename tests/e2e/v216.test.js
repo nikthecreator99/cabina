@@ -45,6 +45,7 @@ test('Настройки аккаунта — вверху Настроек; в 
   assert.match(await acc.innerText(), /Настройки аккаунта[\s\S]*Коллеги[\s\S]*Приватность[\s\S]*Выйти из «Коллег»[\s\S]*Документы[\s\S]*Мои данные на сервере[\s\S]*Согласие/i);
   // поиск: должность — любая, машинист или помощник
   await page.locator('.tab[data-tab=profile]').click();
+  await page.locator('#col-entry').click();
   await page.locator('#col-find').click();
   await passGate(page);
   assert.deepEqual(await page.locator('[data-act=col-role]').allInnerTexts(), ['Любая', 'Машинист', 'Помощник']);

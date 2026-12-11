@@ -136,6 +136,7 @@ test('поиск коллег — только после «Меня можно 
   await setProfile(page, { name: 'Иван Тестовый' });
   await page.reload(); await page.waitForSelector('.screen');
   await tab(page, 'profile');
+  await page.locator('#col-entry').click();
   await page.locator('#col-find').click();
   const gate = page.locator('#col-gate');
   await gate.waitFor();

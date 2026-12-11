@@ -37,7 +37,7 @@ import { openRemind, restRemindKind } from './remind.js';
 import { renderAccount, accountClick, accountSubmit, accountEnter, accountRedirect, setAccountVersion, accountRowHtml, startSignup, startAccount } from './account.js';
 import { guestLockHtml } from './guest.js';
 import { consumeAuthRedirect, touch, session, inviteFromHash, rememberInvite, isGuest } from './auth.js';
-import { initColleagues, colleaguesHtml, colFindHtml, colTileHtml, renderTeam, teamReset, renderColleagues, colleaguesClick, colleaguesSubmit, colleaguesInput, colleaguesTick, colleaguesWake, myDataHtml,
+import { initColleagues, colleaguesHtml, colTileHtml, renderTeam, teamReset, renderColleagues, colleaguesClick, colleaguesSubmit, colleaguesInput, colleaguesTick, colleaguesWake, myDataHtml,
   colleaguesAccountHtml, renderPrivacy, loadColleagues, colleaguesError, openShowMe, colNotesAll, notesUseful } from './colleagues.js';
 import { initPull, pullDemo, PULL_STYLES, pullStyle } from './pull.js';
 import { legalReady, policyHtml, APP_URL, GROUPS_LIVE, SIGNUP_OPEN } from './legal.js';
@@ -733,7 +733,7 @@ function render({ still = false } = {}) {
   else if (V.tab === 'home') renderHome();
   else if (V.tab === 'extra') { app.innerHTML = `<div class="screen">${renderExtra()}</div>`; if (V.extra === 'docs') hydrateThumbs(app); if (V.extra === 'vu45') bindVu45(); }
   else if (V.tab === 'learn') app.innerHTML = `<div class="screen lr-hub">${renderLearn()}</div>`; // «Обучение» — своя вкладка (2.23.0)
-  else app.innerHTML = `<div class="screen">${renderProfile({ find: colFindHtml(), tiles: [colTileHtml(), newsTileHtml(), groupsTileHtml(), awardsTileHtml()], rest: familyProfileRowHtml() }, bellHtml())}</div>`;
+  else app.innerHTML = `<div class="screen">${renderProfile({ tiles: [colTileHtml(), newsTileHtml(), groupsTileHtml(), awardsTileHtml()], rest: familyProfileRowHtml() }, bellHtml())}</div>`;
   pokeNotices(!p && V.tab === 'profile');
   learnAfter(p, V.tab, still);
   renderTabbar();

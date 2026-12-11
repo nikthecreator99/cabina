@@ -106,7 +106,7 @@ function statusHtml(st) {
 // 2.26: без аккаунта — профиль гостя (guest.js): что даёт аккаунт и кнопки «Зарегистрироваться» / «Войти».
 // 11.12.2026 (Никита: «пересобери профиль», вариант Claude): шапка компактнее, «Найти», плитки 2×2 (новости, коллеги,
 // группы, награды) — всё главное на одном экране; ниже Плюс и остальное (семья). Части собирает app.js (без круговых импортов).
-export function renderProfile({ find = '', tiles = [], rest = '' } = {}, bell = '') {
+export function renderProfile({ tiles = [], rest = '' } = {}, bell = '') {
   const grid = tiles.filter(Boolean);
   const tilesHtml = grid.length ? `<div class="pr-tiles" id="pr-tiles">${grid.join('')}</div>` : '';
   if (isGuest()) return guestProfileHtml(tilesHtml);
@@ -128,9 +128,8 @@ export function renderProfile({ find = '', tiles = [], rest = '' } = {}, bell = 
       </div>
       ${st ? statusHtml(st) : ''}
     </section>
-    ${find}
-    ${tilesHtml}
     ${plusProfileHtml()}
+    ${tilesHtml}
     ${rest ? `<div class="panel" id="pr-more">${rest}</div>` : ''}
     </div>`;
 }

@@ -169,7 +169,7 @@ test('профиль: «Найти», «Пригласить» внутри «К
   await ready(context, page, NEW);
   await tab(page, 'profile');
   await page.locator('#col-entry').waitFor();
-  assert.equal((await text(page, '#col-find')).trim(), 'Найти');
+  assert.equal(await page.locator('#col-find').count(), 0, '11.12.2026: «Найти коллегу» — внутри «Коллег»');
   assert.equal(await page.locator('#inv-entry').count(), 0, 'в профиле кнопки приглашения нет');
   assert.equal(await page.locator('#pr-privacy').count(), 0);
   for (const theme of ['dark', 'light']) {
