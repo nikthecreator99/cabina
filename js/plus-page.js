@@ -24,6 +24,17 @@ back.addEventListener('click', (e) => {
 });
 
 const pay = document.querySelector('#plus-pay');
+// 2.54.5: кнопка оплаты внизу появляется, когда долистали до тарифов, и дальше остаётся.
+// Пока человек читает, что входит в Плюс, она не закрывает пятую часть маленького экрана.
+const bar = document.querySelector('.plus-bar');
+const buy = document.querySelector('.plus-buy');
+if (bar && buy && 'IntersectionObserver' in window) {
+  bar.classList.add('wait');
+  const io = new IntersectionObserver((es) => {
+    if (es.some((e) => e.isIntersecting)) { bar.classList.remove('wait'); io.disconnect(); }
+  }, { rootMargin: '0px 0px -15% 0px' });
+  io.observe(buy);
+}
 const status = document.querySelector('#plus-status');
 const plan = () => document.querySelector('input[name=plan]:checked');
 const payTxt = document.querySelector('#plus-pay-txt');

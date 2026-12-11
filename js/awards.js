@@ -315,6 +315,7 @@ const monthName = (mk) => `${MONTHS[Number(mk.slice(5, 7)) - 1].toLowerCase()} $
 // день неизвестен (число пришло из старой копии без дат) — без даты
 const dayText = (key) => (key ? `${dayMonth(parseLocal(`${key}T00:00`))} ${key.slice(0, 4)}` : '');
 const shortDay = (key) => (key ? `${key.slice(8, 10)}.${key.slice(5, 7)}.${key.slice(0, 4)}` : '✓');
+// 2.54.5: значение — под названием рекорда, маршрут — во всю ширину (справа оно сжимало маршрут в столбик на 320 px)
 function recordsHtml(rec) {
   const rows = [];
   if (rec.longest) rows.push(['Самая долгая поездка', fmtDur(rec.longest.min), [routeOf(rec.longest.t), dayMonth(statsOf(rec.longest.t).start)].filter(Boolean).join(' · ')]);
@@ -323,7 +324,7 @@ function recordsHtml(rec) {
   if (rec.monthTrips) rows.push(['Больше всего поездок за месяц', `${rec.monthTrips.n}`, monthName(rec.monthTrips.mk)]);
   if (!rows.length) return '';
   return `<div class="panel" id="aw-records">
-    ${rows.map(([t, v, sub]) => `<div class="row"><span class="ico" style="--c:var(--warn)">${I.medal}</span><div class="grow"><div class="t1">${esc(t)}</div><div class="t2">${esc(sub)}</div></div><b class="num">${esc(v)}</b></div>`).join('')}
+    ${rows.map(([t, v, sub]) => `<div class="row"><span class="ico" style="--c:var(--warn)">${I.medal}</span><div class="grow"><div class="t1">${esc(t)}</div><b class="num rec-v">${esc(v)}</b><div class="t2">${esc(sub)}</div></div></div>`).join('')}
   </div>`;
 }
 // Строка «Рекорды» — открывает экран с рекордами (в профиле и на экране наград)

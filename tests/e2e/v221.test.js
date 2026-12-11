@@ -184,7 +184,7 @@ test('Настройки: разделы спрятаны по строкам, �
   await tab(page, 'profile');
   await page.locator('[data-page=settings]').click();
   const rows = await page.locator('#set-list > .row .t1').allInnerTexts();
-  assert.deepEqual(rows, ['Оформление', 'Конфиденциальность', 'Данные и резервная копия', 'Календарь и часовой пояс', 'Установка на экран', 'О приложении']);
+  assert.deepEqual(rows, ['Оформление', 'Защита', 'Данные и резервная копия', 'Календарь и часовой пояс', 'Установка на экран', 'О приложении']);
   assert.equal(await page.locator('#theme-seg').count(), 0, 'тема — внутри «Оформления»');
   await page.locator('#set-look-row').click();
   await page.locator('#theme-seg [data-v=light]').click();

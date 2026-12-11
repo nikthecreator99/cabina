@@ -29,7 +29,7 @@ test('«Норма: 159 ч (на 10 ноября — 46 ч)» вместо «О�
   await waitNoLayers(page);
   // норма 159 − 19 = 140; на сегодня 46 − 19 = 27
   assert.equal(await text(page, '#hero-norm'), 'Норма: 140 ч\nНа 10 ноября — 27 ч');
-  assert.match(await text(page, '.hero'), /159 ч по календарю − 19 ч отвлечений/);
+  assert.doesNotMatch(await text(page, '.hero'), /по календарю/); // 2.54.5: без формулы
   // прошлый месяц — без скобок; октябрь по шестидневке — 179 ч
   await page.locator('[data-act=prev]').click();
   assert.equal(await text(page, '#hero-norm'), 'Норма: 179 ч');

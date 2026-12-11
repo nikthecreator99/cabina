@@ -201,7 +201,7 @@ test('настройки: новый порядок, календарь и ча�
   await openSettings(page);
   assert.equal(await page.locator('.screen [data-page=account]').count(), 1);
   const rows = (await page.locator('#set-list > .row .t1').allInnerTexts()).map((s) => s.trim().toLowerCase());
-  assert.deepEqual(rows, ['оформление', 'конфиденциальность', 'данные и резервная копия', 'календарь и часовой пояс', 'установка на экран', 'о приложении']);
+  assert.deepEqual(rows, ['оформление', 'защита', 'данные и резервная копия', 'календарь и часовой пояс', 'установка на экран', 'о приложении']);
   await openSettings(page, 'set-time');
   const titles = (await page.locator('.screen .group-title').allInnerTexts()).map((s) => s.trim().toLowerCase());
   assert.deepEqual(titles, ['производственный календарь', 'норма часов и отвлечения', 'часовой пояс']);

@@ -28,14 +28,14 @@ async function bannerAt(now) {
 test('главная: отдых в пункте оборота → отдых 100 % → переотдых', async () => {
   // 08:00 — идёт положенный отдых
   let r = await bannerAt('2026-10-20T08:00:00+03:00');
-  assert.match(r.t, /Отдых в пункте оборота · до сегодня, 10:00/);
+  assert.match(r.t, /Отдых в пункте оборота · до 10:00/);
   assert.match(r.t, /Осталось 2 ч 00 мин · Ольховка/);
   assert.equal(r.bell, 1);
   assert.deepEqual(r.errors, []);
   await r.context.close();
   // 12:00 — положенный вышел, до 100 % ещё 2 часа
   r = await bannerAt('2026-10-20T12:00:00+03:00');
-  assert.match(r.t, /Отдых 100 % · до сегодня, 14:00/);
+  assert.match(r.t, /Отдых 100 % · до 14:00/);
   assert.match(r.t, /Осталось 2 ч 00 мин · Ольховка/);
   assert.equal(r.bell, 1, 'напомнить о конце 100 %');
   assert.equal(await r.page.locator('.remind-btn').getAttribute('data-at'), String(Date.UTC(2026, 9, 20, 14, 0)));

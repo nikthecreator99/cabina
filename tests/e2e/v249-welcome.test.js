@@ -83,7 +83,7 @@ test('гость: «Кто вы» → персонаж → аккаунт с п�
   // порядок — просьба Никиты: коллеги первыми, потом то, что будет по подписке
   assert.match(acc, /Коллеги и группы[\s\S]*Заметки коллег о локомотивах[\s\S]*Персонаж и награды[\s\S]*Скоро — по подписке[\s\S]*Обучение ПТЭ[\s\S]*Расширенная статистика[\s\S]*Проверка расчётного листка[\s\S]*CABINA AI/);
   assert.match(acc, /остаются в телефоне/);
-  assert.match(acc, /по коду приглашения от коллеги/); // регистрация пока по приглашению (SIGNUP_OPEN = false)
+  assert.doesNotMatch(acc, /по коду приглашения/); // 2.54.5: регистрация открыта для всех (SIGNUP_OPEN = true)
   assert.ok(await page.locator('.wl-award-img').evaluate((i) => i.complete && i.naturalWidth > 0));
   await shot(page, '3-akkaunt');
   await page.locator('#wl-main').evaluate((m) => { m.scrollTop = m.scrollHeight; });

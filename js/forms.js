@@ -405,7 +405,7 @@ export function openTripForm(tripId) {
         <div class="label" id="tf-loco-cap">Локомотив</div>
         <div class="two loco-row">
           <div><label for="tf-lt" id="tf-lt-cap" class="sr-only">Тип локомотива</label>
-          <input id="tf-lt" class="input" placeholder="Тип, 2ЭС5К" autocomplete="off" autocapitalize="characters" maxlength="30"></div>
+          <input id="tf-lt" class="input" placeholder="Тип" autocomplete="off" autocapitalize="characters" maxlength="30"></div>
           <div><label for="tf-ln" id="tf-ln-cap" class="sr-only">Номер локомотива</label>
           <input id="tf-ln" class="input" inputmode="numeric" placeholder="Номер" autocomplete="off" maxlength="12"></div>
         </div>
@@ -437,7 +437,7 @@ export function openTripForm(tripId) {
       <div data-meter-box id="tf-meter-box"></div>
       <div class="label">Ещё</div>
       <div class="tf-more" id="tf-more">
-        <button type="button" class="qchip more-chip" data-act="add-pass">${small(I.passenger, 16)} Пассажиром</button>
+        <button type="button" class="qchip more-chip" data-act="add-pass">${small(I.passenger, 16)} Следование пассажиром</button>
         <button type="button" class="qchip more-chip" data-act="add-routeno" id="tf-add-routeno">${small(I.file, 16)} № маршрута</button>
         <button type="button" class="qchip more-chip" data-act="tf-meter" id="tf-add-meter">${small(I.bolt, 16)} Энергия, топливо</button>
         <button type="button" class="qchip more-chip" data-photo-add>${small(I.camera, 16)} Фото</button>
@@ -568,7 +568,7 @@ export function openTripForm(tripId) {
     $(el, '#tf-train-field').hidden = baseKind(F.kind) === 'reserve' && !F.weight && !F.axles && !F.length;
     // 2.47: подписи вместо чисел-образцов — серые «6000 · 280 · 71» выглядели как уже вписанные
     const f = (k, label, ph, max) => `<div><label for="tf-${k}" class="mini-label">${label}</label><input class="input" id="tf-${k}" data-tf="${k}" inputmode="numeric" maxlength="${max}" autocomplete="off" placeholder="${ph}" value="${esc(F[k])}"></div>`;
-    if (!box.querySelector('#tf-weight')) setHTML(box, `<div class="train-row">${f('weight', 'Вес, т (брутто)', '', 6)}${f('axles', 'Кол-во осей', '', 4)}${f('length', 'Длина, усл. ваг.', '', 4)}</div>`);
+    if (!box.querySelector('#tf-weight')) setHTML(box, `<div class="train-row">${f('weight', 'Вес, т', '', 6)}${f('axles', 'Осей', '', 4)}${f('length', 'Длина', '', 4)}</div><div class="hint train-hint">Вес — брутто, длина — в условных вагонах</div>`);
   }
   // ---- участки по порядку (2.53.7, вариант «Как ехали» — выбор Никиты 09.12.2026; до этого «Смена локомотива», 2.19.7) ----
   // Поездка — участок 1 (поля самой поездки), F.legs — участки 2, 3…: у каждого участок, вид движения и время, когда поехали.
@@ -667,7 +667,7 @@ export function openTripForm(tripId) {
     const tb = card.querySelector('[data-leg-train]');
     const showTrain = bk !== 'reserve' || l.weight || l.axles || l.length;
     if (!showTrain) setHTML(tb, '');
-    else if (!tb.querySelector('[data-lf=weight]')) setHTML(tb, `<div class="mini-label">Поезд на участке ${i + 2}</div><div class="train-row">${trainField('weight', 'Вес, т (брутто)', '', 6, i, l.weight)}${trainField('axles', 'Кол-во осей', '', 4, i, l.axles)}${trainField('length', 'Длина, усл. ваг.', '', 4, i, l.length)}</div>`);
+    else if (!tb.querySelector('[data-lf=weight]')) setHTML(tb, `<div class="mini-label">Поезд на участке ${i + 2}</div><div class="train-row">${trainField('weight', 'Вес, т', '', 6, i, l.weight)}${trainField('axles', 'Осей', '', 4, i, l.axles)}${trainField('length', 'Длина', '', 4, i, l.length)}</div><div class="hint train-hint">Вес — брутто, длина — в условных вагонах</div>`);
   }
   function renderLegsParts() { F.legs.forEach((_, i) => renderLegParts(i)); }
   // с участками подписи первого уточняются: «Участок 1», «Поезд на участке 1»; локомотив — «на участке 1», только если меняли
@@ -742,7 +742,7 @@ export function openTripForm(tripId) {
     const tripsOn = S.trips.filter((t) => t.id !== base.id && locosOf(t).some((l) => locoKey(l.type, l.number) === key)).length;
     const btn = locoNotesButton(F.locoType, F.locoNumber, notes.length);
     if (btn) setHTML(box, btn);
-    else if (tripsOn) setHTML(box, `<div class="hint">Вы уже ездили на этом локомотиве (${tripsOn}). Заметок о нём пока нет.</div>`);
+    else if (tripsOn) setHTML(box, `<div class="hint">Вы ездили на нём ${tripsOn} ${plural(tripsOn, 'раз', 'раза', 'раз')}. Заметок пока нет.</div>`);
     else setHTML(box, '');
   }
   // интервал «пассажиром» (kind = 'pass') или «ожидание следования пассажиром» (kind = 'wait')
@@ -862,7 +862,7 @@ export function openTripForm(tripId) {
     el.querySelectorAll('[data-rest]').forEach((b) => { b.setAttribute('aria-pressed', String(b.dataset.rest === F.restType)); b.disabled = open; });
     $(el, '#tf-rest-hint').hidden = !open;
     const need = needRest();
-    $(el, '#tf-rest-req').hidden = !need;
+    $(el, '#tf-rest-req').hidden = !need || (!!F.restType && !needHome()); // 2.54.5: выбрали — «обязательно» уходит
     const why = $(el, '#tf-rest-why');
     why.hidden = !need || !!F.restType;
     why.textContent = need ? 'Без вида отдыха не посчитаются отдых, переотдых и его оплата. Выберите его, чтобы сохранить поездку.' : '';
@@ -910,7 +910,7 @@ export function openTripForm(tripId) {
     const months = Object.keys(st.byMonth).sort();
     let html = `<div class="calc">
       <div class="calc-row main"><span>${live ? '<span class="live-dot"></span> В пути' : 'Рабочее время'}</span><b>${fmtDur(st.work)}</b></div>
-      <div class="calc-row"><span>${ico(I.moon, 17)} Ночные (22:00–06:00)</span><b>${fmtDur(st.night)}</b></div>
+      ${st.night > 0 ? `<div class="calc-row"><span>${ico(I.moon, 17)} Ночные (22:00–06:00)</span><b>${fmtDur(st.night)}</b></div>` : ''}
       ${st.holiday > 0 ? `<div class="calc-row"><span>${ico(I.calStar, 17)} Праздничные</span><b>${fmtDur(st.holiday)}</b></div>` : ''}
       ${st.wait > 0 ? `<div class="calc-row"><span>${ico(I.clock, 17)} В том числе ожидание следования</span><b>${fmtDur(st.wait)}</b></div>` : ''}
       ${st.wait > 0 && afterPassWait(d) ? `<div class="calc-row" id="tf-after-pass"><span>С прибытия пассажиром до окончания работы — тоже ожидание: на другой локомотив не пересаживались.</span></div>` : ''}

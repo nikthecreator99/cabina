@@ -102,7 +102,7 @@ export function openWelcome(ctx) {
       <div class="wl-soon-h"><b>Скоро — по подписке</b><span>Подписка будет работать через аккаунт</span></div>
       <div class="panel wl-plus wl-soon">${soon.map(row).join('')}</div>
       <div class="notice ok wl-local">${I.shield}<div>Поездки, заработок и отвлечения остаются в телефоне — с аккаунтом тоже.</div></div>
-      ${SIGNUP_OPEN ? '' : `<div class="hint wl-c" id="wl-code">${code ? 'Код приглашения от коллеги уже подставлен.' : 'Сейчас аккаунт создаётся по коду приглашения от коллеги, у которого есть CABINA.'}</div>`}`;
+      ${SIGNUP_OPEN ? (code ? '<div class="hint wl-c" id="wl-code">Код приглашения от коллеги уже подставлен.</div>' : '') : `<div class="hint wl-c" id="wl-code">${code ? 'Код приглашения от коллеги уже подставлен.' : 'Сейчас аккаунт создаётся по коду приглашения от коллеги, у которого есть CABINA.'}</div>`}`;
   }
 
   function draw() {

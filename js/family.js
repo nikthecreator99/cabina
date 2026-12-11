@@ -95,7 +95,7 @@ export function renderFamily() {
   const pv = privacyOf();
   return `${head}
     <div class="fam-hero"><div class="fam-hero-ico" aria-hidden="true">${I.users}</div>
-      <p>Отправьте ссылку жене или маме. У неё откроется своё приложение <b>CABINA Семья</b>: только вы и ваш статус — «в пути», «на отдыхе», «между поездками». Аккаунт ей не нужен.</p></div>
+      <p>Отправьте ссылку близким — жене, маме, детям. У них откроется своё приложение <b>CABINA Семья</b>: только вы и ваш статус — «в пути», «на отдыхе», «между поездками». Аккаунт им не нужен.</p></div>
     ${joined.length ? `<div class="group"><div class="panel">
       <div class="row"><div class="grow"><div class="t1">Показывать статус семье</div><div class="t2">${anyOn ? 'Выключите — и близкие увидят «Статус сейчас не показывается»' : 'Сейчас никому не показывается'}</div></div>${sw('fam-all', '', anyOn, 'Показывать статус семье')}</div></div>
       ${line ? `<div class="hint pv-preview" id="fam-preview">Так вас видят: ${pill(line)}</div>` : anyOn ? '<div class="hint">Пока нечего показать: добавьте поездку.</div>' : ''}</div>` : ''}

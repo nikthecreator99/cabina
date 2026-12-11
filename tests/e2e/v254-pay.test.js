@@ -58,6 +58,7 @@ test('обычный человек: оплата пока закрыта (PAY_L
   const { context, page, errors, log } = await plusPage({ role: 'user', mode: 'live' });
   await page.waitForFunction(() => true);
   await page.waitForTimeout(300);
+  await page.locator('.plus-buy').scrollIntoViewIfNeeded(); // 2.54.5: кнопка оплаты появляется у тарифов
   await page.locator('#plus-pay').click();
   assert.match(await page.locator('#plus-status').innerText(), /подключается/);
   assert.ok(!log.some((x) => x[0] === '/pay/v1/create'), 'платёж не создаётся');
@@ -73,6 +74,7 @@ test('администратор в тестовом режиме: оплата 
   assert.match(await page.locator('#plus-adm').innerText(), /тестовый магазин ЮKassa[\s\S]*для всех пока закрыта/);
   assert.equal(await page.locator('#plus-adm img').count(), 0, 'чужой текст с сервера не становится разметкой');
   await page.locator('.plus-plan', { hasText: '1 год' }).click();
+  await page.locator('.plus-buy').scrollIntoViewIfNeeded(); // 2.54.5: кнопка оплаты появляется у тарифов
   await Promise.all([page.waitForURL(/yoomoney\.ru/), page.locator('#plus-pay').click()]);
   const create = log.find((x) => x[0] === '/pay/v1/create');
   assert.deepEqual(create[1], { days: 365 });
@@ -164,6 +166,7 @@ test('платили из приложения с экрана «Домой», �
 test('с экрана «Домой»: заказ помечен для ЮKassa (app), после возвращения в приложение оплата проверяется сама', async () => {
   const { context, page, errors, log } = await plusPage({ role: 'admin', mode: 'live', standalone: true });
   await page.locator('#plus-adm h2').waitFor();
+  await page.locator('.plus-buy').scrollIntoViewIfNeeded(); // 2.54.5: кнопка оплаты появляется у тарифов
   await page.locator('#plus-pay').click();
   await page.waitForURL(/yoomoney\.ru/);
   const create = log.find((x) => x[0] === '/pay/v1/create');

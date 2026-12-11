@@ -10,7 +10,7 @@
 // занимает нижнюю половину экрана, поэтому шаг 3 — вверху.
 // Другая раскладка (Safari до iOS 26, «⋯» снизу выключена, Chrome с адресом внизу) — кнопкой «Другая панель».
 // Ничего не отправляет и не хранит.
-import { I, small } from './ui.js';
+import { I, small, esc } from './ui.js';
 
 // Какую раскладку показать первой. ua — navigator.userAgent.
 // Safari 26 на iPhone пишет в UA старую версию iOS (18_6), поэтому смотрим на версию Safari (Version/26).
@@ -60,7 +60,10 @@ const TAPS = { 2: '2 касания', 3: '3 касания' };
 // остриё по-прежнему на 55 / 64 высоты
 const ARROW = '<svg viewBox="0 0 44 64" width="44" height="64" aria-hidden="true"><path d="M22 8v45M12 43.5 22 53.5 32 43.5" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 
-export function guideHtml(mode, modes) {
+// 2.54.5 (Никита: «приглашения всё равно отслеживай»): на iPhone и iPad приложение с экрана «Домой» не видит то, что запомнил Safari, —
+// код из ссылки-приглашения там пропадёт. Поэтому, пока код запомнен, показываем его в карточке: впишут при регистрации — засчитается коллеге.
+const IOS_MODES = ['more', 'share', 'ipad', 'safari'];
+export function guideHtml(mode, modes, code = '') {
   const steps = STEPS[mode] || [];
   const sub = mode === 'safari' ? 'Откройте cabina-app.ru в Safari — там это делается в три касания.'
     : mode === 'chrome' ? 'Откройте cabina-app.ru в Chrome: меню ⋮ → «Добавить на главный экран».'
@@ -68,7 +71,7 @@ export function guideHtml(mode, modes) {
         : `Повторяйте за стрелками: ${TAPS[steps.length] || 'пара касаний'}`;
   const head = `<div class="ig-card" id="ig-card">
       <img src="icons/icon-192.png" alt="" width="56" height="56">
-      <div class="ig-h"><b>Добавляем CABINA на экран «Домой»</b><span>${sub}</span></div>
+      <div class="ig-h"><b>Добавляем CABINA на экран «Домой»</b><span>${sub}</span>${code && IOS_MODES.includes(mode) ? `<span class="ig-code" id="ig-code">Код приглашения: <b>${esc(code)}</b> — впишите его, когда будете создавать аккаунт</span>` : ''}</div>
       <button type="button" class="icon-btn ig-x" data-first="close" aria-label="Закрыть">${I.x}</button>
       ${modes.length > 1 && ALT[mode] ? `<button type="button" class="ig-alt" data-first="pointer">${ALT[mode]}</button>` : ''}
     </div>`;

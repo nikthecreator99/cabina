@@ -36,7 +36,7 @@ import { guideModes, guideHtml, introHtml } from './install-guide.js';
 import { openRemind, restRemindKind } from './remind.js';
 import { renderAccount, accountClick, accountSubmit, accountEnter, accountRedirect, setAccountVersion, accountRowHtml, startSignup, startAccount } from './account.js';
 import { guestLockHtml } from './guest.js';
-import { consumeAuthRedirect, touch, session, inviteFromHash, rememberInvite, isGuest } from './auth.js';
+import { consumeAuthRedirect, touch, session, inviteFromHash, rememberInvite, savedInvite, isGuest } from './auth.js';
 import { initColleagues, colleaguesHtml, renderTeam, teamReset, renderColleagues, colleaguesClick, colleaguesSubmit, colleaguesInput, colleaguesTick, colleaguesWake, myDataHtml,
   colleaguesAccountHtml, renderPrivacy, loadColleagues, colleaguesError, openShowMe, colNotesAll, notesUseful } from './colleagues.js';
 import { initPull, pullDemo, PULL_STYLES, pullStyle } from './pull.js';
@@ -55,7 +55,7 @@ import { initNotices, bellHtml, renderNotices, noticesEnter, noticesClick, notic
 import { initSupport, renderSupport, supportEnter, supportClick, supportRowHtml, loadSupport, checkAdminSupport } from './support.js';
 import { initLearn, renderLearn, renderLearnRoad, renderLearnModules, renderLearnMe, learnClick, learnAfter, learnResume, streakNagHtml, streakNudgeNow, streakClick } from './learn.js';
 
-export const VERSION = '2.54.4';
+export const VERSION = '2.54.5';
 const app = document.getElementById('app');
 // tab — вкладка нижнего меню; pages — открытые поверх неё экраны (последний — текущий)
 const V = { tab: 'home', pages: [], y: 2026, m: 10, extra: null, notesQ: '', tripQ: '', phonesQ: '', phonesGroup: null, sel: null, helpQ: '', helpOpen: new Set() };
@@ -221,6 +221,8 @@ function departBanner(t, now) {
 // Напоминание о вознаграждении за преданность (за 90 дней до срока и до месяца выплаты)
 function loyaltyBanner() { const r = loyaltyReminder(); return r ? reminderHtml(r) : ''; }
 // Колокольчик «Напомнить в календаре» (2.21.7) рядом с отдыхом и явкой
+// 2.54.5: «до 14:15» вместо «до сегодня, 14:15» — сегодня подразумевается; завтра и дальше — с днём, как раньше
+const untilShort = (ms, now) => whenShort(ms, now).replace(/^сегодня, /, '');
 const remindBtn = (what, at, label) => `<button class="icon-btn remind-btn" data-act="remind" data-what="${what}" data-at="${at}" aria-label="${label}">${I.bell}</button>`;
 function medBanner() { const r = medReminder(); return r ? medBannerHtml(r) : ''; }
 
@@ -278,7 +280,7 @@ function renderHome() {
   const normHead = `<div class="hero-norm" id="hero-norm">Норма: <b class="num">${fmtHours(sum.norm)}</b>${showSoFar ? `<span class="so-far">На ${dayMonth(now)} — <span class="num">${fmtHours(soFar)}</span></span>` : ''}</div>`;
   let normHtml = '';
   if (sum.normMin === 0 && sum.base > 0) normHtml = `<div class="norm-full">Норма на этот месяц полностью покрыта отвлечениями.</div>`;
-  else if (sum.absTotal > 0) normHtml = `<div class="norm-sub">${fmtHours(sum.base)} по календарю − ${fmtHours(sum.absTotal)} отвлечений</div>`;
+  // 2.54.5: строки «179 ч по календарю − 7 ч отвлечений» нет — норма вверху уже за вычетом, отвлечения видны внизу карточки
   else if (!yi.official) normHtml = `<div class="norm-sub">Предварительно: календарь на ${V.y} год ещё не утверждён</div>`;
   let remainHtml;
   if (sum.normMin === 0) remainHtml = sum.work > 0 ? `<div class="remain over">Сверх нормы<b>+${fmtDur(sum.work)}</b></div>` : `<div class="remain">Норма<b>покрыта</b></div>`;
@@ -309,7 +311,7 @@ function renderHome() {
   const mk = sum.mk;
 
   const phase = skyPhase(Date.now(), S.settings.tz);
-  const restText = rest ? (rest.kind === 'queue' ? `${rest.label} · вызов не раньше ${whenShort(rest.until, now)}` : `${rest.label} · до ${whenShort(rest.until, now)}`) : '';
+  const restText = rest ? (rest.kind === 'queue' ? `${rest.label} · вызов не раньше ${untilShort(rest.until, now)}` : `${rest.label} · до ${untilShort(rest.until, now)}`) : '';
   app.innerHTML = `<div class="sky" data-phase="${phase}" style="${sceneVars(phase)}">${skyFor(phase)}</div>
   <div class="screen home-screen">
     <div class="home-top ${phase !== 'night' ? 'on-sky' : ''}">
@@ -370,8 +372,8 @@ function renderHome() {
 function turnBanner(t, now) {
   const house = t.house ? ` · ${esc(t.house)}` : '';
   let t1, t2, cls = '';
-  if (t.stage === 'rest') { t1 = `Отдых в пункте оборота · до ${whenShort(t.until, now)}`; t2 = `Осталось ${fmtDur(t.left)}${house}`; }
-  else if (t.stage === 'full') { t1 = `Отдых 100 % · до ${whenShort(t.until, now)}`; t2 = `Осталось ${fmtDur(t.left)}${house}`; }
+  if (t.stage === 'rest') { t1 = `Отдых в пункте оборота · до ${untilShort(t.until, now)}`; t2 = `Осталось ${fmtDur(t.left)}${house}`; }
+  else if (t.stage === 'full') { t1 = `Отдых 100 % · до ${untilShort(t.until, now)}`; t2 = `Осталось ${fmtDur(t.left)}${house}`; }
   else { cls = ' over'; t1 = `Переотдых ${fmtDur(t.over)}`; t2 = `Отдых 100 % вышел ${whenShort(t.since, now)}${house}`; }
   const remind = t.stage === 'over' ? '' : remindBtn('rest', t.until, t.stage === 'full' ? 'Напомнить о конце отдыха 100 % в календаре' : 'Напомнить о конце отдыха в календаре');
   return `<div class="banner-row"><button class="rest-banner turn-${t.stage}${cls}" data-act="trip" data-id="${esc(t.trip.id)}"><span class="pulse"></span><div class="grow" style="flex:1;min-width:0"><div class="t1">${t1}</div><div class="t2">${t2}</div></div><span class="chev">${small(I.right, 18)}</span></button>${remind}</div>`;
@@ -566,7 +568,7 @@ function openTzPicker() {
 // Каждый раздел — свой экран (V.pages: 'set-look' и т.д.), кнопки внутри те же, что и раньше.
 const SET_SECTIONS = [
   ['set-look', 'Оформление', I.sun, 'var(--warn)'],
-  ['set-privacy', 'Конфиденциальность', I.lock, 'var(--accent)'],
+  ['set-privacy', 'Защита', I.lock, 'var(--accent)'],
   ['set-data', 'Данные и резервная копия', I.download, 'var(--ok)'],
   ['set-time', 'Календарь и часовой пояс', I.calendar, 'var(--holiday)'],
   ['set-install', 'Установка на экран', I.phone, 'var(--night)'],
@@ -603,7 +605,7 @@ function renderSetLook() {
       <div class="panel"><button class="row" data-act="pull-style" id="pull-row"><span class="ico" style="--c:var(--night)">${I.refresh}</span><div class="grow"><div class="t1">Анимация обновления</div><div class="t2">${esc(PULL_STYLES.find((x) => x.id === pullStyle(s.pullAnim)).name)} · потяните экран вниз, чтобы обновить</div></div>${small(I.right, 18)}</button></div></div>`;
 }
 function renderSetPrivacy() {
-  return `${pageHead('Конфиденциальность', { back: true })}
+  return `${pageHead('Защита', { back: true })}
     <div class="panel">
       <div class="row"><span class="ico" style="--c:var(--ok)">${I.eyeOff}</span><div class="grow"><div class="t1">Скрывать суммы переворотом</div><div class="t2">Экраном вниз — суммы скрыты, ещё раз — видны</div></div>
         <button class="switch" role="switch" id="flip-sw" aria-checked="${flipOn()}" aria-label="Скрывать суммы переворотом телефона" data-act="flip-toggle"></button></div>
@@ -1208,7 +1210,7 @@ function showFirstVisit(settingsOnly = false) {
     el.querySelector('.sheet, .ig, .igi')?.remove();
     el.classList.toggle('ig-layer', step === 'guide');
     el.classList.toggle('igi-layer', step === 'install');
-    el.insertAdjacentHTML('beforeend', step === 'guide' ? guideHtml(modes[mode], modes) : introHtml(settingsOnly));
+    el.insertAdjacentHTML('beforeend', step === 'guide' ? guideHtml(modes[mode], modes, savedInvite()) : introHtml(settingsOnly));
   }
   function installed() {
     if (!settingsOnly) toWelcome = true;

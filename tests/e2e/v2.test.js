@@ -92,7 +92,7 @@ test('поездка «в пути»: только начало, идёт вре
   await f.locator('[data-act=save-trip]').click();
   await waitNoLayers(page);
   assert.match(await text(page, '.trip'), /10:00 — 12:00/);
-  assert.match(await text(page, '.rest-banner'), /Отдых в пункте оборота · до сегодня, 15:00/);
+  assert.match(await text(page, '.rest-banner'), /Отдых в пункте оборота · до 15:00/);
   assert.deepEqual(errors, []);
   await context.close();
 });
@@ -111,7 +111,7 @@ test('«На очередь»: на главном — когда могут в�
   await f.locator('[data-act=save-trip]').click();
   await waitNoLayers(page);
   const b = await text(page, '.rest-banner');
-  assert.match(b, /На очереди · вызов не раньше сегодня, 22:00/);
+  assert.match(b, /На очереди · вызов не раньше 22:00/);
   assert.match(b, /Осталось 10 ч 00 мин/);
   // междусменный отдых меняется в ☰
   await workPage(page);
@@ -120,7 +120,7 @@ test('«На очередь»: на главном — когда могут в�
   await page.locator('[data-act=shift-plus]').click();
   await page.waitForFunction(() => document.querySelector('#min-shift')?.textContent === '16 ч 30 мин');
   await tab(page, 'home');
-  assert.match(await text(page, '.rest-banner'), /вызов не раньше сегодня, 22:30/);
+  assert.match(await text(page, '.rest-banner'), /вызов не раньше 22:30/);
   await context.close();
 });
 
@@ -130,7 +130,7 @@ test('дом отдыха со своим минимальным отдыхом'
     routes: [{ id: 'r1', from: 'Няндома', to: 'Коноша' }],
     trips: [{ id: 'a', routeId: 'r1', start: '2026-10-20T04:00', end: '2026-10-20T10:00' }],
   });
-  assert.match(await text(page, '.rest-banner'), /до сегодня, 13:00[\s\S]*Коноша/);
+  assert.match(await text(page, '.rest-banner'), /до 13:00[\s\S]*Коноша/);
   await workPage(page, 'houses');
   await page.locator('[data-act=house]').filter({ hasText: 'Коноша' }).click();
   const s = sheet(page);
@@ -140,7 +140,7 @@ test('дом отдыха со своим минимальным отдыхом'
   await waitNoLayers(page);
   assert.match(await text(page, '[data-act=house]'), /5 ч/);
   await tab(page, 'home');
-  assert.match(await text(page, '.rest-banner'), /до сегодня, 15:00/);
+  assert.match(await text(page, '.rest-banner'), /до 15:00/);
   await context.close();
 });
 

@@ -46,7 +46,8 @@ export function renderDocs() {
   if (docState.folder && !S.files.some((f) => f.id === docState.folder)) docState.folder = null;
   const path = pathOf(docState.folder);
   const items = children(docState.folder).sort((a, b) => (a.kind === b.kind ? a.name.localeCompare(b.name, 'ru') : a.kind === 'folder' ? -1 : 1));
-  const crumbs = `<nav class="crumbs" aria-label="Путь">
+  // 2.54.5: в корне подписи «Документы» нет — заголовок экрана уже это говорит
+  const crumbs = !path.length ? '' : `<nav class="crumbs" aria-label="Путь">
     ${path.length ? `<button data-act="doc-go" data-id="">Документы</button>` : '<span class="cur">Документы</span>'}
     ${path.map((p, i) => `<span>/</span>${i === path.length - 1 ? `<span class="cur">${esc(p.name)}</span>` : `<button data-act="doc-go" data-id="${esc(p.id)}">${esc(p.name)}</button>`}`).join('')}
   </nav>`;

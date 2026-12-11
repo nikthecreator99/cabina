@@ -114,7 +114,7 @@ test('отвлечение уменьшает норму и открываетс
   await waitNoLayers(page);
   const hero = await text(page, '.hero');
   assert.match(hero, /Норма: 165 ч\s+На 20 октября — 99 ч/);
-  assert.match(hero, /179 ч по календарю − 14 ч отвлечений/);
+  assert.doesNotMatch(hero, /по календарю/); // 2.54.5: формулы под часами нет — отвлечения строкой внизу
   assert.match(await text(page, '.hero-lines'), /Отпуск:\s*−14 ч/);
   assert.equal(await text(page, '[data-act=absences] .count'), '1');
   // теперь кнопка открывает список; пересечение с существующим отвлечением не сохраняется
@@ -268,7 +268,7 @@ test('статус отдыха в пункте оборота на главно
   const { context, page } = await openApp(env);
   await seed(page, { trips: [{ id: 'a', start: '2026-10-20T04:00', end: '2026-10-20T10:00' }] });
   const b = await text(page, '.rest-banner');
-  assert.match(b, /Отдых в пункте оборота · до сегодня, 13:00/); // 2.47: минимум по умолчанию — 3 ч (п. 45 приказа № 339)
+  assert.match(b, /Отдых в пункте оборота · до 13:00/); // 2.47: минимум по умолчанию — 3 ч (п. 45 приказа № 339)
   assert.match(b, /Осталось 1 ч 00 мин/);
   await context.close();
 });

@@ -32,7 +32,7 @@ test('«Ещё» → «Помощь»: вопросы по группам, от�
   assert.match(await text(page, '#extra-help'), /Помощь и поддержка\s+Спросите своими словами/);
   await page.locator('#extra-help').click();
   await page.waitForSelector('#help-q');
-  assert.match(await text(page, '.page-head'), /Помощь и поддержка/);
+  assert.match(await text(page, '.page-head'), /Помощь/); // 2.54.5: заголовок короче, строка в «Ещё» прежняя
   assert.equal(await page.locator('details.faq').count(), shownCount(), 'аккаунт есть в приложении — видны все вопросы (кроме групп без входа)');
   assert.match(await text(page, '.screen'), /Поездки[\s\S]*Отдых[\s\S]*Часы и заработок[\s\S]*Отвлечения[\s\S]*Данные и безопасность[\s\S]*Аккаунт и коллеги[\s\S]*Прочее/i);
   assert.match(await text(page, '.screen'), /ориентировочные[\s\S]*только в этом телефоне/);
