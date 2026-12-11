@@ -11,7 +11,7 @@ import { session, rpc, rpcOpen, errorText } from './auth.js';
 import { ensureConsent } from './colleagues.js';
 import { adminOk } from './avatar-edit.js';
 import { REACTIONS, NEWS_TITLE_MAX, NEWS_BODY_MAX, NEWS_PAGE, cleanFeed, cleanNews, newsId, oneLine, cleanBody, cleanLink,
-  bodyHtml, linkLabel, newsDate, shareUrl, shareText, countText } from './news-core.js';
+  bodyHtml, linkLabel, newsDate, shareUrl, shareText, countText, PHOTO_MAX, photoSrc, photoHtml } from './news-core.js';
 
 const SEEN_KEY = 'cabina-news-seen';
 const N = { list: null, at: 0, err: '', loading: null, more: false, busy: false, fresh: new Set() };
@@ -27,6 +27,7 @@ export function newsError(r) {
   if (notReady(r)) return 'Новости на сервере ещё не включены.';
   const m = msgOf(r);
   if (/cabina: not found/.test(m)) return 'Новость не найдена — возможно, её уже удалили.';
+  if (/cabina: bad photo/.test(m)) return 'Фото не подошло. Выберите другое (JPEG, PNG или снимок с камеры).';
   if (/cabina: empty/.test(m)) return 'Напишите заголовок (от 3 знаков) и текст новости.';
   if (/consent required/.test(m)) return 'Сначала примите новую редакцию согласия.';
   return errorText(r);
@@ -87,6 +88,55 @@ export function newsRowHtml() {
     <div class="grow"><div class="t1">Новости CABINA</div><div class="t2${fresh ? ' news-new' : ''}">${esc(sub)}</div></div>${fresh ? '<span class="bell-dot news-dot" aria-hidden="true"></span>' : ''}${small(I.right, 18)}</button>`;
 }
 
+// ---------------------------------------------------------------- фото (11.12.2026, просьба Никиты)
+// Фото приходит отдельно от ленты (лента остаётся лёгкой) и хранится только в памяти, пока открыто приложение.
+const PH = new Map(); // `${id}:${версия}` → data:-адрес ('' — не загрузилось)
+const phKey = (n) => `${n.id}:${n.photo}`;
+async function loadPhoto(n) {
+  const key = phKey(n);
+  if (PH.has(key)) return;
+  PH.set(key, null);
+  const r = await rpcOpen('news_photo', { p_id: n.id });
+  const src = r?.ok ? photoSrc(r.data) : '';
+  if (!r?.ok) PH.delete(key); else PH.set(key, src);
+  for (const box of document.querySelectorAll(`.news-photo-box[data-ph="${key}"]`)) {
+    if (src) { box.innerHTML = photoHtml(src, n.title); box.classList.remove('wait'); } else if (r?.ok) box.remove();
+  }
+}
+function photoBoxHtml(n) {
+  if (!n.photo) return '';
+  const src = PH.get(phKey(n));
+  if (src === '') return '';
+  if (!src) queueMicrotask(() => loadPhoto(n));
+  return `<div class="news-photo-box${src ? '' : ' wait'}" data-ph="${esc(phKey(n))}">${src ? photoHtml(src, n.title) : ''}</div>`;
+}
+
+// Снимок из телефона → JPEG не больше PHOTO_MAX, перерисованный заново: EXIF (место съёмки, модель телефона) не уходит
+async function photoFromFile(file) {
+  if (!file || !/^image\//.test(file.type || 'image/')) throw new Error('type');
+  const url = URL.createObjectURL(file);
+  try {
+    const img = await new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = url; });
+    for (const side of [1600, 1280, 1024, 800, 640]) {
+      const k = Math.min(1, side / Math.max(img.naturalWidth, img.naturalHeight));
+      const c = document.createElement('canvas');
+      c.width = Math.max(1, Math.round(img.naturalWidth * k));
+      c.height = Math.max(1, Math.round(img.naturalHeight * k));
+      const g = c.getContext('2d');
+      g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); // у PNG с прозрачностью — белый фон
+      g.drawImage(img, 0, 0, c.width, c.height);
+      for (const q of [0.85, 0.75, 0.65]) {
+        const blob = await new Promise((ok) => c.toBlob(ok, 'image/jpeg', q));
+        if (blob && blob.size <= PHOTO_MAX && blob.size >= 1000) {
+          const b64 = await new Promise((ok, no) => { const fr = new FileReader(); fr.onload = () => ok(String(fr.result).split(',')[1] || ''); fr.onerror = no; fr.readAsDataURL(blob); });
+          return b64;
+        }
+      }
+    }
+    throw new Error('size');
+  } finally { URL.revokeObjectURL(url); }
+}
+
 // ---------------------------------------------------------------- экран
 function reactHtml(n) {
   return `<div class="news-reacts" role="group" aria-label="Реакции">${REACTIONS.map((r) => {
@@ -104,6 +154,7 @@ function itemHtml(n, admin) {
       ${admin ? `<button class="icon-btn" data-act="news-edit" data-id="${esc(n.id)}" aria-label="Изменить новость">${small(I.edit, 18)}</button>
         <button class="icon-btn" data-act="news-del" data-id="${esc(n.id)}" aria-label="Удалить новость">${small(I.trash, 18)}</button>` : ''}</header>
     <h2 class="news-title">${esc(n.title)}</h2>
+    ${photoBoxHtml(n)}
     <div class="news-body">${bodyHtml(n.body)}</div>
     ${src}
     <div class="news-foot">${reactHtml(n)}<button class="icon-btn news-share" data-act="news-share" data-id="${esc(n.id)}" aria-label="Переслать новость">${small(I.share, 20)}</button></div>
@@ -179,12 +230,19 @@ async function share(id) {
   catch { toast(url, { ms: 8000 }); }
 }
 
-// Окно новости для администратора: заголовок, текст, ссылка на источник → {title, body, link} или undefined
-function formSheet({ title = '', body = '', link = '', ok, head }) {
+// Окно новости для администратора: заголовок, фото, текст, ссылка на источник → {title, body, link, photo} или undefined.
+// photo: undefined — фото не трогали, null — убрать, строка — новое фото (JPEG в base64)
+function formSheet({ title = '', body = '', link = '', ok, head, photoSrc: had = '' }) {
   return new Promise((resolve) => {
     let result;
+    let photo; // undefined — как было
+    let shown = had;
     const el = openLayer(sheet({ title: head, tall: true, body: `
       <div class="field"><label for="nw-title">Заголовок</label><input class="input" id="nw-title" maxlength="${NEWS_TITLE_MAX}" value="${esc(title)}" placeholder="Например: Индексация с 1 января" autocomplete="off"></div>
+      <div class="field"><span class="label">Фото <span class="opt">необязательно</span></span>
+        <div class="nw-photo" id="nw-photo"></div>
+        <div class="nw-pick-row"><label class="btn btn-plain nw-pick" id="nw-pick-l"><input type="file" accept="image/*" id="nw-pick" hidden>${small(I.image, 18)} <span id="nw-pick-t">Добавить фото</span></label></div>
+        <span class="hint">Без людей крупным планом, номеров локомотивов и поездов, документов «ДСП». Место съёмки из фото не уходит.</span></div>
       <div class="field"><label for="nw-body">Текст</label><textarea class="input idea-text" id="nw-body" rows="8" maxlength="${NEWS_BODY_MAX}" placeholder="Коротко и по делу. Пустая строка — новый абзац.">${esc(body)}</textarea>
         <span class="idea-count hint" id="nw-count" aria-live="polite">${body.length} / ${NEWS_BODY_MAX}</span></div>
       <div class="field"><label for="nw-link">Ссылка на источник <span class="opt">необязательно</span></label><input class="input" id="nw-link" inputmode="url" maxlength="300" value="${esc(link)}" placeholder="https://…" autocomplete="off"></div>
@@ -194,12 +252,29 @@ function formSheet({ title = '', body = '', link = '', ok, head }) {
     const b = el.querySelector('#nw-body');
     const l = el.querySelector('#nw-link');
     b.addEventListener('input', () => { el.querySelector('#nw-count').textContent = `${b.value.length} / ${NEWS_BODY_MAX}`; });
+    const box = el.querySelector('#nw-photo');
+    const drawPhoto = () => {
+      box.innerHTML = shown ? `${photoHtml(shown)}<button type="button" class="btn btn-plain nw-unphoto" id="nw-unphoto">${small(I.trash, 16)} Убрать фото</button>` : '';
+      el.querySelector('#nw-pick-t').textContent = shown ? 'Заменить фото' : 'Добавить фото';
+      box.querySelector('#nw-unphoto')?.addEventListener('click', () => { shown = ''; photo = had ? null : undefined; drawPhoto(); });
+    };
+    drawPhoto();
+    const pick = el.querySelector('#nw-pick');
+    pick.addEventListener('change', async () => {
+      const f = pick.files?.[0];
+      pick.value = '';
+      if (!f) return;
+      try {
+        const b64 = await photoFromFile(f);
+        photo = b64; shown = photoSrc(b64); drawPhoto();
+      } catch { toast('Это фото не получилось открыть. Выберите другое.', { error: true }); }
+    });
     el.querySelector('#nw-ok').addEventListener('click', () => {
       const v = { title: oneLine(t.value, NEWS_TITLE_MAX), body: cleanBody(b.value), link: l.value.trim() };
       if (v.title.length < 3) { toast('Напишите заголовок', { error: true }); t.focus(); return; }
       if (v.body.length < 2) { toast('Напишите текст новости', { error: true }); b.focus(); return; }
       if (v.link && !cleanLink(v.link)) { toast('Ссылка должна начинаться с https://', { error: true }); l.focus(); return; }
-      result = { ...v, link: cleanLink(v.link) };
+      result = { ...v, link: cleanLink(v.link), photo };
       closeLayer(el);
     });
     setTimeout(() => (title ? b : t).focus(), 80);
@@ -227,16 +302,19 @@ export async function newsClick(act, b) {
       const v = await formSheet({ ok: 'Опубликовать', head: 'Новая новость' });
       if (!v) return true;
       if (!(await confirmDialog({ title: 'Опубликовать для всех?', text: 'Новость сразу увидят все в CABINA и по ссылке — от имени «CABINA».', ok: 'Опубликовать', danger: false }))) return true;
-      if (!(await guarded('news_post', { p_title: v.title, p_body: v.body, p_link: v.link || null }))) return true;
-      toast('Новость опубликована');
+      const r = await guarded('news_post', { p_title: v.title, p_body: v.body, p_link: v.link || null });
+      if (!r) return true;
+      if (v.photo && !(await guarded('news_set_photo', { p_id: newsId(r.data), p_photo: v.photo }))) toast('Новость опубликована без фото — добавьте его через «Изменить»', { error: true, ms: 6000 });
+      else toast('Новость опубликована');
       await loadNews({ force: true });
       markNewsSeen();
     } else if (act === 'news-edit') {
       const n = find(id);
       if (!n) return true;
-      const v = await formSheet({ ...n, ok: 'Сохранить', head: 'Изменить новость' });
+      const v = await formSheet({ ...n, photoSrc: n.photo ? PH.get(phKey(n)) || '' : '', ok: 'Сохранить', head: 'Изменить новость' });
       if (!v) return true;
       if (!(await guarded('news_edit', { p_id: id, p_title: v.title, p_body: v.body, p_link: v.link || null }))) return true;
+      if (v.photo !== undefined && !(await guarded('news_set_photo', { p_id: id, p_photo: v.photo }))) return true;
       toast('Новость изменена');
       await loadNews({ force: true });
     } else if (act === 'news-del') {

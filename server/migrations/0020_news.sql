@@ -7,6 +7,9 @@
 --   public.news           — новость: заголовок (до 120 знаков), текст (до 2000, абзацы сохраняются), ссылка на
 --                           открытый источник (только https), даты. Автор не хранится: все новости — от «CABINA».
 --   public.news_reactions — чья реакция и какая на какую новость, время. Одна на человека и новость.
+--   public.news_photos    — фото к новости (одно, 11.12.2026 — просьба Никиты): JPEG до 200 КБ. Телефон администратора
+--                           перерисовывает снимок заново (без EXIF — без места съёмки и модели телефона), сервер проверяет,
+--                           что это JPEG. Отдаётся функцией news_photo (без аккаунта), отдельно от ленты — лента остаётся лёгкой.
 --
 -- Кто что видит. Новости читают все, даже без аккаунта (в них нет персональных данных): функции news_feed и news_one
 -- открыты для anon. Реакции — только числами по каждому значку; кто поставил, не видит никто, в том числе
@@ -42,10 +45,17 @@ create table public.news_reactions (
 );
 create index news_reactions_user on public.news_reactions (user_id);
 
+create table public.news_photos (
+  news_id uuid primary key references public.news (id) on delete cascade,
+  data bytea not null check (octet_length(data) between 1000 and 200000),
+  updated_at timestamptz not null default now()
+);
+alter table public.news_photos enable row level security;
+
 alter table public.news enable row level security;
 alter table public.news_reactions enable row level security;
 -- правил нет — значит, напрямую нельзя ничего; всё через функции ниже
-revoke all on public.news, public.news_reactions from public, anon, authenticated;
+revoke all on public.news, public.news_reactions, public.news_photos from public, anon, authenticated;
 
 -- ---------------------------------------------------------------- служебное
 
@@ -74,7 +84,9 @@ language sql stable security definer set search_path = '' as $$
     'at', n.created_at, 'edited', n.updated_at > n.created_at + interval '1 minute',
     'counts', (select coalesce(jsonb_object_agg(r.kind, r.c), '{}'::jsonb)
                from (select kind, count(*)::int c from public.news_reactions where news_id = n.id group by kind) r),
-    'mine', (select kind from public.news_reactions where news_id = n.id and user_id = u))
+    'mine', (select kind from public.news_reactions where news_id = n.id and user_id = u),
+    -- есть фото — номер его версии (меняется при замене фото: телефон не покажет старое из памяти)
+    'photo', (select floor(extract(epoch from p.updated_at) * 1000)::bigint from public.news_photos p where p.news_id = n.id))
 $$;
 
 -- ---------------------------------------------------------------- для всех (и без аккаунта)
@@ -90,6 +102,12 @@ $$;
 create function public.news_one(p_id uuid) returns jsonb
 language sql stable security definer set search_path = '' as $$
   select private.news_json(n, auth.uid()) from public.news n where n.id = p_id
+$$;
+
+-- Фото новости: JPEG в base64 или null
+create function public.news_photo(p_id uuid) returns text
+language sql stable security definer set search_path = '' as $$
+  select translate(encode(data, 'base64'), E'\n', '') from public.news_photos where news_id = p_id
 $$;
 
 -- ---------------------------------------------------------------- реакции (с аккаунтом и согласием)
@@ -141,6 +159,28 @@ begin
   if not found then raise exception 'cabina: not found' using errcode = 'P0001'; end if;
 end $$;
 
+-- Поставить (p_photo — JPEG в base64) или убрать (null) фото новости
+create function public.news_set_photo(p_id uuid, p_photo text default null) returns void
+language plpgsql security definer set search_path = '' as $$
+declare
+  d bytea;
+begin
+  if not private.is_admin() then raise exception 'cabina: forbidden' using errcode = '42501'; end if;
+  if not exists (select 1 from public.news where id = p_id) then raise exception 'cabina: not found' using errcode = 'P0001'; end if;
+  if p_photo is null then
+    delete from public.news_photos where news_id = p_id;
+  else
+    if char_length(p_photo) > 270000 or p_photo !~ '^[A-Za-z0-9+/\s]+=*$' then raise exception 'cabina: bad photo' using errcode = 'P0001'; end if;
+    d := decode(p_photo, 'base64');
+    if octet_length(d) not between 1000 and 200000 or substring(d from 1 for 3) <> '\xffd8ff'::bytea then
+      raise exception 'cabina: bad photo' using errcode = 'P0001';
+    end if;
+    insert into public.news_photos (news_id, data) values (p_id, d)
+      on conflict (news_id) do update set data = excluded.data, updated_at = now();
+  end if;
+  update public.news set updated_at = now() where id = p_id and created_at < now() - interval '10 minutes';
+end $$;
+
 -- Удалить новость — вместе со всеми реакциями на неё
 create function public.news_delete(p_id uuid) returns void
 language plpgsql security definer set search_path = '' as $$
@@ -167,12 +207,13 @@ $$;
 
 revoke all on function private.clean_body(text, int), private.clean_link(text), private.news_json(public.news, uuid)
   from public, anon, authenticated;
-revoke all on function public.news_feed(timestamptz), public.news_one(uuid), public.news_react(uuid, text),
+revoke all on function public.news_feed(timestamptz), public.news_one(uuid), public.news_photo(uuid),
+  public.news_set_photo(uuid, text), public.news_react(uuid, text),
   public.news_post(text, text, text), public.news_edit(uuid, text, text, text), public.news_delete(uuid),
   public.export_my_data() from public, anon, authenticated;
 -- читать новости можно без аккаунта: в них нет персональных данных, своя реакция без входа — всегда null
-grant execute on function public.news_feed(timestamptz), public.news_one(uuid) to anon, authenticated;
-grant execute on function public.news_react(uuid, text), public.news_post(text, text, text),
+grant execute on function public.news_feed(timestamptz), public.news_one(uuid), public.news_photo(uuid) to anon, authenticated;
+grant execute on function public.news_set_photo(uuid, text), public.news_react(uuid, text), public.news_post(text, text, text),
   public.news_edit(uuid, text, text, text), public.news_delete(uuid), public.export_my_data() to authenticated;
 
 notify pgrst, 'reload schema';

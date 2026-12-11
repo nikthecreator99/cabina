@@ -159,6 +159,66 @@ test('администратор: написать, предупреждение
   await context.close();
 });
 
+test('фото: администратор добавляет (перерисовано в JPEG, до 180 КБ), видно в ленте и на странице новости, заменить и убрать', async () => {
+  const { context, page, errors } = await openApp(env);
+  const srv = await ready(context, page, { ...NEW, news: [] }, (db) => { db.role = 'admin'; });
+  await tab(page, 'profile');
+  await page.waitForFunction(() => localStorage.getItem('cabina-premium-dev'));
+  // выдуманный снимок 3000×2000 (PNG) — большой, чтобы проверить уменьшение
+  const png = await page.evaluate(() => {
+    const c = document.createElement('canvas'); c.width = 3000; c.height = 2000;
+    const g = c.getContext('2d');
+    for (let i = 0; i < 300; i++) { g.fillStyle = `hsl(${i * 37 % 360} 70% ${30 + i % 40}%)`; g.fillRect((i * 97) % 3000, (i * 53) % 2000, 400, 300); }
+    return c.toDataURL('image/png').split(',')[1];
+  });
+  const file = { name: 'photo.png', mimeType: 'image/png', buffer: Buffer.from(png, 'base64') };
+  await tab(page, 'extra');
+  await page.locator('#extra-news').click();
+  await page.locator('#news-new').click();
+  const sh = top(page);
+  await sh.locator('#nw-title').waitFor();
+  assert.match(await sh.innerText(), /Фото[\s\S]*Добавить фото[\s\S]*Место съёмки из фото не уходит/);
+  await sh.locator('#nw-pick').setInputFiles(file);
+  await sh.locator('#nw-photo .news-photo').waitFor();
+  assert.match(await sh.innerText(), /Заменить фото[\s\S]*/);
+  await shot(page, 'news-form-photo-dark-390');
+  await sh.locator('#nw-title').fill('Новое депо открыто');
+  await sh.locator('#nw-body').fill('Текст новости.');
+  await sh.locator('#nw-ok').click();
+  await top(page).getByRole('button', { name: 'Опубликовать' }).click();
+  await page.locator('.news-item .news-photo').waitFor();
+  const sent = srv.calls('news_set_photo').at(-1).body.p_photo;
+  assert.ok(sent.startsWith('/9j/'), 'уходит JPEG');
+  const bytes = Buffer.from(sent, 'base64');
+  assert.ok(bytes.length <= 180000, `не больше 180 КБ: ${bytes.length}`);
+  assert.ok(!bytes.includes(Buffer.from('Exif')), 'без EXIF');
+  const size = await page.locator('.news-item .news-photo').evaluate((i) => [i.naturalWidth, i.naturalHeight]);
+  assert.ok(Math.max(...size) <= 1600, `уменьшено: ${size}`);
+  await shot(page, 'news-photo-dark-390');
+  const id = srv.db.news[0].id;
+  // страница пересланной новости — с фото
+  const p2 = await context.newPage();
+  await p2.goto(`${env.url}data/news.html?n=${id}`);
+  await p2.locator('#nwp-photo .news-photo').waitFor();
+  await p2.close();
+  // убрать фото
+  await page.locator('[data-act=news-edit]').click();
+  await top(page).locator('#nw-photo .news-photo').waitFor();
+  await top(page).locator('#nw-unphoto').click();
+  assert.equal(await top(page).locator('#nw-photo .news-photo').count(), 0);
+  await top(page).locator('#nw-ok').click();
+  await page.waitForFunction(() => !document.querySelector('.news-item .news-photo-box'));
+  assert.equal(srv.calls('news_set_photo').at(-1).body.p_photo, null);
+  // правка без фото не трогает фото
+  const before = srv.calls('news_set_photo').length;
+  await page.locator('[data-act=news-edit]').click();
+  await top(page).locator('#nw-ok').click();
+  await page.waitForTimeout(300);
+  assert.equal(srv.calls('news_set_photo').length, before);
+  assert.deepEqual(realErrors(errors), []);
+  await context.close();
+});
+
 test('страница пересланной новости: новость, что такое CABINA, кнопка; на iPhone — «На экран „Домой“»; нет новости — честно', async () => {
   const { context, page, errors } = await openApp(env);
   await mockServer(context, { news: NEWS() });

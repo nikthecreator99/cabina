@@ -79,10 +79,11 @@ export async function mockServer(context, init = {}) {
       const signed = !!h.authorization;
       const view = (n) => ({ id: n.id, title: n.title, body: n.body, link: n.link || null, at: n.at, edited: !!n.edited,
         counts: Object.values(n.reacts || {}).reduce((c, k) => ({ ...c, [k]: (c[k] || 0) + 1 }), { ...(n.counts || {}) }),
-        mine: signed ? n.reacts?.[ME] || null : null });
+        mine: signed ? n.reacts?.[ME] || null : null, photo: n.photo ? n.photoV || 1 : null });
       const list = () => [...db.news].sort((a, b) => b.at.localeCompare(a.at));
       if (rpc === 'news_feed') return send(200, list().filter((n) => !body?.p_before || n.at < body.p_before).slice(0, 30).map(view));
       if (rpc === 'news_one') { const n = db.news.find((x) => x.id === body.p_id); return send(200, n ? view(n) : null); }
+      if (rpc === 'news_photo') { const n = db.news.find((x) => x.id === body.p_id); return send(200, n?.photo || null); }
       if (!signed) return send(401, { code: '42501', message: 'permission denied' });
       if (rpc === 'news_react') {
         if (!main()) return fail('consent required');
@@ -95,6 +96,13 @@ export async function mockServer(context, init = {}) {
       if (db.role !== 'admin') return send(403, { code: '42501', message: 'cabina: forbidden' });
       if (rpc === 'news_post') { const id = uuid(); db.news.push({ id, title: body.p_title, body: body.p_body, link: body.p_link, at: new Date(Date.parse(NOW) + seq * 1000).toISOString() }); return send(200, id); }
       if (rpc === 'news_edit') { const n = db.news.find((x) => x.id === body.p_id); if (!n) return fail('not found'); Object.assign(n, { title: body.p_title, body: body.p_body, link: body.p_link, edited: true }); return send(204); }
+      if (rpc === 'news_set_photo') {
+        const n = db.news.find((x) => x.id === body.p_id);
+        if (!n) return fail('not found');
+        if (body.p_photo && !String(body.p_photo).startsWith('/9j/')) return fail('bad photo');
+        n.photo = body.p_photo || null; n.photoV = (n.photoV || 0) + 1;
+        return send(204);
+      }
       if (rpc === 'news_delete') { db.news = db.news.filter((x) => x.id !== body.p_id); return send(204); }
     }
     // «Семья»: телефон близкого (без входа)

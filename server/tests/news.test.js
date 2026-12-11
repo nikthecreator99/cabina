@@ -134,3 +134,29 @@ test('лента: новые сверху, по 30, «показать ещё» 
   assert.ok(more.length > 0 && more.every((x) => x.at < first.at(-1).at));
   assert.ok(adm);
 });
+
+test('фото новости: ставит только администратор, только JPEG до 200 КБ, читать можно без аккаунта, стирается с новостью', () => {
+  const adm = account({ admin: true });
+  const me = account();
+  const id = post(adm, 'Новость с фото', 'Текст');
+  // выдуманный «JPEG»: метка начала FF D8 FF и 2000 байт
+  const jpeg = Buffer.concat([Buffer.from([0xff, 0xd8, 0xff, 0xe0]), Buffer.alloc(1996, 7)]).toString('base64');
+  fails(`select public.news_set_photo('${id}', '${jpeg}')`, me, /forbidden/);
+  fails(`select public.news_set_photo('${id}', '${jpeg}')`, 'anon', /permission denied/);
+  fails(`select public.news_set_photo('${id}', '${Buffer.alloc(2000, 1).toString('base64')}')`, adm, /bad photo/);
+  fails(`select public.news_set_photo('${id}', '${Buffer.concat([Buffer.from([0xff, 0xd8, 0xff]), Buffer.alloc(210000)]).toString('base64')}')`, adm, /bad photo/);
+  fails(`select public.news_set_photo('${id}', 'не base64 <svg>')`, adm, /bad photo/);
+  fails(`select public.news_set_photo(gen_random_uuid(), '${jpeg}')`, adm, /not found/);
+  assert.equal(json(`select public.news_one('${id}')`, 'anon').photo, null);
+  q(`select public.news_set_photo('${id}', '${jpeg}')`, adm);
+  const one = json(`select public.news_one('${id}')`, 'anon');
+  assert.ok(Number.isInteger(one.photo) && one.photo > 0, 'в новости — номер версии фото');
+  assert.equal(one.edited, false, 'фото сразу после публикации — не «изменено»');
+  assert.equal(q(`select public.news_photo('${id}')`, 'anon')[0].replace(/\s/g, ''), jpeg);
+  fails('select count(*) from public.news_photos', me, /permission denied/);
+  q(`select public.news_set_photo('${id}', null)`, adm);
+  assert.equal(json(`select public.news_one('${id}')`, me).photo, null);
+  q(`select public.news_set_photo('${id}', '${jpeg}')`, adm);
+  q(`select public.news_delete('${id}')`, adm);
+  assert.equal(Number(q(`select count(*) from public.news_photos where news_id = '${id}'`)[0]), 0);
+});

@@ -8,6 +8,7 @@ import { esc } from './ui.js';
 export const NEWS_TITLE_MAX = 120;
 export const NEWS_BODY_MAX = 2000;
 export const NEWS_LINK_MAX = 300;
+export const PHOTO_MAX = 180000; // фото новости, байт JPEG (сервер принимает до 200 000; запрос к базе — до 256 КБ)
 export const NEWS_PAGE = 30; // сколько новостей сервер отдаёт за раз
 export const SITE = 'https://cabina-app.ru/';
 // Ссылка на CABINA в RuStore — пустая, пока приложения там нет (кнопка «Скачать в RuStore» не показывается)
@@ -53,8 +54,16 @@ export function cleanNews(x) {
   if (!id || !title || !body || at == null) return null;
   const c = x.counts && typeof x.counts === 'object' ? x.counts : {};
   const counts = Object.fromEntries(REACTIONS.map((r) => [r.k, count(c[r.k])]));
-  return { id, title, body, link: cleanLink(x.link), at, iso: String(x.at), edited: x.edited === true, counts, mine: KINDS.has(x.mine) ? x.mine : null };
+  const photo = Number.isSafeInteger(x.photo) && x.photo > 0 ? x.photo : 0; // есть фото — номер его версии
+  return { id, title, body, link: cleanLink(x.link), at, iso: String(x.at), edited: x.edited === true, counts, mine: KINDS.has(x.mine) ? x.mine : null, photo };
 }
+
+// Фото с сервера — непроверенное: только JPEG (base64 начинается с «/9j/»), иначе не показываем
+export function photoSrc(b64) {
+  const s = typeof b64 === 'string' ? b64.replace(/\s+/g, '') : '';
+  return s.length <= 270000 && s.startsWith('/9j/') && /^[A-Za-z0-9+/]+=*$/.test(s) ? `data:image/jpeg;base64,${s}` : '';
+}
+export const photoHtml = (src, alt = '') => (src ? `<img class="news-photo" src="${esc(src)}" alt="${esc(alt)}" decoding="async">` : '');
 export const cleanFeed = (rows) => {
   const seen = new Set();
   return (Array.isArray(rows) ? rows : []).map(cleanNews).filter((n) => n && !seen.has(n.id) && seen.add(n.id)).slice(0, 500);
