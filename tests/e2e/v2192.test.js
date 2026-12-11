@@ -43,7 +43,8 @@ test('профиль: ✎ у имени вместо большой кнопки
   assert.deepEqual(await page.locator('#pr-edit').evaluate((b) => [b.offsetWidth, b.offsetHeight]), [38, 38], 'на значок легко попасть');
   // порядок: карточка → награды → «Найти коллегу» → «Мои коллеги»; рекордов в профиле нет
   // 2.22 (пример Никиты): карточка → «Коллеги» → «Награды»
-  assert.match(await text(page, ".screen"), /Иван Тестовый[\s\S]*Коллеги[\s\S]*Найти[\s\S]*Мои коллеги[\s\S]*Награды/i);
+  // 11.12.2026 (новый Профиль): карточка → «Найти» → плитки «Коллеги», «Награды»
+  assert.match(await text(page, ".screen"), /Иван Тестовый[\s\S]*Найти[\s\S]*Коллеги[\s\S]*Награды/i);
   assert.equal((await text(page, '#col-find')).trim(), 'Найти', 'с 2.21.2 — снова просто «Найти» (просьба Никиты)');
   assert.equal(await page.locator('#pr-records').count(), 0);
   assert.ok((await box(page, '#col-find')).y < (await box(page, '#col-entry')).y);
@@ -70,7 +71,7 @@ test('профиль: ✎ у имени вместо большой кнопки
   assert.match(await text(page, '.page-head'), /Найти коллегу/);
   await page.locator('[data-act=back]').click();
   // рекорды — на экране наград
-  await page.locator('#pr-awards .aw-strip').click();
+  await page.locator('#pr-awards').click();
   await page.locator('#aw-rec-row').click();
   await page.waitForSelector('#aw-records');
   assert.deepEqual(realErrors(errors), []);

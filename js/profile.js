@@ -11,7 +11,6 @@ import { careerOf, careerSub, totalTenure, tenureText } from './career.js';
 import { normPhone } from './phones.js';
 import { avatarSvg, normalizeAvatar } from './avatar.js';
 import { hasAvatar, avatarRights } from './avatar-edit.js';
-import { awardsStripHtml } from './awards.js';
 import { isGuest } from './auth.js';
 import { guestProfileHtml } from './guest.js';
 import { plusProfileHtml } from './plus-tag.js';
@@ -105,8 +104,12 @@ function statusHtml(st) {
 // 2.22 (пример Никиты): персонаж слева, справа имя с ✎, должность, депо и стаж, телефон; статус — во всю ширину карточки.
 // Ниже — «Коллеги» и «Награды». Строки «Приватность профиля» с 2.21.2 нет (просьба Никиты: она есть в Настройках).
 // 2.26: без аккаунта — профиль гостя (guest.js): что даёт аккаунт и кнопки «Зарегистрироваться» / «Войти».
-export function renderProfile(colleagues = '', bell = '', news = '') {
-  if (isGuest()) return guestProfileHtml(news);
+// 11.12.2026 (Никита: «пересобери профиль», вариант Claude): шапка компактнее, «Найти», плитки 2×2 (новости, коллеги,
+// группы, награды) — всё главное на одном экране; ниже Плюс и остальное (семья). Части собирает app.js (без круговых импортов).
+export function renderProfile({ find = '', tiles = [], rest = '' } = {}, bell = '') {
+  const grid = tiles.filter(Boolean);
+  const tilesHtml = grid.length ? `<div class="pr-tiles" id="pr-tiles">${grid.join('')}</div>` : '';
+  if (isGuest()) return guestProfileHtml(tilesHtml);
   const p = S.profile;
   const st = profileStatus();
   const t = totalTenure(careerOf(p));
@@ -115,7 +118,7 @@ export function renderProfile(colleagues = '', bell = '', news = '') {
     p.phone && `<div class="profile-sub pr-phone">${small(I.call, 16)} <span class="nw">${esc(p.phone)}</span></div>`].filter(Boolean).join('');
   return `${pageHead('Профиль', { right: `${bell}<button class="icon-btn" data-act="go" data-page="settings" aria-label="Настройки">${I.gear}</button>` })}
     <div class="pr-page">
-    <section class="profile-card pr-card">
+    <section class="profile-card pr-card pr-compact">
       <div class="pr-top">
         <button class="avatar view big" data-act="av-open" aria-label="${hasAvatar(p) ? 'Изменить персонажа' : 'Создать персонажа'}">${avatarHtml(p, 132)}</button>
         <div class="pr-info">
@@ -125,10 +128,10 @@ export function renderProfile(colleagues = '', bell = '', news = '') {
       </div>
       ${st ? statusHtml(st) : ''}
     </section>
+    ${find}
+    ${tilesHtml}
     ${plusProfileHtml()}
-    ${news}
-    ${colleagues}
-    ${awardsStripHtml()}
+    ${rest ? `<div class="panel" id="pr-more">${rest}</div>` : ''}
     </div>`;
 }
 

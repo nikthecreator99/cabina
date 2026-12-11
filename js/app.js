@@ -37,22 +37,22 @@ import { openRemind, restRemindKind } from './remind.js';
 import { renderAccount, accountClick, accountSubmit, accountEnter, accountRedirect, setAccountVersion, accountRowHtml, startSignup, startAccount } from './account.js';
 import { guestLockHtml } from './guest.js';
 import { consumeAuthRedirect, touch, session, inviteFromHash, rememberInvite, isGuest } from './auth.js';
-import { initColleagues, colleaguesHtml, renderTeam, teamReset, renderColleagues, colleaguesClick, colleaguesSubmit, colleaguesInput, colleaguesTick, colleaguesWake, myDataHtml,
+import { initColleagues, colleaguesHtml, colFindHtml, colTileHtml, renderTeam, teamReset, renderColleagues, colleaguesClick, colleaguesSubmit, colleaguesInput, colleaguesTick, colleaguesWake, myDataHtml,
   colleaguesAccountHtml, renderPrivacy, loadColleagues, colleaguesError, openShowMe, colNotesAll, notesUseful } from './colleagues.js';
 import { initPull, pullDemo, PULL_STYLES, pullStyle } from './pull.js';
 import { legalReady, policyHtml, APP_URL, GROUPS_LIVE, SIGNUP_OPEN } from './legal.js';
-import { renderAwards, renderRecords, openAward, awardSnapshot, awardNews, celebrate, grantAccountAward } from './awards.js';
+import { renderAwards, renderRecords, openAward, awardSnapshot, awardNews, celebrate, grantAccountAward, awardsTileHtml } from './awards.js';
 import { openShareSheet, checkShareHash, shareable } from './share.js';
 import { checkDepotHash } from './depot.js';
 import { openTableExport, importTableFile } from './table.js';
 import { importBlocknotFile } from './blocknot.js';
 import { renderHelp, helpListHtml } from './help.js';
-import { groupsRowHtml, renderGroups, renderGroup, groupsClick, groupsInput, groupsReset, groupFromHash, joinByCode } from './groups.js';
+import { groupsRowHtml, groupsTileHtml, renderGroups, renderGroup, groupsClick, groupsInput, groupsReset, groupFromHash, joinByCode } from './groups.js';
 import { renderFamily, familyRowHtml, familyProfileRowHtml, familyClick } from './family.js';
 import { initInvites, renderInvites, invitesClick, loadInvites, signupNagHtml, nagClick } from './invites.js';
 import { initIdeas, renderIdeas, ideasClick, ideasInput, loadIdeas, ideasRowHtml, checkAdminIdeas } from './ideas.js';
 import { initNotices, bellHtml, renderNotices, noticesEnter, noticesClick, noticeCount } from './notices.js';
-import { initNews, renderNews, newsEnter, newsClick, loadNews, newsCardHtml, newsRowHtml, newsUnseen } from './news.js';
+import { initNews, renderNews, newsEnter, newsClick, loadNews, newsTileHtml, newsRowHtml, newsUnseen } from './news.js';
 import { initSupport, renderSupport, supportEnter, supportClick, supportRowHtml, loadSupport, checkAdminSupport } from './support.js';
 import { initLearn, renderLearn, renderLearnRoad, renderLearnModules, renderLearnMe, learnClick, learnAfter, learnResume, streakNagHtml, streakNudgeNow, streakClick } from './learn.js';
 
@@ -733,7 +733,7 @@ function render({ still = false } = {}) {
   else if (V.tab === 'home') renderHome();
   else if (V.tab === 'extra') { app.innerHTML = `<div class="screen">${renderExtra()}</div>`; if (V.extra === 'docs') hydrateThumbs(app); if (V.extra === 'vu45') bindVu45(); }
   else if (V.tab === 'learn') app.innerHTML = `<div class="screen lr-hub">${renderLearn()}</div>`; // «Обучение» — своя вкладка (2.23.0)
-  else app.innerHTML = `<div class="screen">${renderProfile(colleaguesHtml(groupsRowHtml() + familyProfileRowHtml()), bellHtml(), newsCardHtml())}</div>`;
+  else app.innerHTML = `<div class="screen">${renderProfile({ find: colFindHtml(), tiles: [newsTileHtml(), colTileHtml(), groupsTileHtml(), awardsTileHtml()], rest: familyProfileRowHtml() }, bellHtml())}</div>`;
   pokeNotices(!p && V.tab === 'profile');
   learnAfter(p, V.tab, still);
   renderTabbar();

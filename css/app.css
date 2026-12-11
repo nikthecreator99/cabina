@@ -3109,3 +3109,37 @@ button.av-order { width: 100%; font: inherit; font-weight: 700; text-align: left
 .news-new { color: var(--accent); font-weight: 700; }
 #extra-news { position: relative; }
 .news-dot { position: static; min-width: 10px; width: 10px; height: 10px; padding: 0; border: 0; flex: none; }
+
+/* 11.12.2026 — новый Профиль: компактная шапка и плитки 2×2 (новости, коллеги, группы, награды) */
+.pr-compact { gap: 10px; padding: 14px; }
+.pr-compact .avatar.big { width: 80px; height: 80px; }
+.pr-compact .pr-top { gap: 12px; }
+.pr-compact .pr-status { padding: 7px 12px; border-radius: 14px; flex-direction: row; flex-wrap: wrap; justify-content: center; gap: 2px 8px; font-size: calc(15px * var(--fs)); }
+.pr-tiles { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.pr-tiles > .pr-tile:last-child:nth-child(odd) { grid-column: span 2; }
+.pr-tile { position: relative; display: flex; flex-direction: column; align-items: flex-start; gap: 2px; min-width: 0; min-height: 112px; padding: 12px 14px 14px;
+  background: var(--card-solid); border: 1px solid var(--line); border-radius: var(--r-md); color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.pr-tile:active { transform: scale(.98); }
+.pr-tile-ico { display: flex; height: 44px; align-items: center; margin-bottom: 6px; }
+.pr-tile-ico .ico { margin: 0; }
+.pr-tile-ico .news-logo { width: 40px; height: 40px; border-radius: 11px; display: block; }
+.pr-tile-aw { display: block; width: 44px; height: 44px; }
+.pr-tile-aw svg, .pr-tile-aw img { width: 44px; height: 44px; display: block; }
+.pr-tile-aw.locked { opacity: .45; filter: grayscale(1); }
+.pr-tile-t { font-weight: 800; font-size: calc(17px * var(--fs)); line-height: 1.2; max-width: 100%; overflow-wrap: anywhere; }
+.pr-tile-s { color: var(--text-2); font-size: calc(14px * var(--fs)); line-height: 1.3; max-width: 100%; overflow-wrap: anywhere; }
+.pr-tile-badge.col-badge, .pr-tile-badge.news-dot { position: absolute; top: 12px; right: 12px; margin: 0; }
+.pr-tile-badge.news-dot { width: 12px; height: 12px; min-width: 12px; }
+.pr-tile .ico { width: 44px; height: 44px; border-radius: 13px; display: grid; place-items: center; background: var(--card-2); color: var(--c, var(--text-2)); flex: none; }
+.pr-tile .ico svg { width: 24px; height: 24px; }
+.pr-tile-badge.news-dot { position: absolute; }
+/* узкий экран или крупный текст: шапка ещё компактнее, имя не рвётся по буквам */
+.pr-compact .profile-name > span { overflow-wrap: break-word; word-break: normal; hyphens: auto; }
+@media (max-width: 380px) {
+  .pr-compact .avatar.big { width: 64px; height: 64px; }
+  .pr-compact { padding: 12px; }
+  .pr-tile { min-height: 96px; padding: 10px 12px 12px; }
+  .pr-tile-ico, .pr-tile .ico, .pr-tile-aw, .pr-tile-aw svg, .pr-tile-aw img { width: 38px; height: 38px; }
+  .pr-tile-ico { height: 38px; width: auto; margin-bottom: 4px; }
+  .pr-tile-ico .news-logo { width: 36px; height: 36px; }
+}

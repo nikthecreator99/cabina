@@ -103,7 +103,7 @@ test('награда «Своя бригада»: со днём в телефо�
   await page.evaluate(async () => { await (await import('./js/store.js')).saveProfile({ groupAward: '2026-10-20' }); });
   await page.locator('.tab[data-tab=profile]').click();
   assert.match(await text(page, '#pr-awards'), /1 из 40/);
-  await page.locator('#pr-awards-all').click();
+  await page.locator('#pr-awards').click();
   await page.waitForSelector('.aw-grid');
   const aw = page.locator('.aw[data-id=group]');
   assert.doesNotMatch(await aw.getAttribute('class'), /locked/);

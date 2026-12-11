@@ -6,7 +6,7 @@ import { S, statsOf, isLive, myPay, routeOf, locoKey, normNum, saveProfile, loco
 import { parseLocal, MIN, DAY, monthKeyOf, dateKeyOf, fmtDur, hasLegs, legsOf } from './calc.js';
 import { isHoliday } from './calendar.js';
 import { heavyCount } from './pay.js';
-import { I, esc, small, pageHead, openLayer, closeLayer, sheet, plural, dayMonth, toast, MONTHS } from './ui.js';
+import { I, esc, small, pageHead, openLayer, closeLayer, sheet, plural, dayMonth, toast, MONTHS, tileHtml } from './ui.js';
 import { isGuest } from './auth.js';
 
 const IRON_MIN = 12 * 60; // «Железная пятая точка»: поездка от 12 часов (согласовано с Никитой)
@@ -308,6 +308,18 @@ export function awardsStripHtml() {
   return `<div class="group" id="pr-awards"><div class="group-title pr-gt"><span>Награды</span><button class="pr-all" data-act="go" data-page="awards" id="pr-awards-all">Все ${n} из ${MEDALS_TOTAL}${small(I.right, 16)}</button></div>
     <button class="panel aw-strip" data-act="go" data-page="awards" aria-label="Все награды: получено ${n} из ${MEDALS_TOTAL}">
       ${shown.map((a) => `<span class="aw-mini ${aw[a.id].tier ? '' : 'locked'}">${pic(a, aw[a.id], 52)}</span>`).join('')}</button></div>`;
+}
+
+// Плитка Профиля (11.12.2026): лучшая полученная награда и «N из 41»
+export function awardsTileHtml() {
+  if (isGuest()) return ''; // гостю наград нет (2.26)
+  const { aw } = computeAwards();
+  const n = medalsOf(aw);
+  if (!S.trips.length && !n) return '';
+  const all = order(aw);
+  const best = all.find((a) => aw[a.id].tier) || all[0];
+  return tileHtml({ id: 'pr-awards', page: 'awards', ico: `<span class="pr-tile-aw${aw[best.id].tier ? '' : ' locked'}">${awardArt(best.id, 44, aw[best.id].tier)}</span>`,
+    title: 'Награды', sub: `${n} из ${MEDALS_TOTAL}`, label: `Награды: получено ${n} из ${MEDALS_TOTAL}` });
 }
 
 // ---- экран «Награды» ----

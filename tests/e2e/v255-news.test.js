@@ -39,7 +39,7 @@ test('без аккаунта: карточка в Профиле, точка н
   assert.equal(await page.locator('#news-card').count(), 0, 'на главной карточки нет (решение Никиты)');
   await tab(page, 'profile');
   await page.locator('#news-card').waitFor();
-  assert.match(await text(page, '#news-card'), /Новости CABINA · новых: 2[\s\S]*Новый модуль ПТЭ/i, 'свежая сверху, разметка — текстом');
+  assert.match(await text(page, '#news-card'), /Новости[\s\S]*Новых: 2/i, 'плитка Профиля (11.12.2026)');
   assert.equal(await page.locator('#news-card .news-dot').count(), 1);
   assert.equal(await page.evaluate(() => window.__x), undefined);
   await shot(page, 'news-card-dark-390');
@@ -68,21 +68,20 @@ test('без аккаунта: карточка в Профиле, точка н
   await page.locator('.screen [data-act=back]').click();
   await tab(page, 'profile');
   await page.locator('#news-card').waitFor();
-  assert.doesNotMatch(await text(page, '#news-card'), /новых/i);
+  assert.match(await text(page, '#news-card'), /Всё прочитано/);
   assert.equal(await page.locator('#news-card .news-dot').count(), 0);
   assert.equal(await page.locator('.tab[data-tab=profile].has-dot').count(), 0);
   assert.deepEqual(realErrors(errors), []);
   await context.close();
 });
 
-test('карточка в Профиле — под плашкой Плюса и ведёт в ленту; старый сервер — ни карточки, ни строки, ни точки', async () => {
+test('плитка «Новости» в Профиле — первая и ведёт в ленту; старый сервер — ни карточки, ни строки, ни точки', async () => {
   const { context, page } = await openApp(env);
   await ready(context, page, { ...NEW, news: NEWS() });
   await tab(page, 'profile');
   await page.locator('#news-card').waitFor();
-  const kids = await page.locator('.pr-page > *').evaluateAll((els) => els.map((e) => e.id || e.className));
-  assert.ok(kids.indexOf('news-card') > kids.findIndex((k) => /pr-card/.test(k)), 'ниже карточки профиля');
-  await page.locator('#news-card .news-card-main').click();
+  assert.equal(await page.locator('#pr-tiles > #news-card:first-child').count(), 1, 'первая плитка');
+  await page.locator('#news-card').click();
   await page.locator('#news-list').waitFor();
   await context.close();
   const b = await openApp(env);
@@ -200,7 +199,7 @@ for (const theme of ['dark', 'light']) {
     await page.locator('#news-card').waitFor();
     assert.ok(await fits(page), 'профиль');
     await shot(page, `news-card-${theme}-320-xl`);
-    await page.locator('#news-card .news-card-main').click();
+    await page.locator('#news-card').click();
     await page.locator('#news-list').waitFor();
     assert.ok(await fits(page), 'лента');
     const r = await page.locator('.news-item').first().locator('.news-r').last().boundingBox();

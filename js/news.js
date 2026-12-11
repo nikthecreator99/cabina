@@ -5,7 +5,7 @@
 // Переслать — системным «Поделиться» телефона: ссылка на страницу новости data/news.html?n=… (через WhatsApp, Telegram, СМС
 // самого человека, не через наш сервер). Сервер — миграция 0020. В телефоне хранится только время последней прочитанной
 // новости (`cabina-news-seen`, для точки «новое») и скрытая карточка на главной — больше ничего.
-import { I, esc, small, pageHead, openLayer, closeLayer, sheet, toast, confirmDialog, layerCount } from './ui.js';
+import { I, esc, small, pageHead, openLayer, closeLayer, sheet, toast, confirmDialog, layerCount, tileHtml } from './ui.js';
 import { legalReady } from './legal.js';
 import { session, rpc, rpcOpen, errorText } from './auth.js';
 import { ensureConsent } from './colleagues.js';
@@ -67,18 +67,14 @@ export function newsUnseen(now = Date.now()) {
 }
 export function markNewsSeen() { if (N.list?.length) setSeen(N.list[0].at); }
 
-// Карточка в Профиле (решение Никиты 10.12.2026: не на главной, а в Профиле + точка на вкладке).
-// Видна, пока новости есть; непрочитанные — «новых: N» и красная точка, открыли ленту — прочитано.
-export function newsCardHtml() {
+// Плитка в Профиле (решения Никиты 10–11.12.2026: не на главной, а в Профиле + точка на вкладке «Профиль»).
+// Видна, пока новости есть; непрочитанные — «Новых: N» и красная точка, открыли ленту — прочитано.
+export function newsTileHtml() {
   if (!newsOn() || (!N.list.length && !adminOk())) return '';
-  const fresh = newsUnseen();
-  const n = fresh[0] || N.list[0];
-  const kick = fresh.length ? `Новости CABINA · новых: ${fresh.length}` : 'Новости CABINA';
-  const title = n ? n.title : 'Написать первую новость';
-  return `<div class="news-card${fresh.length ? ' fresh' : ''}" id="news-card"><button class="news-card-main" data-act="go" data-page="news" aria-label="Новости CABINA${fresh.length ? `, новых: ${fresh.length}` : ''}: ${esc(title)}">
-      <img class="news-logo" src="icons/icon-192.png" alt="" width="40" height="40" decoding="async">
-      <span class="grow"><span class="t2 news-card-kicker">${esc(kick)}</span><span class="t1 news-card-title">${esc(title)}</span></span>
-      ${fresh.length ? '<span class="bell-dot news-dot" aria-hidden="true"></span>' : ''}<span class="chev">${small(I.right, 18)}</span></button></div>`;
+  const fresh = newsUnseen().length;
+  const sub = fresh ? `Новых: ${fresh}` : N.list.length ? 'Всё прочитано' : 'Написать первую';
+  return tileHtml({ id: 'news-card', page: 'news', ico: '<img class="news-logo" src="icons/icon-192.png" alt="" width="40" height="40" decoding="async">',
+    title: 'Новости', sub, badge: fresh ? '<span class="bell-dot news-dot pr-tile-badge" aria-hidden="true"></span>' : '', label: `Новости CABINA${fresh ? `, новых: ${fresh}` : ''}` });
 }
 
 // Строка в «Ещё»

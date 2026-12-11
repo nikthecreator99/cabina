@@ -16,7 +16,7 @@ const fits = (page) => page.evaluate(() => document.documentElement.scrollWidth 
 const award = (page) => page.locator('.aw[data-id=account]');
 async function openAwards(page) {
   await tab(page, 'profile');
-  await page.locator('#pr-awards .aw-strip').click();
+  await page.locator('#pr-awards').click();
   await page.waitForSelector('.aw-grid');
 }
 

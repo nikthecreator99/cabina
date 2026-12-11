@@ -150,6 +150,12 @@ export function dateRange(a, b) {
   if (ay === by) return `${ad} ${MONTHS_SHORT[am - 1]} – ${bd} ${MONTHS_SHORT[bm - 1]}`;
   return `${ad}.${String(am).padStart(2, '0')}.${ay} – ${bd}.${String(bm).padStart(2, '0')}.${by}`;
 }
+// Плитка Профиля (11.12.2026, новый Профиль): значок, название, строка, необязательная метка (число или точка)
+export function tileHtml({ id, page, act = 'go', ico, title, sub = '', badge = '', label }) {
+  return `<button class="pr-tile" id="${id}" data-act="${act}"${page ? ` data-page="${page}"` : ''} aria-label="${esc(label || `${title}${sub ? `: ${sub}` : ''}`)}">
+    <span class="pr-tile-ico">${ico}</span>${badge}<span class="pr-tile-t">${esc(title)}</span>${sub ? `<span class="pr-tile-s">${esc(sub)}</span>` : ''}</button>`;
+}
+
 export function plural(n, one, few, many) {
   const a = Math.abs(n) % 100;
   const b = a % 10;

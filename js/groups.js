@@ -10,7 +10,7 @@
 // 2.33 (решения Никиты 12.11.2026): поиск групп по названию. В поиске — только название и картинка (состава и числа участников нет).
 // Администратор сам решает, видна ли группа в поиске (у новой — да, у старых — нет, пока не включит) и открытая ли она:
 // в открытую вступают сразу, в закрытую — по заявке, которую администратор принимает или отклоняет (сервер — шаг 13).
-import { I, esc, small, pageHead, openLayer, closeLayer, sheet, toast, confirmDialog, plural, layerCount } from './ui.js';
+import { I, esc, small, pageHead, openLayer, closeLayer, sheet, toast, confirmDialog, plural, layerCount, tileHtml } from './ui.js';
 import { privacyOf } from './profile.js';
 import { S, saveProfile, nowLocal } from './store.js';
 import { dateKeyOf } from './calc.js';
@@ -76,6 +76,19 @@ export function groupsRowHtml() {
   const badge = k + r;
   return `<button class="row" data-act="go" data-page="groups" id="grp-entry"><span class="ico" style="--c:var(--night)">${I.grid}</span>
     <div class="grow"><div class="t1">Группы</div><div class="t2">${esc(sub)}</div></div>${badge ? `<span class="col-badge" aria-label="Приглашений и заявок: ${badge}">${badge}</span>` : ''}${small(I.right, 18)}</button>`;
+}
+
+export function groupsTileHtml() {
+  if (!legalReady() || !colMine()) return '';
+  const snap = colSnap();
+  if (snap && (!snap.groupsOn || !snap.consent.main)) return '';
+  const n = snap?.groups.length || 0;
+  const k = snap?.groupInvites.length || 0;
+  const r = groupRequestsCount(snap);
+  const sub = !snap ? 'Загружаем…' : n ? `${n} ${plural(n, 'группа', 'группы', 'групп')}` : k ? 'Вас пригласили' : 'Бригада, депо';
+  const badge = k + r;
+  return tileHtml({ id: 'grp-entry', page: 'groups', ico: `<span class="ico" style="--c:var(--night)">${I.grid}</span>`, title: 'Группы', sub,
+    badge: badge ? `<span class="col-badge pr-tile-badge" aria-hidden="true">${badge}</span>` : '', label: `Группы: ${sub}${badge ? `, приглашений и заявок: ${badge}` : ''}` });
 }
 
 // ---------------------------------------------------------------- кто что видит в группе

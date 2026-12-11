@@ -26,9 +26,9 @@ test('без поездок, но с принятой идеей — полос�
     await s.saveProfile({ ideas: { n: 1, days: ['2026-10-20'] } });
   });
   await tab(page, 'profile');
-  await page.waitForSelector('#pr-awards .aw-strip');
-  assert.match(await text(page, '#pr-awards .group-title'), /Награды\s+Все 1 из 40/i);
-  await page.locator('#pr-awards .aw-strip').click();
+  await page.waitForSelector('#pr-awards');
+  assert.match(await text(page, '#pr-awards'), /Награды\s+1 из 40/i); // с 11.12.2026 — плитка
+  await page.locator('#pr-awards').click();
   await page.waitForSelector('.aw-grid');
   assert.doesNotMatch(await page.locator('.aw[data-id=idea]').getAttribute('class'), /locked/);
   assert.deepEqual(errors, []);

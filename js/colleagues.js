@@ -7,7 +7,7 @@
 //   часы (2.31) — только два числа: отработано в этом месяце и итог прошлого; кому — выбирает человек (по умолчанию никому).
 // Номер поезда и локомотива, точное время явки, причина и даты отвлечения, норма, заработок, телефон на сервер не уходят никогда.
 // Всё, что пришло с сервера, — непроверенное: текст только через esc(), персонаж — через normalizeAvatar.
-import { I, esc, small, pageHead, openLayer, closeLayer, sheet, toast, confirmDialog, whenShort, plural, layerCount, MONTHS, MONTHS_GEN, hm } from './ui.js';
+import { I, esc, small, pageHead, openLayer, closeLayer, sheet, toast, confirmDialog, whenShort, plural, layerCount, MONTHS, MONTHS_GEN, hm, tileHtml } from './ui.js';
 import { S, saveProfile, nowLocal, onChange, legEnds, normNum, locoKey } from './store.js';
 import { awardSnapshot, awardNews, celebrate, noteCount } from './awards.js';
 import { DAY, dateKeyOf, monthSummary } from './calc.js';
@@ -955,6 +955,29 @@ export function colleaguesHtml(extra = '') {
     <button class="col-search" data-act="go" data-page="colleagues" id="col-find" aria-label="Найти коллегу">${small(I.search, 20)}<span>Найти</span></button>
     <div class="panel"><button class="row" data-act="go" data-page="team" id="col-entry"><span class="ico" style="--c:var(--ok)">${I.users}</span>
       <div class="grow"><div class="t1">Мои коллеги</div><div class="t2">${esc(sub)}</div></div>${badge}${small(I.right, 18)}</button>${extra}</div></div>`;
+}
+
+// 11.12.2026, новый Профиль: «Найти» — отдельной строкой, «Мои коллеги» — плиткой
+export function colFindHtml() {
+  if (!legalReady() || !mine()) return '';
+  return `<button class="col-search" data-act="go" data-page="colleagues" id="col-find" aria-label="Найти коллегу">${small(I.search, 20)}<span>Найти</span></button>`;
+}
+export function colTileHtml() {
+  if (!legalReady() || !mine()) return '';
+  ensureFresh();
+  const snap = C.snap;
+  let sub = 'Загружаем…'; let badge = '';
+  if (!snap) sub = C.err ? 'Нет связи с сервером' : 'Загружаем…';
+  else if (!snap.consent.main) sub = 'Нужно принять новую редакцию согласия';
+  else {
+    const n = snap.colleagues.length;
+    const onTrip = snap.colleagues.filter((c) => teamGroup(c.status) === 0).length;
+    sub = n ? `${n} ${plural(n, 'коллега', 'коллеги', 'коллег')}${onTrip ? ` · ${onTrip} в пути` : ''}` : 'Найдите коллег по имени';
+    const k = snap.incoming.length;
+    if (k) badge = `<span class="col-badge pr-tile-badge" aria-hidden="true">${k}</span>`;
+  }
+  return tileHtml({ id: 'col-entry', page: 'team', ico: `<span class="ico" style="--c:var(--ok)">${I.users}</span>`, title: 'Коллеги', sub, badge,
+    label: `Мои коллеги: ${sub}${badge ? `, новых предложений: ${snap.incoming.length}` : ''}` });
 }
 
 export function teamReset() { C.teamQ = ''; }

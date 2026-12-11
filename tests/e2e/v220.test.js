@@ -137,7 +137,7 @@ test('засчитанные приглашения: число запомина
   // награда «Наставник», бронза
   await page.locator('[data-act=back]').click();
   await page.locator('[data-act=back]').click();
-  await page.locator('#pr-awards .aw-strip').click();
+  await page.locator('#pr-awards').click();
   await page.waitForSelector('.aw-grid');
   assert.doesNotMatch(await page.locator('.aw[data-id=mentor]').getAttribute('class'), /locked/);
   // фон за 1 — уже открыт (без значка), ушанка за 3 — значок «За 3»; кожанка за 5 (с 2.32.1) — сохранить нельзя, примерить можно
