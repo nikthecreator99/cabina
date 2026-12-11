@@ -145,7 +145,7 @@ export function renderPayslip() {
     ${small(I.upload,20)}${result?'Выбрать другой листок':'Выбрать PDF или фото'}
     <input aria-label="Выбрать PDF или фото" id="ps-files" type="file" accept="application/pdf,image/*" multiple>
   </label>`;
-  const privacy = `<p class="ps-private">${small(I.shield,18)}<span>Файл обрабатывается на устройстве. Перед выбором файла закройте ФИО, табельный номер и реквизиты. Разобранный листок (строки и суммы, без файла и ФИО) сохраняется только в этом телефоне.</span></p>`;
+  const privacy = `<p class="ps-private">${small(I.shield,18)}<span>Файл обрабатывается на устройстве. Перед выбором файла закрасьте ФИО, табельный номер и реквизиты. Разобранный листок (строки и суммы, без файла и ФИО) сохраняется только в этом телефоне.</span></p>`;
   const feedback = '<div role="status" class="hint ps-feedback">'+esc(status||failure)+'</div>';
   const audit = `<section class="panel ps-panel ps-audit">
     <div class="ps-feature"><div class="ps-feature-copy"><h2>Проверить начисления</h2><p>Сверьте начисления, удержания и сумму на руки.</p></div>${slipArt}</div>

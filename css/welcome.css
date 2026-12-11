@@ -299,3 +299,6 @@
 @media (max-height: 640px) { .wl-trp { height: 120px; } .wl-files span { height: 76px; } .wl-ph-scr { height: 100px; } }
 @media (prefers-reduced-motion: reduce) { .wl-cam .wl-qr, .wl-cam-line, .wl-dep-dots i, .wl-dep-got span, .wl-files span, .wl-month i { animation: none; }
   .wl-cam-line { display: none; } .wl-dep-dots i { opacity: .7; } }
+/* 2.54.5: код приглашения в карточке «На экран „Домой“» (iPhone: приложение с экрана «Домой» не видит, что запомнил Safari) */
+.ig-h .ig-code { display: block; margin-top: 6px; padding: 6px 10px; border-radius: 10px; background: var(--card-2); color: var(--text); font-size: calc(14px * var(--fs)); text-wrap: pretty; }
+.ig-h .ig-code b { font-family: var(--font-display); letter-spacing: .04em; overflow-wrap: anywhere; }

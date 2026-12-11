@@ -48,7 +48,7 @@ test('машинист приглашает жену: ссылка один ра
   const { context, page, errors } = await openApp(env);
   const srv = await ready(context, page, { consents: [{ document: CUR, withdrawn_at: null }] });
   await openFamily(page);
-  assert.match(await page.locator('.fam-hero').innerText(), /Аккаунт ей не нужен/);
+  assert.match(await page.locator('.fam-hero').innerText(), /Аккаунт им не нужен/);
   assert.equal(await page.locator('#fam-list').count(), 0);
   assert.ok(await noScrollX(page));
 

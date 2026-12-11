@@ -130,7 +130,11 @@ export function renderTariffs() {
         : `<button class="tr-row" data-act="tr-sec" data-k="${k}" aria-expanded="${open}"><div class="grow"><div class="t1">${title}</div>${sum ? `<div class="t2">${sum}</div>` : ''}</div><span class="tr-chev">${small(I.right, 18)}</span></button>`}
       ${open ? `<div class="tr-body">${body}</div>` : ''}</div>`;
   };
-  const slipCard = avg ? '' : `<div class="panel tr-slip" id="tr-slip">
+  // 2.54.5: ставка уже есть — не большая красная кнопка первой, а тихая строка под разделами («Обновить по расчётному листку»)
+  const slipInput = '<input type="file" id="tr-slip-file" accept="application/pdf,.pdf,image/*" multiple hidden>';
+  const slipRow = avg || !cur ? '' : `<div class="panel tr-slip-row" id="tr-slip"><label class="row"><span class="ico" style="--c:var(--accent)">${I.upload}</span>
+      <div class="grow"><div class="t1">Обновить по расчётному листку</div><div class="t2">Ставка, доплаты и удержания — с листка за месяц</div></div>${small(I.right, 18)}${slipInput}</label></div>`;
+  const slipCard = avg || cur ? '' : `<div class="panel tr-slip" id="tr-slip">
       <div class="tr-slip-k">Быстрее всего</div>
       <div class="tr-slip-t">Заполнить по расчётному листку</div>
       <div class="hint">Ставка, доплаты и удержания — сами, вы только отметите. Листок читается в телефоне и не сохраняется.</div>
@@ -169,6 +173,7 @@ export function renderTariffs() {
         <button class="switch" role="switch" data-act="pay-shift" aria-checked="${cfg.shiftTest}" aria-label="Тестовый режим: оплата по сменам"></button></div>
       <div class="hint">${esc(SHIFT_INFO)} ${cfg.shiftTest ? (cfg.homeShifts.home ? 'Домашняя станция — ' + esc(cfg.homeShifts.home) + '.' : 'Отметьте домашний отдых три раза подряд на одной станции. До подтверждения действует обычный расчёт.') : ''}</div></div>`)}
     </div>
+    ${slipRow}
     <div class="notice">${I.info}<div><b>Расчёт ориентировочный, итог — по вашему расчётному листку.</b> Пустые поля и нули в расчёт не попадают. Ставки хранятся только в этом телефоне.</div></div>`;
 }
 
@@ -265,7 +270,7 @@ export function renderHouses() {
     ${houses.length ? `<div class="panel">${houses.map((h) => `<button class="row" data-act="house" data-key="${esc(h.key)}">
         <span class="ico" style="--c:var(--night)">${I.home2}</span>
         <div class="grow"><div class="t1">${esc(h.name)}</div><div class="t2">${h.count ? `Отдыхали ${h.count} ${plural(h.count, 'раз', 'раза', 'раз')}` : 'Конец участка'}</div></div>
-        <span class="house-min ${h.minRest != null ? 'own' : ''}">${fmtDur(h.minRest ?? gen, { short: true })}${h.minRest != null ? '' : '<small>общий</small>'}</span>${small(I.right, 18)}</button>`).join('')}</div>
+        <span class="house-min ${h.minRest != null ? 'own' : ''}">${h.minRest != null ? '' : 'мин. '}${fmtDur(h.minRest ?? gen, { short: true })}</span>${small(I.right, 18)}</button>`).join('')}</div>
       <div class="hint">Дом отдыха — станция прибытия поездки с отдыхом в пункте оборота. Список собирается сам из ваших поездок и участков.</div>`
       : `<div class="empty"><div class="em-ico">${I.home2}</div><b>Домов отдыха пока нет</b><p>Они появятся сами: дом отдыха — станция прибытия поездки, после которой вы отдыхаете в пункте оборота. Например, поездка «Малошуйка → Сумский Посад» даст дом отдыха «Сумский Посад».</p></div>`}`;
 }

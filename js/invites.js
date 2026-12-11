@@ -152,7 +152,7 @@ export function renderInvites() {
     ${status}
     ${d && d.open.length ? `<div class="group-title">Ждут коллегу <span class="hint">${d.open.length}</span></div><div class="panel" id="inv-open">${d.open.map(openRow).join('')}</div>` : ''}
     <div class="panel inv-sum" id="inv-sum">
-      <div class="row"><span class="ico" style="--c:var(--ok)">${I.users}</span><div class="grow"><div class="t1">Засчитано</div></div><b class="num inv-n">${counted}</b></div>
+      <div class="row"><span class="ico" style="--c:var(--ok)">${I.users}</span><div class="grow"><div class="t1">Засчитано</div></div><b class="num inv-n${counted ? '' : ' zero'}">${counted}</b></div>
       ${d && d.joined > d.counted ? `<div class="row"><div class="grow"><div class="t1">Ещё не засчитаны</div><div class="t2">Ждём подтверждения почты и ${need} ${plural(need, 'дня', 'дня', 'дней')} в CABINA</div></div><b class="num">${d.joined - d.counted}</b></div>` : ''}
     </div>
     <div class="group-title">Вещи для персонажа</div>

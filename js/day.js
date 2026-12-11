@@ -9,6 +9,9 @@ import { dayOffIntervals } from './rest.js';
 import { kindLabel, ABS_TYPES, openTripForm, openAbsenceForm } from './forms.js';
 import { matesOf, matesText } from './mates.js';
 
+// 2.54.5: «12 ч 30 мин» переносится только целыми кусками — на 320 px с крупным текстом два столбика сливались в «12 ч 30 мин5 ч 20 мин»
+const dur = (m) => fmtDur(m).split(' ').reduce((a, w, i, all) => (i % 2 ? a : [...a, `<span class="nw">${w} ${all[i + 1] || ''}</span>`]), []).join(' ');
+
 const dayStart = (key) => parseLocal(`${key}T00:00`);
 
 // Поездки, рабочее время которых задевает этот день (поездка «Ждёт явки» — нет: она ещё не началась)
@@ -52,10 +55,10 @@ function tripCard(t, key, ctx) {
     <div class="kv-grid">
       ${kv('Явка', at(st.start, key))}
       ${kv('Окончание', st.end ? at(st.end, key) : 'в пути')}
-      ${kv('Рабочее время', fmtDur(st.work))}
-      ${st.night ? kv(`${small(I.moon, 14)} Ночные`, fmtDur(st.night)) : ''}
-      ${st.holiday ? kv(`${small(I.calStar, 14)} Праздничные`, fmtDur(st.holiday)) : ''}
-      ${pass ? kv(`${small(I.passenger, 14)} Пассажиром`, fmtDur(pass)) : ''}
+      ${kv('Рабочее время', dur(st.work))}
+      ${st.night ? kv(`${small(I.moon, 14)} Ночные`, dur(st.night)) : ''}
+      ${st.holiday ? kv(`${small(I.calStar, 14)} Праздничные`, dur(st.holiday)) : ''}
+      ${pass ? kv(`${small(I.passenger, 14)} Пассажиром`, dur(pass)) : ''}
       ${loco ? kv(`${small(I.train, 14)} Локомотив`, esc(loco)) : ''}
       ${t.routeNo ? kv('Номер маршрута', esc(t.routeNo)) : ''}
       ${matesOf(t).length ? kv(matesOf(t).length > 1 ? 'Напарники' : 'Напарник', esc(matesText(t))) : ''}

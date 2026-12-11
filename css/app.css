@@ -229,7 +229,7 @@ button.hero-pay.set { display: inline-flex; flex-direction: row; align-items: ce
 .ring svg { width: 100%; height: 100%; transform: rotate(-90deg); }
 .ring .ring-track { stroke: var(--line-2); }
 .ring .ring-val { transition: stroke-dashoffset .6s cubic-bezier(.2,.8,.2,1); }
-.ring-label { position: absolute; inset: 0; display: grid; place-items: center; font-family: var(--font-display); font-weight: 700; font-size: calc(clamp(17px, 5vw, 22px) * var(--fs)); font-variant-numeric: tabular-nums; }
+.ring-label { position: absolute; inset: 0; display: grid; place-items: center; font-family: var(--font-display); font-weight: 700; font-size: calc(clamp(17px, 5vw, 22px) / var(--sys, 1)); font-variant-numeric: tabular-nums; } /* 2.54.5: число в кольце и так крупное — с крупным текстом не растёт */
 .hero-left { grid-area: time; min-width: 0; container-type: inline-size; }
 .hero .big { display: flex; flex-wrap: wrap; column-gap: .14em; font-size: calc(min(clamp(34px, 12vw, 56px), 23cqi) / var(--sys, 1)); }
 .hero .big.long { font-size: calc(min(clamp(29px, 9vw, 45px), 20cqi) / var(--sys, 1)); }
@@ -951,7 +951,8 @@ mark { background: color-mix(in srgb, var(--warn) 45%, transparent); color: var(
 .share i { display: block; height: 100%; background: var(--night); border-radius: 99px; }
 .chart { margin: 0; display: flex; flex-direction: column; gap: 6px; }
 .chart svg { width: 100%; height: auto; overflow: visible; }
-.chart-tip { font-size: calc(14px * var(--fs)); font-weight: 700; color: var(--text-2); min-height: 20px; }
+.chart-tip { font-size: calc(13px * var(--fs)); font-weight: 500; color: var(--muted); min-height: 20px; }
+.chart-tip.on { font-size: calc(14px * var(--fs)); font-weight: 700; color: var(--text-2); } /* 2.54.5: подсказка тише ответа, значение — как раньше */
 .chart .bar { fill: var(--accent); }
 .chart .bar-g.on .bar { fill: var(--accent-2); }
 .chart .bar-hit { fill: transparent; cursor: pointer; }
@@ -1133,7 +1134,10 @@ mark { background: color-mix(in srgb, var(--warn) 45%, transparent); color: var(
 .day-trip .btn { justify-self: start; }
 .day-pick { margin-top: 12px; }
 .day-trip .kv-grid { grid-template-columns: 1fr 1fr; gap: 10px 12px; }
-.day-trip .kv b { font-size: calc(17px * var(--fs)); overflow-wrap: anywhere; }
+.day-trip .kv b { font-size: calc(17px * var(--fs)); overflow-wrap: anywhere; white-space: normal; }
+.day-trip .kv-grid { column-gap: 16px; }
+#aw-records .row { align-items: flex-start; }
+#aw-records .rec-v { display: block; font-size: calc(20px * var(--fs)); font-weight: 800; margin: 2px 0; }
 /* «Телефоны» */
 .phone-row { gap: 8px; padding-right: 12px; }
 .phone-open { flex: 1; min-width: 0; display: flex; align-items: center; gap: 12px; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
@@ -1579,6 +1583,7 @@ body.selecting .screen { padding-bottom: calc(var(--tabbar-h) + env(safe-area-in
 
 /* 2.20: «Пригласить коллег», «Предложить идею», плашка «кто из коллег в пути» */
 .inv-n { font-size: calc(28px / var(--sys, 1)); font-weight: 800; color: var(--ok); }
+.inv-n.zero { color: var(--text-2); } /* 2.54.5: ноль — не зелёным «успехом» */
 .inv-tiers { padding: 4px 0; }
 .inv-tier { display: flex; align-items: center; gap: 12px; padding: 10px 14px; border-bottom: 1px solid var(--line); }
 .inv-tier:last-child { border-bottom: 0; }
@@ -1736,6 +1741,11 @@ button.pr-status svg { color: var(--text-2); }
 .banner-row { display: flex; gap: 8px; align-items: stretch; }
 .banner-row > .rest-banner { flex: 1; min-width: 0; }
 .banner-row > .remind-btn { width: 52px; height: auto; min-height: 52px; border-radius: var(--r-md); color: var(--warn); background: var(--card-solid); border-color: var(--line-2); }
+/* 2.54.5: колокольчик — внутри плашки справа, текст отдыха во всю ширину (на 320 px с крупным текстом он шёл по слову в строке) */
+.banner-row:has(> .remind-btn) { position: relative; }
+.banner-row:has(> .remind-btn) > .rest-banner { padding-right: 66px; }
+.banner-row:has(> .remind-btn) > .rest-banner .chev { display: none; }
+.banner-row > .remind-btn { position: absolute; right: 8px; top: 50%; transform: translateY(-50%); width: 48px; height: 48px; min-height: 48px; border-radius: 14px; background: var(--card-2); }
 .remind-when { display: flex; align-items: center; gap: 12px; padding: 12px 14px; border-radius: var(--r-md); background: var(--card-2); border: 1px solid var(--line); margin-bottom: 14px; }
 .remind-when .ico { width: 40px; height: 40px; border-radius: 12px; display: grid; place-items: center; color: var(--warn); background: color-mix(in srgb, var(--warn) 16%, transparent); flex: none; }
 .remind-when b { display: block; font-size: calc(17px * var(--fs)); }
@@ -1908,7 +1918,7 @@ button.pr-status svg { color: var(--text-2); }
 .lr-course-main:focus-visible::after { outline: 3px solid var(--accent-2); outline-offset: -3px; border-radius: var(--r-lg); }
 .lr-all { position: relative; z-index: 2; }
 /* 2.53.6: новичку — явная кнопка первого урока (поверх слоя карточки) */
-.lr-go { position: relative; z-index: 2; align-self: flex-start; margin: 4px 0 2px 18px; min-height: 44px; padding: 0 18px; border-radius: 14px; background: var(--accent); color: #fff; font-weight: 800; font-size: calc(16px * var(--fs)); box-shadow: 0 3px 8px rgba(0, 0, 0, .25); }
+.lr-go { position: relative; z-index: 2; align-self: flex-start; max-width: calc(100% - 36px); margin: 4px 18px 2px; min-height: 44px; padding: 8px 18px; line-height: 1.2; border-radius: 14px; background: var(--accent); color: #fff; font-weight: 800; font-size: calc(16px * var(--fs)); box-shadow: 0 3px 8px rgba(0, 0, 0, .25); }
 .lr-more { padding: 0; color: var(--accent); font-weight: 600; font-size: inherit; text-decoration: underline; text-underline-offset: 3px; }
 .lr-repair .grow, .lr-mod-h .grow { flex: 1; min-width: 0; }
 .lr-foot { margin: 0 2px; }
@@ -2916,7 +2926,7 @@ button.av-order { width: 100%; font: inherit; font-weight: 700; text-align: left
 .loco-row { gap: 8px; }
 #tf-num-quick { margin-top: 8px; }
 .tf-more { display: flex; flex-wrap: wrap; gap: 8px; }
-.more-chip { display: inline-flex; align-items: center; gap: 6px; }
+.more-chip { display: inline-flex; align-items: center; gap: 6px; max-width: 100%; white-space: normal; text-align: left; }
 .more-chip > svg { color: var(--accent); }
 .more-chip[hidden] { display: none; }
 .tf-more-field { display: flex; flex-direction: column; gap: 10px; }
@@ -2944,7 +2954,7 @@ button.av-order { width: 100%; font: inherit; font-weight: 700; text-align: left
 .tr-rate-row { display: flex; align-items: center; gap: 12px; }
 .tr-rate-row > label { min-width: 0; font-weight: 400; }
 .tr-rate-in { flex: 0 0 148px; }
-.tr-rate-in .input { text-align: right; font-weight: 800; font-variant-numeric: tabular-nums; padding-right: 50px; }
+.tr-rate-in .input { text-align: right; font-weight: 800; font-variant-numeric: tabular-nums; padding-right: calc(22px + 30px * var(--fs)); } /* 2.54.5: «₽/ч» не налезает на число при крупном тексте */
 :root[data-text="xl"] .tr-rate-row, :root[data-text="l"] .tr-rate-row { flex-direction: column; align-items: stretch; }
 :root[data-text="xl"] .tr-rate-in, :root[data-text="l"] .tr-rate-in { flex: none; }
 @media (max-width: 360px) { .tr-rate-row { flex-direction: column; align-items: stretch; } .tr-rate-in { flex: none; } }
@@ -2971,9 +2981,11 @@ button.av-order { width: 100%; font: inherit; font-weight: 700; text-align: left
 .type-pick button { text-align: center; line-height: 1.2; }
 
 /* 2.48.1: быстрые типы локомотива — не больше 4 в одну строку; при вводе — совпадения, переносятся */
-.type-quick:not([hidden]) { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
-.type-quick .qchip { min-width: 0; padding-left: 6px; padding-right: 6px; justify-content: center; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.slip-dlg .slip-sub { padding: 10px 12px 4px; font-size: calc(12px * var(--fs)); font-weight: 700; letter-spacing: .02em; text-transform: uppercase; color: var(--muted); border-bottom: 1px solid var(--line); background: var(--field); }
+.type-quick:not([hidden]) { display: flex; flex-wrap: wrap; gap: 6px; }
+/* 2.54.5: серия видна целиком — на узком экране с крупным текстом кнопки переносятся строкой ниже, а не режутся «2ЭС…» */
+.type-quick .qchip { flex: 1 0 auto; padding-left: 12px; padding-right: 12px; justify-content: center; white-space: nowrap; }
+.train-hint { margin: 6px 2px 0; }
+.slip-dlg .slip-sub { padding: 10px 12px 4px; font-size: calc(12px * var(--fs)); font-weight: 700; letter-spacing: .02em; text-transform: uppercase; color: var(--muted); border-bottom: 1px solid var(--line); background: var(--card-2); }
 /* 2.48.1 (Никита: «кнопки в тарифной ставке соединить, сильный разрыв»): ставка и разделы — одна карточка с линиями */
 .tr-group { margin-top: 12px; background: var(--card-solid); border: 1px solid var(--line); border-radius: var(--r-md); overflow: hidden; }
 .tr-group > .panel { margin: 0; border: 0; border-radius: 0; background: none; }
@@ -3184,3 +3196,9 @@ button.news-sugg { color: var(--accent); font-weight: 600; padding: 4px 0; min-h
 .gp-tiles .gp-tile-lock { position: absolute; top: 10px; right: 10px; width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; background: var(--card-2); color: var(--text-2); }
 .notice.gp-plus { align-items: flex-start; background: var(--card-solid); border-color: var(--line); }
 .notice.gp-plus svg { color: var(--text-2); flex: none; }
+/* 2.54.5: «Обновить по расчётному листку» — тихой строкой под разделами, когда ставка уже есть */
+.tr-slip-row { margin-top: 12px; }
+.tr-slip-row .row { cursor: pointer; }
+.lm-empty { margin-top: 14px; }
+.lm-empty .btn { margin-top: 6px; }
+.add-btn.leg-add::after { content: none; } /* 2.54.5: «Добавить участок» — один значок, без второго «+» */

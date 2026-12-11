@@ -45,6 +45,7 @@ test('страница Плюса: 4 плитки раскрываются, ср
   assert.match(await page.locator('#plus-pay').innerText(), /1 год/);
   assert.ok(await page.locator('.plus-bar').evaluate((b) => getComputedStyle(b).position === 'fixed'), 'кнопка всегда внизу');
   // без входа
+  await page.locator('.plus-buy').scrollIntoViewIfNeeded(); // 2.54.5: кнопка оплаты появляется у тарифов
   await page.locator('#plus-pay').click();
   assert.match(await page.locator('#plus-status').innerText(), /войдите в аккаунт CABINA/);
   // для проверки платёжного сервиса: продавец, оферта, возврат, без автопродления
@@ -58,6 +59,7 @@ test('с аккаунтом кнопка честно говорит, что о�
   const { context, page } = await plusPage();
   await page.evaluate(() => localStorage.setItem('cabina-account', JSON.stringify({ access_token: 'x', refresh_token: 'y', expires_at: Date.now() / 1000 + 3600, user: { id: 'u1', email: 'test@example.com' } })));
   await page.reload();
+  await page.locator('.plus-buy').scrollIntoViewIfNeeded(); // 2.54.5: кнопка оплаты появляется у тарифов
   await page.locator('#plus-pay').click();
   assert.match(await page.locator('#plus-status').innerText(), /подключается|войдите/);
   await context.close();

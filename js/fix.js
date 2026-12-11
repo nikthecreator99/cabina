@@ -76,8 +76,8 @@ export function renderFix() {
     <div class="input-unit"><input class="input" id="fx-${id}" data-fix="${id}" inputmode="numeric" autocomplete="off" value="${esc(fixState[id])}" placeholder="${ph}"><span>${unit}</span></div>${hint ? `<div class="hint">${hint}</div>` : ''}</div>`;
   return `<div class="page-head"><button class="icon-btn" data-act="extra-back" aria-label="Назад">${I.left}</button><h1>Закрепление состава</h1></div>
     <div class="panel pay-panel" id="fix-inputs">
-      <div class="two">${f('weight', 'Вес состава', 'тс', '5200')}${f('axles', 'Осей в составе', 'ос.', '216')}</div>
-      ${f('shoes', 'Башмаков на локомотиве', 'шт.', '0', 'Тормозные башмаки, которые есть у вас на локомотиве.')}
+      <div class="two">${f('weight', 'Вес состава', 'тс', 'напр. 5200')}${f('axles', 'Осей в составе', 'ос.', 'напр. 216')}</div>
+      ${f('shoes', 'Башмаков на локомотиве', 'шт.', 'напр. 4', 'Тормозные башмаки, которые есть у вас на локомотиве.')}
     </div>
     <div class="group-title">Уклон пути</div>
     <div class="fix-slopes" id="fix-slopes" role="group" aria-label="Уклон пути">${slopeBtns()}</div>

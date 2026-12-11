@@ -68,6 +68,6 @@ export function searchResultsHtml(q) {
 
 export function renderSearch(q) {
   return `${pageHead('Поиск', { back: true })}
-    <div class="search"><span aria-hidden="true">${small(I.search, 18)}</span><input type="search" class="input" id="trip-q" placeholder="Станция, локомотив, маршрут, дата" autocomplete="off" enterkeyhint="search" value="${esc(q)}" aria-label="Поиск по поездкам">${q ? `<button class="search-x" data-act="trip-q-clear" aria-label="Очистить поиск">${small(I.x, 16)}</button>` : ''}</div>
+    <div class="search"><span aria-hidden="true">${small(I.search, 18)}</span><input type="search" class="input" id="trip-q" placeholder="Найти поездку" autocomplete="off" enterkeyhint="search" value="${esc(q)}" aria-label="Поиск по поездкам">${q ? `<button class="search-x" data-act="trip-q-clear" aria-label="Очистить поиск">${small(I.x, 16)}</button>` : ''}</div>
     <div id="search-list" class="screen-list">${searchResultsHtml(q)}</div>`;
 }

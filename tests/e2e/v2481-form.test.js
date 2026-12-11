@@ -100,7 +100,9 @@ for (const [theme, size, wd] of [['dark', 'm', 390], ['light', 'xl', 320]]) {
     assert.equal(await chips.count(), 4);
     assert.deepEqual((await chips.allInnerTexts()).sort(), ['2ТЭ10М', '2ЭС5К', '3ЭС5К', 'ВЛ80С']);
     const ys = await chips.evaluateAll((l) => l.map((b) => Math.round(b.getBoundingClientRect().top)));
-    assert.equal(new Set(ys).size, 1, 'одна строка');
+    // 2.54.5: на обычном экране — одной строкой; на 320 px с очень крупным текстом кнопки переносятся, но серия видна целиком
+    if (size === 'm') assert.equal(new Set(ys).size, 1, 'одна строка');
+    assert.ok(await chips.evaluateAll((l) => l.every((b) => b.scrollWidth <= b.clientWidth + 1)), 'серия не обрезана');
     await f.locator('#tf-lt').fill('вл');
     assert.deepEqual((await chips.allInnerTexts()).sort(), ['ВЛ10', 'ВЛ11М', 'ВЛ80С']);
     await f.locator('#tf-type-quick [data-type="ВЛ11М"]').click();

@@ -359,7 +359,7 @@ function tripsView(R) {
   let cmp = '';
   if (ST.period !== 'all') {
     const prev = collectLite(shifted(ST, -1));
-    if (prev > 0 || R.work > 0) {
+    if (prev > 0) { // 2.54.5: в прошлом периоде поездок не было — сравнивать не с чем (не «+99 ч к сентябрю»)
       const d = R.work - prev;
       if (Math.abs(d) >= 1) cmp = `<div class="st-cmp ${d > 0 ? 'up' : 'down'}">${d > 0 ? '+' : '−'}${fmtDur(Math.abs(d), { short: true })} ${compareLabel(ST)}</div>`;
     }
@@ -623,7 +623,9 @@ export function statsTap(e) {
   const tips = JSON.parse(fig.dataset.tips || '[]');
   fig.querySelectorAll('.bar-g.on').forEach((x) => x.classList.remove('on'));
   g.classList.add('on');
-  fig.querySelector('.chart-tip').textContent = tips[+g.dataset.bar] || '';
+  const tip = fig.querySelector('.chart-tip');
+  tip.textContent = tips[+g.dataset.bar] || '';
+  tip.classList.add('on');
   return true;
 }
 

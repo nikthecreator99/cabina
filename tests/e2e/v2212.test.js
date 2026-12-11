@@ -99,7 +99,7 @@ test('«Праздничные» в форме поездки — только �
   await page.locator('[data-act=trip][data-id=a]').first().click();
   let f = sheet(page);
   await f.locator('.calc').first().waitFor();
-  assert.match(await f.innerText(), /Ночные/);
+  assert.doesNotMatch(await f.innerText(), /Ночные/); // 2.54.5: днём ночных нет — строки с нулём тоже нет
   assert.doesNotMatch(await f.innerText(), /Праздничные/);
   await f.locator('button[data-close]').first().click();
   await waitNoLayers(page);

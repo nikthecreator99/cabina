@@ -199,7 +199,7 @@ export function renderLearn() {
       <button class="lr-course-main" data-act="lr-road" aria-label="${esc(go)}">
         <span class="lr-course-txt"><span class="lr-kicker">Твой курс</span><span class="lr-title">${esc(c.title)}</span><span class="lr-sub">${esc(c.name)}</span>${plusTag('lr-plus')}</span>
       </button>
-      ${f && !Object.keys(s.done).length ? `<button class="lr-go" data-act="lr-start" data-id="${esc(cur.lesson.id)}" id="lr-go">Начать первый урок · 1 мин</button>` : ''}
+      ${f && !Object.keys(s.done).length ? `<button class="lr-go" data-act="lr-start" data-id="${esc(cur.lesson.id)}" id="lr-go">Начать урок · 1 мин</button>` : ''}
       <div class="lr-course-foot lr-prog">
         <div class="bar${p >= 1 ? ' full' : ''}"><i class="${p > 0 ? 'on' : ''}" style="width:${p > 0 ? Math.max(2, p * 100).toFixed(1) : 0}%"></i></div>
         <div class="lr-prog-row"><span class="lr-prog-t">Пройдено <b>${L.progressLabel(p)}</b></span>
@@ -628,6 +628,9 @@ export function renderLearnMe() {
   const weak = weakest(s);
   const wd = weak && s.done[weak];
   const wf = weak && find(weak);
+  // 2.54.5: до первого урока — не 12 плиток с нулями, а одна карточка с кнопкой (пустую статистику не показываем)
+  const fresh = !Object.keys(s.done).length && !s.xp;
+  const first = fresh && L.currentLesson(c, s, opts());
   return `<div class="page-head"><button class="icon-btn" data-act="back" aria-label="Назад">${I.left}</button><h1>Профиль обучения</h1></div>
     <div class="lm-hero">
       <span class="lm-ava">${avatarHtml(S.profile, 64)}</span>
@@ -638,7 +641,7 @@ export function renderLearnMe() {
       <span class="lm-xp-all"><b class="num">${num(s.xp)}</b><small>${plural(s.xp, 'очко опыта', 'очка опыта', 'очков опыта')}</small></span>
       <span class="lm-xp-week"><b class="num">+${num(weekSum)}</b><small>за эту неделю</small></span>
     </div>
-    <section class="lm-sec"><h2 class="group-title">Статистика</h2>
+    ${fresh ? `<div class="empty lm-empty"><div class="em-ico">${LI.lessons(26)}</div><b>Здесь будет ваша статистика</b><p>Серия, опыт, точность ответов и время — после первого урока. Он займёт минуту.</p>${first ? `<button class="btn btn-primary" data-act="lr-start" data-id="${esc(first.lesson.id)}" id="lm-go">Начать первый урок</button>` : ''}</div>` : `<section class="lm-sec"><h2 class="group-title">Статистика</h2>
       <div class="lm-grid">
         ${tile(`lm-fire${L.doneToday(s, t) ? ' on' : ''}`, ART.flame(26), 'серия', days(streak))}
         ${tile('lm-fire on', ART.flame(26), 'лучшая серия', days(Math.max(s.best, streak)))}
@@ -651,7 +654,7 @@ export function renderLearnMe() {
         ${tile('lm-days', I.calendar, plural(s.days.length, 'день с уроком', 'дня с уроками', 'дней с уроками'), num(s.days.length))}
         ${tile('lm-ans', I.check, plural(ans.answers, 'ответ', 'ответа', 'ответов'), num(ans.answers))}
       </div></section>
-    <section class="lm-sec"><h2 class="group-title">Опыт за неделю</h2><div class="panel lm-chart">${weekChart(week, t)}</div></section>
+    <section class="lm-sec"><h2 class="group-title">Опыт за неделю</h2><div class="panel lm-chart">${weekChart(week, t)}</div></section>`}
     ${wd && wd.acc < 100 && wf ? `<div class="panel"><button class="row" data-act="lr-start" data-id="${esc(weak)}"><span class="ico" style="--c:var(--warn)">${I.refresh}</span>
       <div class="grow"><div class="t1">Повторить трудный урок</div><div class="t2">${esc(wf.topic.title)} · урок ${wf.no} · с первого раза ${wd.acc}%</div></div>${small(I.right, 18)}</button></div>` : ''}
     <p class="hint lm-foot">Опыт, монеты и статистика — только в этом телефоне и в резервной копии. На сервер не уходят и работодателю не показываются.</p>`;

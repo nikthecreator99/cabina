@@ -39,7 +39,7 @@ export function rtoBlockHtml(R, periodText) {
   }).join('') + (ok.length ? `<div class="rto-row rto-ok" id="rto-ok"><div class="grow"><div class="t1">${small(I.check, 16)} ${bad.length ? `Остальные ${ok.length} ${plural(ok.length, 'правило соблюдено', 'правила соблюдены', 'правил соблюдены')}` : `Все ${ok.length} ${plural(ok.length, 'правило соблюдено', 'правила соблюдены', 'правил соблюдены')}`}</div>
       <div class="t2">${ok.map((r) => r.short).join(', ')}</div></div></div>` : '');
   return `<section class="st-block rto" id="st-rto"><h3>Режим труда и отдыха</h3>
-    <div class="rto-lead">${n ? `<b>${n} ${plural(n, 'случай', 'случая', 'случаев')}</b> ${esc(periodText)} — проверьте их` : `<b>Нарушений не нашлось</b> ${esc(periodText)}`} · по приказу Минтранса № 339</div>
+    <div class="rto-lead">${n ? `<b>${n} ${plural(n, 'случай', 'случая', 'случаев')}</b> ${esc(periodText)} — ${n === 1 ? 'проверьте его' : 'проверьте их'}` : `<b>Нарушений не нашлось</b> ${esc(periodText)}`} · по приказу Минтранса № 339</div>
     <div class="rto-list">${rows}</div>
     <div class="rto-btns"><button class="btn btn-ghost" data-act="rto-more" id="rto-more">Подробнее</button><button class="btn btn-ghost" data-act="rto-pdf" id="rto-pdf">${small(I.pdf, 18)} Справка</button></div>
     <div class="hint">Справка по вашим записям, не юридическое заключение. В депо минимумы бывают выше. Никуда не отправляется.</div></section>`;

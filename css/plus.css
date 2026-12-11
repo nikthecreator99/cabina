@@ -118,7 +118,10 @@
 .plus-free b { color: var(--plus-green); }
 
 /* Кнопка оплаты — всегда внизу экрана */
-.plus-bar { position: fixed; left: 0; right: 0; bottom: 0; z-index: 5; padding: .7rem 1rem calc(.7rem + env(safe-area-inset-bottom)); background: linear-gradient(180deg, transparent, var(--bg) 40%); }
+.plus-bar { position: fixed; left: 0; right: 0; bottom: 0; z-index: 5; padding: .7rem 1rem calc(.7rem + env(safe-area-inset-bottom)); background: linear-gradient(180deg, transparent, var(--bg) 40%); transition: transform .25s ease-out, visibility .25s; }
+/* 2.54.5: до тарифов кнопки нет — появляется снизу, когда долистали */
+.plus-bar.wait { transform: translateY(110%); visibility: hidden; }
+@media (prefers-reduced-motion: reduce) { .plus-bar { transition: none; } }
 .plus-pay {
   display: flex; flex-direction: column; align-items: center; justify-content: center; gap: .05rem; width: 100%; max-width: 32rem; min-height: 62px; margin: 0 auto; padding: .45rem 1rem;
   border: 0; border-radius: 18px; cursor: pointer; color: #fff; position: relative; overflow: hidden;
