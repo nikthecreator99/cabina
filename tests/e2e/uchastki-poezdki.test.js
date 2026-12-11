@@ -21,18 +21,22 @@ const stations = async (page, from, to) => {
   await page.waitForFunction(() => document.querySelectorAll('#layers .layer:not(.closing)').length === 1);
 };
 
-test('грузовой → резерв → резерв на одном локомотиве: обратно сразу, вид кнопками, без веса у резерва, время через полночь', async () => {
+test('грузовой → резерв → резерв на одном локомотиве: «Обратно» кнопкой, вид списком, без веса у резерва, время через полночь', async () => {
   const { context, page, errors } = await openApp(env);
   await seed(page, { routes: ROUTES, settings: { pay: PAY },
     trips: [{ id: 'n', routeId: 'no', stFrom: 'Няндома', stTo: 'Пукса', routeLabel: 'Няндома → Пукса', start: '2026-10-14T18:10', end: '2026-10-15T05:40', locoType: '2ЭС5К', locoNumber: '123', kind: 'freight', weight: 6200, restType: 'turnaround' }] });
   await page.locator('.trip[data-id=n]').click();
   const f = top(page);
-  // «Ещё участок» — сразу под видом движения
-  const add = f.locator('section[aria-label="Участок и вид движения"] #tf-add-leg');
-  assert.match(await add.innerText(), /Ещё участок/);
+  // «Добавить участок» — внизу, под весом и осями
+  const add = f.locator('section[aria-label="Локомотив и поезд"] #tf-train-field ~ #tf-add-leg');
+  assert.match(await add.innerText(), /Добавить участок/);
   await add.click();
   const c2 = f.locator('#tf-legs .leg').nth(0);
-  assert.match(await c2.innerText(), /Участок 2[\s\S]*Пукса → Няндома[\s\S]*Локомотив тот же · 2ЭС5К №123/);
+  // 11.12.2026 (Никита): обратный сам не подставляется — участок пустой, под полем кнопка «Обратно»
+  assert.doesNotMatch(await c2.locator('[data-leg-route]').innerText(), /Пукса → Няндома/);
+  assert.match(await c2.innerText(), /Участок 2[\s\S]*Обратно: Пукса → Няндома[\s\S]*Локомотив тот же · 2ЭС5К №123/);
+  await c2.locator('[data-lrev]').click();
+  assert.match(await c2.locator('[data-leg-route]').innerText(), /Пукса → Няндома/);
   assert.match(await c2.locator('[data-act=leg-kind]').innerText(), /Грузовой/, 'вид — как у прошлого');
   assert.equal(await c2.locator('[data-lkchoice]').count(), 0, 'список вида свёрнут');
   // поправили «куда»: Пукса → Ивакша, резерв — веса и длины нет
@@ -52,12 +56,13 @@ test('грузовой → резерв → резерв на одном лок�
   // участок 3: обратный к участку 2, резерв — как у прошлого; поехали после полуночи — дата сама следующая
   await add.click();
   const c3 = f.locator('#tf-legs .leg').nth(1);
-  assert.match(await c3.innerText(), /Участок 3[\s\S]*Ивакша → Пукса/);
+  assert.match(await c3.innerText(), /Участок 3[\s\S]*Обратно: Ивакша → Пукса/);
+  await c3.locator('[data-lrev]').click();
   assert.match(await c3.locator('[data-act=leg-kind]').innerText(), /Резерв/);
   await c3.locator('[data-act=leg-route]').click();
   await stations(page, 'Ивакша', 'Обозерская');
   await c3.locator('[data-lf=st]').fill('01:30');
-  assert.match(await c3.locator('[data-leg-when]').innerText(), /Когда поехали · 15 окт/);
+  assert.match(await c3.locator('[data-leg-when]').innerText(), /Время отправления · 15 окт/);
   assert.equal(await f.locator('#tf-lt-cap').innerText(), 'Тип локомотива', 'локомотив один — подписи без «на участке 1»');
   assert.match(await text(f, '#tf-calc'), /Рабочее время\s+11 ч 30 мин/);
   await f.locator('[data-act=save-trip]').click();

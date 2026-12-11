@@ -265,7 +265,7 @@ export function validateTrip(trip, { live = false, now } = {}) {
   for (const [i, l] of legs.entries()) {
     const name = `Участок ${i + 2}`;
     const x = parseLocal(l?.start);
-    if (!Number.isFinite(x)) return `${name}: укажите, когда поехали, или уберите участок.`;
+    if (!Number.isFinite(x)) return `${name}: укажите время отправления или уберите участок.`;
     if (x <= prev) return i ? `${name}: время должно быть позже, чем у участка ${i + 1}.` : `${name}: время должно быть позже явки.`;
     if (trip.end && Number.isFinite(e) && x >= e) return `${name}: время должно быть раньше окончания поездки.`;
     if (!trip.end && Number.isFinite(now) && x > now) return `${name}: это время ещё не наступило. Проверьте время.`;
