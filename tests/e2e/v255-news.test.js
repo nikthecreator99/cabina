@@ -80,7 +80,7 @@ test('плитка «Новости» в Профиле — первая и ве
   await ready(context, page, { ...NEW, news: NEWS() });
   await tab(page, 'profile');
   await page.locator('#news-card').waitFor();
-  assert.equal(await page.locator('#pr-tiles > #news-card:first-child').count(), 1, 'первая плитка');
+  assert.equal(await page.locator('#pr-tiles > #col-entry:first-child + #news-card').count(), 1, 'вторая плитка, после «Коллег» (Никита 11.12)');
   await page.locator('#news-card').click();
   await page.locator('#news-list').waitFor();
   await context.close();
