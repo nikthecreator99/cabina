@@ -195,3 +195,30 @@ for (const theme of ['dark', 'light']) {
     await context.close();
   });
 }
+
+// Разбор экранов 11.12.2026, П1–П2: в «Наградах» — последние полученные медали внахлёст (не больше трёх),
+// у «Новостей» — значок CABINA (Никита против газеты); без имени — «Добавьте имя», ведёт в «Редактировать профиль» к полю имени
+test('Профиль: три медали внахлёст, значок CABINA у новостей, «Добавьте имя»', async () => {
+  const { context, page, errors } = await openApp(env);
+  await page.evaluate(async () => { const s = await import('./js/store.js'); s.S.profile.accountAward = '2026-10-01'; s.S.profile.groupAward = '2026-10-02'; await s.saveProfile?.(s.S.profile); });
+  const trips = Array.from({ length: 2 }, (_, i) => ({ id: `t${i}`, start: `2026-10-0${1 + i}T20:00`, end: `2026-10-0${2 + i}T06:00`, routeLabel: 'Сосновка → Ольховка', locoType: '2ЭС5К', locoNumber: String(100 + i) }));
+  const { seed } = await import('./helpers.js');
+  await seed(page, { trips });
+  await page.reload(); await page.waitForSelector('.screen');
+  await ready(context, page, { ...NEW, news: NEWS() });
+  const { setProfile } = await import('./mock-colleagues.js');
+  await setProfile(page, { name: '' });
+  await page.reload(); await page.waitForSelector('.screen');
+  await tab(page, 'profile');
+  await page.locator('#news-card').waitFor();
+  assert.equal(await page.locator('#news-card .news-logo[src$="icon-192.png"]').count(), 1, 'у новостей — значок CABINA');
+  const n = await page.locator('#pr-awards .pr-tile-aw').count();
+  assert.ok(n >= 1 && n <= 3, `медалей на плитке: ${n}`);
+  assert.equal(await page.locator('.profile-name .ph').count(), 0);
+  await page.locator('#pr-add-name').click();
+  await page.locator('#pr-name').waitFor();
+  await page.waitForFunction(() => document.activeElement?.id === 'pr-name');
+  assert.ok(await fits(page));
+  assert.deepEqual(realErrors(errors), []);
+  await context.close();
+});

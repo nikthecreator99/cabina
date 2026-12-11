@@ -152,8 +152,8 @@ export function dateRange(a, b) {
   return `${ad}.${String(am).padStart(2, '0')}.${ay} – ${bd}.${String(bm).padStart(2, '0')}.${by}`;
 }
 // Плитка Профиля (11.12.2026, новый Профиль): значок, название, строка, необязательная метка (число или точка)
-export function tileHtml({ id, page, act = 'go', ico, title, sub = '', badge = '', label }) {
-  return `<button class="pr-tile" id="${id}" data-act="${act}"${page ? ` data-page="${page}"` : ''} aria-label="${esc(label || `${title}${sub ? `: ${sub}` : ''}`)}">
+export function tileHtml({ id, page, act = 'go', mode = '', ico, title, sub = '', badge = '', label }) {
+  return `<button class="pr-tile" id="${id}" data-act="${act}"${page ? ` data-page="${page}"` : ''}${mode ? ` data-mode="${mode}"` : ''} aria-label="${esc(label || `${title}${sub ? `: ${sub}` : ''}`)}">
     <span class="pr-tile-ico">${ico}</span>${badge}<span class="pr-tile-t">${esc(title)}</span>${sub ? `<span class="pr-tile-s">${esc(sub)}</span>` : ''}</button>`;
 }
 

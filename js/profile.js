@@ -109,7 +109,7 @@ function statusHtml(st) {
 export function renderProfile({ tiles = [], rest = '' } = {}, bell = '') {
   const grid = tiles.filter(Boolean);
   const tilesHtml = grid.length ? `<div class="pr-tiles" id="pr-tiles">${grid.join('')}</div>` : '';
-  if (isGuest()) return guestProfileHtml(tilesHtml);
+  if (isGuest()) return guestProfileHtml(grid.join('')); // гостю — свои плитки с замочком (guest.js), из общих — только «Новости»
   const p = S.profile;
   const st = profileStatus();
   const t = totalTenure(careerOf(p));
@@ -122,7 +122,7 @@ export function renderProfile({ tiles = [], rest = '' } = {}, bell = '') {
       <div class="pr-top">
         <button class="avatar view big" data-act="av-open" aria-label="${hasAvatar(p) ? 'Изменить персонажа' : 'Создать персонажа'}">${avatarHtml(p, 132)}</button>
         <div class="pr-info">
-          <div class="profile-name with-edit">${p.name ? `<span>${esc(p.name)}</span>` : '<span class="ph">Имя не указано</span>'}<button class="pr-edit" id="pr-edit" data-act="go" data-page="profile-edit" aria-label="Редактировать профиль">${small(I.edit, 18)}</button></div>
+          <div class="profile-name with-edit">${p.name ? `<span>${esc(p.name)}</span>` : '<button class="pr-add-name" id="pr-add-name" data-act="pr-add-name">Добавьте имя</button>'}<button class="pr-edit" id="pr-edit" data-act="go" data-page="profile-edit" aria-label="Редактировать профиль">${small(I.edit, 18)}</button></div>
           ${subs}
         </div>
       </div>

@@ -94,8 +94,8 @@ for (const [theme, size, wd] of [['dark', 'm', 390], ['light', 'xl', 320]]) {
     await f.locator('button[data-close]').first().click(); await waitNoLayers(page);
     // профиль гостя
     await page.locator('.tab[data-tab=profile]').click();
-    await page.waitForSelector('#gp-perks');
-    assert.equal(await page.locator('#gp-perks .gp-soon').count(), 4);
+    await page.waitForSelector('#gp-tiles');
+    assert.equal(await page.locator('.gp-soon').count(), 0);
     assert.ok(await fits(page));
     await shot(page, `v2491-guest-${theme}-${wd}`);
     assert.deepEqual(errors, []);

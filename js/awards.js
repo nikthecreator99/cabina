@@ -310,16 +310,20 @@ export function awardsStripHtml() {
       ${shown.map((a) => `<span class="aw-mini ${aw[a.id].tier ? '' : 'locked'}">${pic(a, aw[a.id], 52)}</span>`).join('')}</button></div>`;
 }
 
-// Плитка Профиля (11.12.2026): лучшая полученная награда и «N из 41»
+// Плитка Профиля (11.12.2026): три последние полученные награды внахлёст (разбор экранов 11.12, П1) и «N из 41».
+// Пока полученных нет — первая, которую можно получить, серой. Гостю — плитка с замочком (guest.js).
+const lastDay = (x) => x.last || x.days.at(-1) || '';
 export function awardsTileHtml() {
-  if (isGuest()) return ''; // гостю наград нет (2.26)
+  if (isGuest()) return '';
   const { aw } = computeAwards();
   const n = medalsOf(aw);
   if (!S.trips.length && !n) return '';
   const all = order(aw);
-  const best = all.find((a) => aw[a.id].tier) || all[0];
-  return tileHtml({ id: 'pr-awards', page: 'awards', ico: `<span class="pr-tile-aw${aw[best.id].tier ? '' : ' locked'}">${awardArt(best.id, 44, aw[best.id].tier)}</span>`,
-    title: 'Награды', sub: `${n} из ${MEDALS_TOTAL}`, label: `Награды: получено ${n} из ${MEDALS_TOTAL}` });
+  const got = all.filter((a) => aw[a.id].tier).sort((a, b) => lastDay(aw[b.id]).localeCompare(lastDay(aw[a.id]))).slice(0, 3);
+  const ico = got.length
+    ? `<span class="pr-tile-aws">${got.map((a) => `<span class="pr-tile-aw">${awardArt(a.id, 44, aw[a.id].tier)}</span>`).join('')}</span>`
+    : `<span class="pr-tile-aw locked">${awardArt(all[0].id, 44, 0)}</span>`;
+  return tileHtml({ id: 'pr-awards', page: 'awards', ico, title: 'Награды', sub: `${n} из ${MEDALS_TOTAL}`, label: `Награды: получено ${n} из ${MEDALS_TOTAL}` });
 }
 
 // ---- экран «Награды» ----

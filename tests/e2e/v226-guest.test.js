@@ -25,14 +25,13 @@ test('профиль гостя: как в макете — регистраци
   await page.reload(); await page.waitForSelector('.screen');
   await tab(page, 'profile');
   const hero = page.locator('#gp-hero');
-  assert.match(await hero.innerText(), /Ваша CABINA — больше возможностей[\s\S]*Зарегистрироваться[\s\S]*Войти[\s\S]*Бесплатно/);
-  // 2.49.1: сверху — коллеги и то, что будет по подписке (с пометкой «скоро»), ниже — остальное
-  const perks = await text(page, '#gp-perks');
-  assert.match(perks, /Коллеги и группы[\s\S]*По подписке[\s\S]*Расчётный лист\s*скоро[\s\S]*CABINA AI\s*скоро[\s\S]*Обучение\s*скоро[\s\S]*Расширенная статистика\s*скоро/);
-  const more = await text(page, '#gp-more');
-  assert.match(more, /Награды и рекорды[\s\S]*Уже заработано: \d+ наград[аы]? — жд(ёт|ут) вас/, 'заработанные награды зовут зарегистрироваться');
-  assert.match(more, /Свой персонаж[\s\S]*Ваш персонаж сохранён — ждёт вас/, 'персонаж не стёрт');
-  assert.match(more, /Заметки коллег[\s\S]*Вещи за приглашения/);
+  assert.match(await hero.innerText(), /Аккаунт — бесплатно[\s\S]*ваш персонаж уже ждёт[\s\S]*Зарегистрироваться[\s\S]*Войти/);
+  // 11.12.2026 (П3): на один экран — плитки с замочком, как у вошедшего; про Плюс — одна строка, без «скоро»
+  const tiles = await text(page, '#gp-tiles');
+  assert.match(tiles, /Коллеги[\s\S]*Группы[\s\S]*Награды[\s\S]*\d+ уже жд(ёт|ут) вас/, 'заработанные награды зовут зарегистрироваться');
+  assert.equal(await page.locator('#gp-tiles .gp-tile-lock').count(), 3);
+  assert.match(await text(page, '#gp-plus'), /Листок, статистика, обучение — сейчас бесплатно для всех, позже — в CABINA Плюс/);
+  assert.equal(await page.locator('.gp-soon').count(), 0, 'ни одного «скоро»');
   assert.match(await text(page, '#gp-trust'), /Мы за вами не следим\.[\s\S]*Геолокации нет\.[\s\S]*номер поезда и точное время явки остаются в телефоне/);
   assert.equal(await page.locator('.screen .ava-svg, #pr-awards, [data-act=av-open]').count(), 0, 'гостю нет персонажа и наград');
   assert.equal(await page.locator('.tab .tab-face').count(), 0, 'на вкладке — обычный значок, а не персонаж');
@@ -43,6 +42,13 @@ test('профиль гостя: как в макете — регистраци
   await page.locator('#gp-edit').click();
   await page.locator('#pr-role').waitFor();
   assert.equal(await page.locator('#pr-avatar').count(), 0, 'в «Моих данных» нет персонажа');
+  await page.locator('[data-act=back]').click();
+  // плитка с замочком — сразу регистрация; «Награды» — закрытый экран
+  await page.locator('#gp-t-team').click();
+  await page.waitForSelector('.screen[data-page=account] #acc-invite');
+  await page.locator('[data-act=back]').click();
+  await page.locator('#gp-t-awards').click();
+  await page.locator('#gp-lock').waitFor();
   await page.locator('[data-act=back]').click();
   // «Зарегистрироваться» и «Войти» — сразу нужная форма
   await page.locator('#gp-signup').click();

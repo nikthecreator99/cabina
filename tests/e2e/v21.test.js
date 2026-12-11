@@ -110,7 +110,7 @@ test('профиль: статус по порядку — в пути, на о�
   const { context, page, errors } = await openApp(env);
   await tab(page, 'profile');
   assert.equal(await page.locator('#pr-status').count(), 0, 'без поездок статуса нет');
-  assert.match(await text(page, '.profile-card'), /Имя не указано/);
+  assert.match(await text(page, '.profile-card'), /Добавьте имя/);
   await seed(page, { trips: [{ id: 'a', start: '2026-10-19T04:00', end: '2026-10-19T10:00', restType: 'home', homeChoice: 'queue' }] });
   await tab(page, 'profile');
   assert.match(await text(page, '#pr-status'), /Между поездками/);

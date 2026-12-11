@@ -1000,6 +1000,7 @@ app.addEventListener('click', async (e) => {
       // 2.53.6: «Проверить» листок, пока сохранённых листков нет, — сразу выбор файла (экран листка остаётся под ним)
       if (b.dataset.pick && !(S.payslips || []).length) app.querySelector('.ps-upload.btn-primary #ps-files')?.click();
       break;
+    case 'pr-add-name': go('profile-edit'); setTimeout(() => document.getElementById('pr-name')?.focus({ preventScroll: true }), 50); break; // «Добавьте имя» (11.12.2026, П2)
     case 'help-clear': V.helpQ = ''; rerender(); app.querySelector('#help-q')?.focus(); break;
     case 'back': back(); break;
     case 'stats': go('stats'); break;

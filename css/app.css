@@ -3173,3 +3173,14 @@ button.news-sugg { color: var(--accent); font-weight: 600; padding: 4px 0; min-h
 .news-rev-btns { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
 .news-rev-btns .btn { flex: 1 1 140px; }
 .nw-sign .acc-consent { margin: 0; }
+
+/* 11.12.2026, разбор экранов П1–П2: три медали внахлёст на плитке «Награды», «Добавьте имя» вместо серого «Имя не указано» */
+.pr-tile-aws { display: flex; align-items: center; }
+.pr-tile-aws .pr-tile-aw { border-radius: 50%; }
+.pr-tile-aws .pr-tile-aw + .pr-tile-aw { margin-left: -14px; }
+.pr-add-name { background: none; border: 0; padding: 0; font: inherit; font-weight: 800; color: var(--accent); cursor: pointer; text-align: left; }
+@media (max-width: 360px) { .pr-tile-aws .pr-tile-aw + .pr-tile-aw { margin-left: -12px; } }
+/* П3: профиль гостя на один экран — плитки с замочком, строка про Плюс */
+.gp-tiles .gp-tile-lock { position: absolute; top: 10px; right: 10px; width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; background: var(--card-2); color: var(--text-2); }
+.notice.gp-plus { align-items: flex-start; background: var(--card-solid); border-color: var(--line); }
+.notice.gp-plus svg { color: var(--text-2); flex: none; }
