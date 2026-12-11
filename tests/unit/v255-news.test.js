@@ -1,7 +1,7 @@
 // «Новости CABINA» (2.55): всё с сервера — непроверенное; на экран — только через esc(); в пересылке — ни имени, ни данных человека.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { cleanNews, cleanFeed, cleanBody, cleanLink, bodyHtml, shareText, shareUrl, newsDate, countText, REACTIONS, newsId } from '../../js/news-core.js';
+import { cleanNews, cleanFeed, cleanBody, cleanLink, bodyHtml, shareText, shareUrl, newsDate, countText, REACTIONS, newsId, headOf } from '../../js/news-core.js';
 
 const ID = '0f8fad5b-d9cb-469f-a165-70867728950e';
 const raw = (x = {}) => ({ id: ID, title: 'Индексация с 1 января', body: 'Первый абзац.\n\nВторой', link: 'https://example.test/a', at: '2026-12-10T11:05:00Z', counts: { like: 3, fire: 1 }, mine: 'like', ...x });
@@ -14,7 +14,12 @@ test('новость с сервера: только известные поля
   assert.equal(cleanNews(raw({ mine: 'angry' })).mine, null);
   assert.deepEqual(cleanNews(raw({ counts: { like: -1, heart: 1.5, fire: '7', wow: 1e9, sad: 2 } })).counts, { like: 0, heart: 0, fire: 0, wow: 0, sad: 2 });
   assert.equal(cleanNews(raw({ id: '../x' })), null);
-  assert.equal(cleanNews(raw({ title: '  ' })), null);
+  assert.equal(cleanNews(raw({ title: '  ' })).title, '', 'заголовок необязателен (2.55.1)');
+  assert.equal(cleanNews(raw({ title: null })).title, '');
+  assert.equal(cleanNews(raw({ body: '  ' })), null, 'без текста — нет новости');
+  assert.equal(headOf(cleanNews(raw({ title: '' }))), 'Первый абзац. Второй');
+  assert.equal(headOf(cleanNews(raw({ title: '', body: 'а'.repeat(100) }))), `${'а'.repeat(80)}…`);
+  assert.equal(headOf(cleanNews(raw())), 'Индексация с 1 января');
   assert.equal(cleanNews(raw({ at: 'вчера' })), null);
   assert.equal(cleanNews(raw({ link: 'javascript:alert(1)' })).link, '');
   assert.equal(cleanNews(raw({ link: 'https://example.test/"><img src=x>' })).link, '');

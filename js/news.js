@@ -12,7 +12,7 @@ import { session, rpc, rpcOpen, errorText } from './auth.js';
 import { ensureConsent, personRowHtml, colleaguesClick } from './colleagues.js';
 import { adminOk } from './avatar-edit.js';
 import { REACTIONS, NEWS_TITLE_MAX, NEWS_BODY_MAX, NEWS_PAGE, cleanFeed, cleanNews, newsId, oneLine, cleanBody, cleanLink,
-  bodyHtml, linkLabel, newsDate, shareUrl, shareText, countText, PHOTO_MAX, photoSrc, photoHtml, byText } from './news-core.js';
+  bodyHtml, linkLabel, newsDate, shareUrl, shareText, countText, PHOTO_MAX, photoSrc, photoHtml, byText, headOf } from './news-core.js';
 
 const SEEN_KEY = 'cabina-news-seen';
 const N = { list: null, at: 0, err: '', loading: null, more: false, busy: false, fresh: new Set(), tab: 'all', q: '', found: null,
@@ -90,7 +90,7 @@ export function newsRowHtml() {
   if (!newsOn() || (!N.list.length && !adminOk())) return ''; // новостей нет — строки нет (администратору — есть: написать первую)
   const fresh = newsUnseen().length;
   const last = N.list[0];
-  const sub = fresh ? `Новых: ${fresh}` : last ? last.title : 'Индексация, законы о труде, новое в CABINA';
+  const sub = fresh ? `Новых: ${fresh}` : last ? headOf(last) : 'Индексация, законы о труде, новое в CABINA';
   return `<button class="row" data-act="go" data-page="news" data-key="news" id="extra-news"><span class="ico news-ico"><img src="icons/icon-192.png" alt="" width="28" height="28" decoding="async"></span>
     <div class="grow"><div class="t1">Новости CABINA</div><div class="t2${fresh ? ' news-new' : ''}">${esc(sub)}</div></div>${fresh ? '<span class="bell-dot news-dot" aria-hidden="true"></span>' : ''}${small(I.right, 18)}</button>`;
 }
@@ -107,7 +107,7 @@ async function loadPhoto(n) {
   const src = r?.ok ? photoSrc(r.data) : '';
   if (!r?.ok) PH.delete(key); else PH.set(key, src);
   for (const box of document.querySelectorAll(`.news-photo-box[data-ph="${key}"]`)) {
-    if (src) { box.innerHTML = photoHtml(src, n.title); box.classList.remove('wait'); } else if (r?.ok) box.remove();
+    if (src) { box.innerHTML = photoHtml(src, headOf(n)); box.classList.remove('wait'); } else if (r?.ok) box.remove();
   }
 }
 function photoBoxHtml(n) {
@@ -115,7 +115,7 @@ function photoBoxHtml(n) {
   const src = PH.get(phKey(n));
   if (src === '') return '';
   if (!src) queueMicrotask(() => loadPhoto(n));
-  return `<div class="news-photo-box${src ? '' : ' wait'}" data-ph="${esc(phKey(n))}">${src ? photoHtml(src, n.title) : ''}</div>`;
+  return `<div class="news-photo-box${src ? '' : ' wait'}" data-ph="${esc(phKey(n))}">${src ? photoHtml(src, headOf(n)) : ''}</div>`;
 }
 
 // Снимок из телефона → JPEG не больше PHOTO_MAX, перерисованный заново: EXIF (место съёмки, модель телефона) не уходит
@@ -228,7 +228,7 @@ function itemHtml(n, admin, live = true) {
       <div class="grow"><div class="t1">CABINA</div><div class="t2">${esc(newsDate(n.at))}${n.edited ? ' · изменено' : ''}</div>${byHtml(n)}</div>
       ${admin ? `<button class="icon-btn" data-act="news-edit" data-id="${esc(n.id)}" aria-label="Изменить новость">${small(I.edit, 18)}</button>
         <button class="icon-btn" data-act="news-del" data-id="${esc(n.id)}" aria-label="Удалить новость">${small(I.trash, 18)}</button>` : ''}</header>
-    <h2 class="news-title">${esc(n.title)}</h2>
+    ${n.title ? `<h2 class="news-title">${esc(n.title)}</h2>` : ''}
     ${photoBoxHtml(n)}
     <div class="news-body">${bodyHtml(n.body)}</div>
     ${src}
@@ -246,7 +246,7 @@ export function renderNews() {
   if (N.tab === 'saved' && !saved) N.tab = 'all';
   const mineN = N.mine?.list.length || 0;
   const top = `${admin ? `<button class="btn btn-primary" data-act="news-new" id="news-new">${small(I.plus, 18)} Написать новость</button>` : ''}
-    ${N.sug !== 'off' ? `<button class="btn btn-plain" data-act="news-suggest" id="news-suggest">${small(I.idea, 18)} Предложить новость</button>` : ''}
+    ${!admin && N.sug !== 'off' ? `<button class="btn btn-plain" data-act="news-suggest" id="news-suggest">${small(I.idea, 18)} Предложить новость</button>` : ''}
     ${admin && N.pending ? `<button class="row news-row" data-act="news-review" id="news-review"><span class="ico" style="--c:var(--accent)">${I.idea}</span><div class="grow"><div class="t1">Предложения на проверке</div><div class="t2">Ждут вашего решения: ${N.pending}</div></div><span class="bell-dot" aria-hidden="true"></span>${small(I.right, 18)}</button>` : ''}
     ${mineN ? `<button class="row news-row" data-act="news-mine" id="news-mine"><span class="ico" style="--c:var(--ok)">${I.note}</span><div class="grow"><div class="t1">Мои предложения</div><div class="t2">${N.mine.unseen ? `Новых решений: ${N.mine.unseen}` : `Всего: ${mineN}`}</div></div>${N.mine.unseen ? '<span class="bell-dot" aria-hidden="true"></span>' : ''}${small(I.right, 18)}</button>` : ''}`;
   const search = (list && list.length) || saved ? `<div class="search news-search"><span aria-hidden="true">${small(I.search, 18)}</span><input type="search" class="input" id="news-q" placeholder="Поиск по новостям" autocomplete="off" enterkeyhint="search" maxlength="60" value="${esc(N.q)}" aria-label="Поиск по новостям">${N.q ? `<button class="search-x" data-act="news-q-clear" aria-label="Очистить поиск">${small(I.x, 16)}</button>` : ''}</div>` : '';
@@ -299,7 +299,7 @@ function cleanSug(x) {
   const id = newsId(x.id);
   const title = oneLine(x.title, NEWS_TITLE_MAX);
   const body = cleanBody(x.body);
-  if (!id || !title || !body || !SUG_STATES.has(x.state)) return null;
+  if (!id || !body || !SUG_STATES.has(x.state)) return null;
   return { id, title, body, link: cleanLink(x.link), photo: x.photo === true, name: x.sign === true ? oneLine(x.name, 40) : '',
     state: x.state, news: newsId(x.news), at: typeof x.at === 'string' ? Date.parse(x.at) || 0 : 0 };
 }
@@ -351,7 +351,7 @@ async function share(id) {
   const url = shareUrl(n.id);
   const text = shareText(n);
   if (navigator.share) {
-    try { await navigator.share({ title: n.title, text, url }); } catch {}
+    try { await navigator.share({ title: headOf(n), text, url }); } catch {}
     return;
   }
   try { await navigator.clipboard.writeText(`${text}\n${url}`); toast('Текст и ссылка скопированы — вставьте коллеге в чат'); }
@@ -366,7 +366,7 @@ function formSheet({ title = '', body = '', link = '', ok, head, photoSrc: had =
     let photo; // undefined — как было
     let shown = had;
     const el = openLayer(sheet({ title: head, tall: true, body: `
-      <div class="field"><label for="nw-title">Заголовок</label><input class="input" id="nw-title" maxlength="${NEWS_TITLE_MAX}" value="${esc(title)}" placeholder="Например: Индексация с 1 января" autocomplete="off"></div>
+      <div class="field"><label for="nw-title">Заголовок <span class="opt">необязательно</span></label><input class="input" id="nw-title" maxlength="${NEWS_TITLE_MAX}" value="${esc(title)}" placeholder="Например: Индексация с 1 января" autocomplete="off"></div>
       <div class="field"><span class="label">Фото <span class="opt">необязательно</span></span>
         <div class="nw-photo" id="nw-photo"></div>
         <div class="nw-pick-row"><label class="btn btn-plain nw-pick" id="nw-pick-l"><input type="file" accept="image/*" id="nw-pick" hidden>${small(I.image, 18)} <span id="nw-pick-t">Добавить фото</span></label></div>
@@ -410,7 +410,6 @@ function formSheet({ title = '', body = '', link = '', ok, head, photoSrc: had =
     });
     el.querySelector('#nw-ok').addEventListener('click', () => {
       const v = { title: oneLine(t.value, NEWS_TITLE_MAX), body: cleanBody(b.value), link: l.value.trim() };
-      if (v.title.length < 3) { toast('Напишите заголовок', { error: true }); t.focus(); return; }
       if (v.body.length < 2) { toast('Напишите текст новости', { error: true }); b.focus(); return; }
       if (v.link && !cleanLink(v.link)) { toast('Ссылка должна начинаться с https://', { error: true }); l.focus(); return; }
       const sign = !!sg?.checked;
@@ -433,7 +432,7 @@ const STATE_TEXT = { new: 'На проверке', rejected: 'Не опубли�
 function mineSheet() {
   const list = N.mine?.list || [];
   const el = openLayer(sheet({ title: 'Мои предложения', tall: true, back: true, body: list.length ? `<div class="panel">${list.map((s) => `
-    <div class="row news-mine-row" data-id="${esc(s.id)}"><div class="grow"><div class="t1">${esc(s.title)}</div>
+    <div class="row news-mine-row" data-id="${esc(s.id)}"><div class="grow"><div class="t1">${esc(headOf(s))}</div>
       <div class="t2"><span class="news-st ${s.state}">${STATE_TEXT[s.state]}</span>${s.name ? ` · подпись: ${esc(s.name)}` : ' · без подписи'}</div></div>
       ${s.state === 'published' ? '' : `<button class="btn btn-plain btn-sm" data-act="news-sug-del" data-id="${esc(s.id)}">${s.state === 'new' ? 'Отозвать' : 'Стереть'}</button>`}</div>`).join('')}</div>
     <p class="hint">Отказ хранится 30 дней и стирается сам. Опубликованную убрать может только администратор — напишите в поддержку.</p>`
@@ -461,7 +460,7 @@ async function reviewSheet() {
   const el = openLayer(sheet({ title: 'Предложения на проверке', tall: true, back: true, body: list.length ? list.map((s) => `
     <article class="news-item news-rev" data-id="${esc(s.id)}">
       <div class="news-sugg">${esc(s.name ? `Подпись: ${s.name}` : 'Без подписи — выйдет «Предложено пользователем»')}</div>
-      <h2 class="news-title">${esc(s.title)}</h2>
+      ${s.title ? `<h2 class="news-title">${esc(s.title)}</h2>` : ''}
       ${s.photo ? `<div class="news-photo-box wait" data-rev-ph="${esc(s.id)}"></div>` : ''}
       <div class="news-body">${bodyHtml(s.body)}</div>
       ${s.link ? `<a class="news-src" href="${esc(s.link)}" target="_blank" rel="noopener noreferrer">${small(I.external, 16)} Источник: ${esc(linkLabel(s.link))}</a>` : ''}

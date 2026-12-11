@@ -3202,3 +3202,5 @@ button.news-sugg { color: var(--accent); font-weight: 600; padding: 4px 0; min-h
 .lm-empty { margin-top: 14px; }
 .lm-empty .btn { margin-top: 6px; }
 .add-btn.leg-add::after { content: none; } /* 2.54.5: «Добавить участок» — один значок, без второго «+» */
+/* 2.55.1: новость без заголовка — текст сразу под шапкой */
+.news-by + .news-body, .news-by + .news-photo-box { margin-top: 12px; }

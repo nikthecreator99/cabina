@@ -88,7 +88,7 @@ test('«Сохранённые»: закладка, вкладка, только
   await context.close();
 });
 
-test('«Предложить новость»: у обычного человека кнопки нет (режим «только администратор»); с Плюсом и режимом «on» — есть', async () => {
+test('«Предложить новость»: в режиме «только администратор» кнопки нет; с режимом «on» без Плюса — окно про Плюс; с Плюсом — подпись по галочке, «Мои предложения», без заголовка можно', async () => {
   const { context, page } = await openApp(env);
   await ready(context, page, { ...NEW, news: NEWS() });
   await openNews(page);
@@ -101,36 +101,40 @@ test('«Предложить новость»: у обычного челове�
   await b.page.locator('#news-suggest').click();
   await top(b.page).getByText('могут подписчики CABINA Плюс').waitFor();
   await b.context.close();
-});
-
-test('администратор: предложить (подпись по галочке) → «Мои предложения» → проверить, поправить, опубликовать; «Предложено: …» и карточка автора', async () => {
-  const { context, page, errors } = await openApp(env);
-  const srv = await ready(context, page, { ...NEW, news: NEWS() }, (db) => { db.role = 'admin'; });
-  await tab(page, 'profile');
-  await page.waitForFunction(() => localStorage.getItem('cabina-premium-dev'));
-  await page.locator('#news-card').click();
-  await page.locator('#news-suggest').click();
-  const sh = top(page);
+  const c = await openApp(env);
+  const srv = await ready(c.context, c.page, { ...NEW, news: NEWS() }, (db) => { db.sugMode = 'on'; db.plusMe = true; });
+  await openNews(c.page);
+  await c.page.locator('#news-suggest').click();
+  const sh = top(c.page);
   await sh.locator('#nw-title').waitFor();
-  assert.match(await sh.innerText(), /Подписать моим именем[\s\S]*кто вы, не увидит никто[\s\S]*только после проверки/);
+  assert.match(await sh.innerText(), /Заголовок\nнеобязательно[\s\S]*Подписать моим именем[\s\S]*кто вы, не увидит никто[\s\S]*только после проверки/);
   assert.equal(await sh.locator('#nw-name').isVisible(), false, 'без галочки поля подписи нет');
-  await sh.locator('#nw-title').fill('Новый дом отдыха в Ольховке');
   await sh.locator('#nw-body').fill('Открылся после ремонта.');
   await sh.locator('#nw-sign').check();
   await sh.locator('#nw-name').fill('');
   await sh.locator('#nw-ok').click();
-  await page.getByText('Напишите подпись или снимите галочку').waitFor();
+  await c.page.getByText('Напишите подпись или снимите галочку').waitFor();
   await sh.locator('#nw-name').fill('Иван Т.');
-  await shot(page, 'news-suggest-form-dark-390');
+  await shot(c.page, 'news-suggest-form-dark-390');
   await sh.locator('#nw-ok').click();
-  await page.getByText('Отправлено на проверку').waitFor();
-  assert.deepEqual(srv.calls('news_suggest').at(-1).body, { p_title: 'Новый дом отдыха в Ольховке', p_body: 'Открылся после ремонта.', p_link: null, p_photo: null, p_sign: true, p_name: 'Иван Т.' });
-  await page.locator('#news-mine').waitFor();
+  await c.page.getByText('Отправлено на проверку').waitFor();
+  assert.deepEqual(srv.calls('news_suggest').at(-1).body, { p_title: '', p_body: 'Открылся после ремонта.', p_link: null, p_photo: null, p_sign: true, p_name: 'Иван Т.' });
+  await c.page.locator('#news-mine').click();
+  assert.match(await top(c.page).innerText(), /Открылся после ремонта\.[\s\S]*На проверке[\s\S]*подпись: Иван Т\.[\s\S]*Отозвать/);
+  await c.context.close();
+});
+
+test('администратор: своей кнопки «Предложить» нет; проверить чужое, поправить, опубликовать; «Предложено: …» и карточка автора', async () => {
+  const { context, page, errors } = await openApp(env);
+  const srv = await ready(context, page, { ...NEW, news: NEWS() }, (db) => {
+    db.role = 'admin'; db.sugMode = 'on';
+    db.sugs = [{ id: id(7), title: 'Новый дом отдыха в Ольховке', body: 'Открылся после ремонта.', link: null, photo: null, sign: true, name: 'Иван Т.', state: 'new', at: '2026-10-20T08:00:00.000Z' }];
+  });
+  await tab(page, 'profile');
+  await page.waitForFunction(() => localStorage.getItem('cabina-premium-dev'));
+  await page.locator('#news-card').click();
   await page.locator('#news-review').waitFor();
-  await page.locator('#news-mine').click();
-  assert.match(await top(page).innerText(), /Новый дом отдыха в Ольховке[\s\S]*На проверке[\s\S]*подпись: Иван Т\.[\s\S]*Отозвать/);
-  await top(page).locator('button[data-close]').first().click();
-  await waitNoLayers(page);
+  assert.equal(await page.locator('#news-suggest').count(), 0, 'администратор публикует сам — «Предложить» ему не нужна');
   // проверить и опубликовать с правкой
   srv.db.sugCard = { id: ANNA, name: 'Анна Тестовая', role: 'driver', depot: 'ТЧ-13', avatar: null };
   await page.locator('#news-review').click();
@@ -172,7 +176,7 @@ for (const theme of ['dark', 'light']) {
     const { context, page, errors } = await openApp(env);
     const news = NEWS();
     news[0].by = { name: 'Константин Константинопольский' };
-    await ready(context, page, { ...NEW, news }, (db) => { db.role = 'admin'; });
+    await ready(context, page, { ...NEW, news }, (db) => { db.sugMode = 'on'; db.plusMe = true; });
     await page.evaluate(async (t) => {
       const s = await import('./js/store.js');
       await s.saveSettings({ theme: t, textSize: 'xl' });
@@ -181,7 +185,6 @@ for (const theme of ['dark', 'light']) {
     await page.reload(); await page.waitForSelector('.screen');
     await page.setViewportSize({ width: 320, height: 640 });
     await tab(page, 'profile');
-    await page.waitForFunction(() => localStorage.getItem('cabina-premium-dev'));
     await page.locator('#news-card').click();
     await page.locator('#news-list').waitFor();
     await page.locator('#news-tabs').waitFor();

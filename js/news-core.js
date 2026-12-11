@@ -51,7 +51,7 @@ export function cleanNews(x) {
   const title = oneLine(x.title, NEWS_TITLE_MAX);
   const body = cleanBody(x.body);
   const at = when(x.at);
-  if (!id || !title || !body || at == null) return null;
+  if (!id || !body || at == null) return null; // заголовок необязателен (Никита 11.12.2026)
   const c = x.counts && typeof x.counts === 'object' ? x.counts : {};
   const counts = Object.fromEntries(REACTIONS.map((r) => [r.k, count(c[r.k])]));
   const photo = Number.isSafeInteger(x.photo) && x.photo > 0 ? x.photo : 0; // есть фото — номер его версии
@@ -89,11 +89,20 @@ export function newsDate(ms, now = Date.now()) {
   return `${d.getUTCDate()} ${MONTHS[d.getUTCMonth()]}${d.getUTCFullYear() !== y ? ` ${d.getUTCFullYear()}` : ''}, ${hm}`;
 }
 
+// Короткое название новости: заголовок, а без него — начало текста (для строки в «Ещё», «Поделиться», вкладки браузера)
+export function headOf(n) {
+  if (n.title) return n.title;
+  const s = n.body.replace(/\s+/g, ' ').trim();
+  if (s.length <= 80) return s;
+  const cut = s.slice(0, 80);
+  const sp = cut.lastIndexOf(' ');
+  return `${(sp > 40 ? cut.slice(0, sp) : cut).replace(/[\s,.:;—-]+$/, '')}…`;
+}
 // Пересылка: ссылка на страницу новости и короткий текст (без имени и данных человека)
 export const shareUrl = (id) => `${SITE}data/news.html?n=${id}`;
 export function shareText(n) {
   const lead = n.body.replace(/\s+/g, ' ');
-  return `${n.title}\n\n${lead.length > 220 ? `${lead.slice(0, 220).trim()}…` : lead}\n\nCABINA — ${ABOUT.toLowerCase()}`;
+  return `${n.title ? `${n.title}\n\n` : ''}${lead.length > 220 ? `${lead.slice(0, 220).trim()}…` : lead}\n\nCABINA — ${ABOUT.toLowerCase()}`;
 }
 
 // Числа реакций: «1,2 тыс.» вместо длинных чисел

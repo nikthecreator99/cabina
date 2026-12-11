@@ -74,7 +74,8 @@ test('режим «on»: подписчик Плюса — да, без Плюс
     assert.equal(mine[0].state, 'new');
     suggest(plus, { sign: true, name: '  Пётр   С.  ' });
     assert.equal(json('select public.my_news_suggestions()', plus).list[0].name, 'Пётр С.');
-    suggest(plus);
+    const empty = suggest(plus, { title: '' }); // 2.55.1: заголовок необязателен
+    assert.equal(json('select public.my_news_suggestions()', plus).list.find((x) => x.id === empty).title, '');
     fails(`select public.news_suggest('Четвёртое', 'Текст')`, plus, /limit/, 'не больше 3 в сутки');
     assert.equal(json('select public.my_news_suggestions()', me).list.length, 0, 'чужие не видны');
     q(`select public.news_suggest_delete('${id}')`, me);

@@ -159,6 +159,40 @@ test('администратор: написать, предупреждение
   await context.close();
 });
 
+test('2.55.1: новость без заголовка — в ленте сразу текст, в «Ещё» начало текста, страница новости тоже без заголовка', async () => {
+  const { context, page, errors } = await openApp(env);
+  const srv = await ready(context, page, { ...NEW, news: [] }, (db) => { db.role = 'admin'; });
+  await tab(page, 'profile');
+  await page.waitForFunction(() => localStorage.getItem('cabina-premium-dev'));
+  await tab(page, 'extra');
+  await page.locator('#extra-news').click();
+  await page.locator('#news-new').click();
+  const sh = top(page);
+  await sh.locator('#nw-body').fill('С 1 января в депо меняется порядок выдачи спецодежды: заявку подают через нарядчика, выдача — по средам и пятницам.');
+  await sh.locator('#nw-ok').click();
+  await top(page).getByText('Опубликовать для всех?').waitFor();
+  await top(page).getByRole('button', { name: 'Опубликовать' }).click();
+  await page.locator('.news-item').waitFor();
+  assert.equal(srv.calls('news_post').at(-1).body.p_title, '');
+  assert.equal(await page.locator('.news-item .news-title').count(), 0, 'пустого заголовка нет');
+  assert.match(await text(page, '.news-item'), /CABINA[\s\S]*С 1 января в депо/);
+  await shot(page, 'news-no-title-dark-390');
+  await page.setViewportSize({ width: 320, height: 640 });
+  assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= 320), '320 px');
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.locator('[data-act=back]').click();
+  assert.match(await text(page, '#extra-news'), /С 1 января в депо меняется порядок выдачи спецодежды: заявку подают через…/);
+  const id = srv.db.news[0].id;
+  const p2 = await context.newPage();
+  await p2.goto(`${env.url}data/news.html?n=${id}`);
+  await p2.locator('#nwp-item .news-body').waitFor();
+  assert.equal(await p2.locator('#nwp-item .news-title').count(), 0);
+  assert.match(await p2.title(), /^С 1 января в депо[\s\S]*— Новости CABINA$/);
+  await p2.close();
+  assert.deepEqual(realErrors(errors), []);
+  await context.close();
+});
+
 test('фото: администратор добавляет (перерисовано в JPEG, до 180 КБ), видно в ленте и на странице новости, заменить и убрать', async () => {
   const { context, page, errors } = await openApp(env);
   const srv = await ready(context, page, { ...NEW, news: [] }, (db) => { db.role = 'admin'; });

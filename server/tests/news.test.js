@@ -54,7 +54,17 @@ test('редакция согласия privacy-9; публикует тольк
   assert.equal(json(`select public.news_one('${id2}')`, adm).link, null);
   const id3 = post(adm, 'Ещё новость', 'Текст', 'https://example.test/"><b>');
   assert.equal(json(`select public.news_one('${id3}')`, adm).link, null);
-  fails(`select public.news_post('Пу', 'Текст')`, adm, /empty/);
+  fails(`select public.news_post('Заголовок', 'Т')`, adm, /empty/);
+  fails(`select public.news_post(null, '   ')`, adm, /empty/);
+  // 2.55.1 (шаг 22): заголовок необязателен — пустой хранится как ''
+  const noTitle = post(adm, '   ', 'Новость без заголовка');
+  assert.equal(json(`select public.news_one('${noTitle}')`, 'anon').title, '');
+  const noTitle2 = post(adm, null, 'Ещё без заголовка');
+  assert.equal(json(`select public.news_one('${noTitle2}')`, 'anon').title, '');
+  q(`select public.news_edit('${noTitle2}', null, 'Правка без заголовка')`, adm);
+  assert.equal(json(`select public.news_one('${noTitle2}')`, 'anon').body, 'Правка без заголовка');
+  q(`select public.news_delete('${noTitle}')`, adm);
+  q(`select public.news_delete('${noTitle2}')`, adm);
   fails(`select public.news_edit('${id}', 'Изменённый заголовок', 'Текст')`, me, /forbidden/);
   fails(`select public.news_delete('${id}')`, me, /forbidden/);
   q(`select public.news_edit('${id}', 'Индексация с 1 января 2027', 'Новый текст')`, adm);
