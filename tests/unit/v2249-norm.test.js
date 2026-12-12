@@ -50,9 +50,10 @@ test('прогноз шестидневки для лет без постано�
   assert.equal(normDay('2027-06-14', 6).hours, 7);
 });
 
-test('по умолчанию в модуле — пятидневка, выбор шестидневки меняет норму и отвлечения', () => {
+test('по умолчанию — пятидневка (и для чужого значения), выбор шестидневки меняет норму и отвлечения', () => {
   assert.equal(normWeek(), 5);
-  assert.equal(normWeekOf('мусор'), 6);
+  assert.equal(normWeekOf('мусор'), 5);
+  assert.equal(normWeekOf(6), 6);
   assert.equal(normWeekOf(5), 5);
   assert.equal(monthNorm(2026, 10).hours, 176);
   assert.equal(absenceBreakdown('2026-10-30', '2026-11-05'), '8 + 8 + 7 + 8, выходные и праздник — 0');

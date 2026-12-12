@@ -132,9 +132,9 @@ test('учёба: вычитается из нормы с расшифровко
   await page.fill('#af-start', '2026-10-30');
   await page.fill('#af-end', '2026-11-05');
   const calc = await text(sheet(page), '#af-hours');
-  // 2.24.9: по листку депо (шестидневка): пт 7, сб 5, вс 0, пн 7, вт 6 (предпраздничный), 4 ноября 0, чт 7
-  assert.match(calc, /Из нормы вычтется\s+32 ч/);
-  assert.match(calc, /7 \+ 5 \+ 7 \+ 6 \+ 7, выходной и праздник — 0/);
+  // 2.55.1: пятидневка: пт 8, сб и вс 0, пн 8, вт 7 (предпраздничный), 4 ноября 0, чт 8
+  assert.match(calc, /Из нормы вычтется\s+31 ч/);
+  assert.match(calc, /8 \+ 8 \+ 7 \+ 8, выходные и праздник — 0/);
   await sheet(page).locator('[data-act=save-abs]').click();
   const dlg = sheet(page);
   await dlg.getByRole('button', { name: 'Указать' }).click();
@@ -146,10 +146,10 @@ test('учёба: вычитается из нормы с расшифровко
   await page.locator('#pf-avgHour').blur();
   await page.waitForFunction(async () => (await import('./js/store.js')).S.settings.pay.main?.avgHour === 500);
   await tab(page, 'home');
-  assert.match(await text(page, '.hero'), /Норма: 167 ч/, 'в октябре 30-е (7 ч) и 31-е (суббота, 5 ч): 179 − 12');
+  assert.match(await text(page, '.hero'), /Норма: 168 ч/, 'в октябре 30-е (8 ч), суббота 31-е — 0: 176 − 8');
   await page.locator('.hero').click();
   await page.locator('#st-kind button').nth(1).click();
-  assert.match(await text(page, '.screen'), /Учёба \(сессия\)[\s\S]*12\s*ч[\s\S]*6\s000/, '30 октября 7 ч и 31-е (суббота) 5 ч × 500 — те же часы, что вычтены из нормы');
+  assert.match(await text(page, '.screen'), /Учёба \(сессия\)[\s\S]*8\s*ч[\s\S]*4\s000/, '30 октября 8 ч × 500 — те же часы, что вычтены из нормы');
   assert.deepEqual(errors, []);
   await context.close();
 });

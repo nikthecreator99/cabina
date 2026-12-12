@@ -1,5 +1,5 @@
 // Меню ☰ «Настройки работы»: участки (до 2.25 — маршруты), тарифные ставки и надбавки, дома отдыха, междусменный отдых.
-import { I, esc, small, pageHead, stepperHtml, openLayer, closeLayer, sheet, toast, confirmDialog, infoDialog, plural, MONTHS_GEN } from './ui.js';
+import { I, esc, small, pageHead, stepperHtml, openLayer, closeLayer, sheet, toast, confirmDialog, infoDialog, plural, MONTHS_GEN, MONTHS_PREP } from './ui.js';
 import { S, nowLocal, saveSettings, deleteRoute, myPay, forgetPayslipBonuses, usesRoute, stationsList } from './store.js';
 import { fmtDur, fmtLocal, legsOf } from './calc.js';
 import { openRouteForm } from './forms.js';
@@ -8,6 +8,7 @@ import { averageDailyPay, sickPct, PAY_FIELDS, ROLES, payCfg, paySet, currentRat
 import { openDepotShare, openDepotReceive } from './depot.js';
 import { careerOf, totalTenure, tenureText } from './career.js';
 import { fillFromPayslip } from './tariff-slip.js';
+import { normWeek, monthNorm, WEEK_NAME, WEEK_HINT } from './calendar.js';
 
 
 export const fmtKm = (v) => `${String(Math.round(v * 10) / 10).replace('.', ',')} км`;
@@ -173,8 +174,19 @@ export function renderTariffs() {
         <button class="switch" role="switch" data-act="pay-shift" aria-checked="${cfg.shiftTest}" aria-label="Тестовый режим: оплата по сменам"></button></div>
       <div class="hint">${esc(SHIFT_INFO)} ${cfg.shiftTest ? (cfg.homeShifts.home ? 'Домашняя станция — ' + esc(cfg.homeShifts.home) + '.' : 'Отметьте домашний отдых три раза подряд на одной станции. До подтверждения действует обычный расчёт.') : ''}</div></div>`)}
     </div>
+    ${weekHtml()}
     ${slipRow}
     <div class="notice">${I.info}<div><b>Расчёт ориентировочный, итог — по вашему расчётному листку.</b> Пустые поля и нули в расчёт не попадают. Ставки хранятся только в этом телефоне.</div></div>`;
+}
+
+// Норма часов — тот же выбор, что в «Календаре и часовом поясе» (2.55.1, просьба Никиты 12.12.2026)
+function weekHtml() {
+  const t = new Date(nowLocal());
+  const y = t.getUTCFullYear(), m = t.getUTCMonth() + 1;
+  const w = normWeek();
+  return `<div class="group tr-week" id="tr-week"><div class="group-title">Норма часов и отвлечения</div>
+    <div class="seg" id="tr-week-seg">${[5, 6].map((v) => `<button data-act="norm-week" data-v="${v}" aria-pressed="${w === v}">${WEEK_NAME[v]}</button>`).join('')}</div>
+    <p class="hint">В ${MONTHS_PREP[m - 1]} — ${monthNorm(y, m).hours} ч. ${WEEK_HINT[w]}</p></div>`;
 }
 
 // Подсказка «как узнать оплату дня» (2.45.5, просьба Никиты): проценты по стажу, кто платит, уход за ребёнком

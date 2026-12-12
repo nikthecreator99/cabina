@@ -2,7 +2,7 @@
 import { I, esc, small, pageHead, openLayer, closeLayer, sheet, toast, confirmDialog, attachSwipe, attachLongPress, attachReorder, MONTHS, MONTHS_PREP, MONTHS_SHORT, WD, hm, whenShort, dayMonth, plural, fmtSize, layerCount, highlight, searchWords, normSearch } from './ui.js';
 import { S, loadAll, onChange, emit, timeNorms, statsOf, nowLocal, routeOf, locoLabel, locoKey, locosOf, locoChips, saveSettings, setOnboarded, deleteNote, deleteTrip, isLive, isPending, tripNow, refreshLive, myPay, overRestByTrip, saveBackupInfo, EXTRA_KEYS, extraOrder, TEXT_SIZES, textSize } from './store.js';
 import { monthSummary, normSoFar, fmtDur, fmtHours, parseLocal, MIN, DAY, dateKeyOf } from './calc.js';
-import { yearInfo, officialYears, mergeCalendarData, normWeek } from './calendar.js';
+import { yearInfo, officialYears, mergeCalendarData, normWeek, WEEK_NAME, WEEK_HINT } from './calendar.js';
 import { openTripForm, openDayOffEdit, openAbsenceForm, openAbsenceList, openNoteForm, openLocoNotesSheet, ABS_TYPES, setNavigator, setTariffsOpener, fmtDate } from './forms.js';
 import { colNotesListHtml } from './loconotes.js';
 import { renderDocs, hydrateThumbs, uploadFiles, mkdir, openDoc, docMenu, docState, docsCount } from './docs.js';
@@ -56,7 +56,7 @@ import { initNews, renderNews, newsEnter, newsClick, loadNews, newsTileHtml, new
 import { initSupport, renderSupport, supportEnter, supportClick, supportRowHtml, loadSupport, checkAdminSupport } from './support.js';
 import { initLearn, renderLearn, renderLearnRoad, renderLearnModules, renderLearnMe, learnClick, learnAfter, learnResume, streakNagHtml, streakNudgeNow, streakClick } from './learn.js';
 
-export const VERSION = '2.55.0';
+export const VERSION = '2.55.1';
 const app = document.getElementById('app');
 // tab — вкладка нижнего меню; pages — открытые поверх неё экраны (последний — текущий)
 const V = { tab: 'home', pages: [], y: 2026, m: 10, extra: null, notesQ: '', tripQ: '', phonesQ: '', phonesGroup: null, sel: null, helpQ: '', helpOpen: new Set() };
@@ -514,12 +514,6 @@ async function refreshStorage() {
 
 const tzLabel = (v) => (TZ.find(([k]) => k === v) || TZ[1])[1];
 
-// Норма и отвлечения — по шестидневке (как на листке в депо) или по пятидневке (2.24.9)
-const WEEK_NAME = { 6: 'Шестидневка', 5: 'Пятидневка' };
-const WEEK_HINT = {
-  6: 'Норма и отвлечения — по шестидневке, как на листке нормы часов в депо: понедельник–пятница по 7 ч, суббота 5 ч, воскресенье и праздники 0, накануне праздника на 1 ч меньше.',
-  5: 'Норма и отвлечения — по пятидневке, 40 часов: рабочий день 8 ч, предпраздничный 7 ч, суббота и воскресенье 0.',
-};
 
 // Производственный календарь: пояснения в отдельном окне, в Настройках — одна строка
 function openCalendarInfo() {
@@ -656,8 +650,8 @@ function renderSetTime() {
     <div class="group"><div class="group-title">Производственный календарь</div>
       <div class="panel"><button class="row" data-act="cal-info"><span class="ico" style="--c:var(--holiday)">${I.calendar}</span><div class="grow"><div class="t1">РФ, 40-часовая неделя · ${WEEK_NAME[normWeek()].toLowerCase()}</div><div class="t2">${y} год — ${yi.hours} ч</div></div>${small(I.right, 18)}</button></div>
       <div class="group-title">Норма часов и отвлечения</div>
-      <div class="seg" id="week-seg">${[6, 5].map((w) => `<button data-act="norm-week" data-v="${w}" aria-pressed="${normWeek() === w}">${WEEK_NAME[w]}</button>`).join('')}</div>
-      <p class="hint" id="week-hint">${WEEK_HINT[normWeek()]}${normWeek() === 6 ? '' : ' Выберите «Шестидневка», если в вашем депо так на листке нормы часов.'}</p></div>
+      <div class="seg" id="week-seg">${[5, 6].map((w) => `<button data-act="norm-week" data-v="${w}" aria-pressed="${normWeek() === w}">${WEEK_NAME[w]}</button>`).join('')}</div>
+      <p class="hint" id="week-hint">${WEEK_HINT[normWeek()]} Тот же выбор — в «Ставках и надбавках».</p></div>
     <div class="group"><div class="group-title">Часовой пояс</div>
       <div class="panel"><button class="row" data-act="tz-pick" id="tz-row"><span class="ico" style="--c:var(--night)">${I.globe}</span><div class="grow"><div class="t1">${esc(tzLabel(s.tz))}</div><div class="t2">Для отметки «сейчас», поездки «в пути» и статуса отдыха</div></div>${small(I.right, 18)}</button></div></div>`;
 }

@@ -1,4 +1,4 @@
-// Браузерные проверки CABINA 2.43.2: на главной норма — по выбранной неделе (шестидневка), а переработка в заработке —
+// Браузерные проверки CABINA 2.43.2: на главной норма — по выбранной неделе (здесь выбрана шестидневка), а переработка в заработке —
 // от нормы по закону (пятидневка), как в расчётном листке: первые 2 ч ×1,5, дальше ×2. Данные — выдуманные.
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
@@ -28,7 +28,7 @@ for (const [width, size, theme] of [[390, 'm', 'dark'], [320, 'xl', 'dark'], [32
   test(`норма на главной — как раньше, переработка в заработке — как в листке (${width} px, ${size}, ${theme})`, async () => {
     const { context, page, errors } = await openApp(env);
     await page.setViewportSize({ width, height: 800 });
-    await seed(page, { settings: { pay: PAY, theme, textSize: size }, trips: TRIPS });
+    await seed(page, { settings: { pay: PAY, theme, textSize: size, normWeek: 6 }, trips: TRIPS }); // 2.55.1: шестидневка — по выбору
     await page.evaluate(([t, x]) => { document.documentElement.dataset.theme = t; document.documentElement.dataset.text = x; }, [theme, size]);
     await page.locator('.tab[data-tab=home]').click();
     await page.locator('[data-act=prev]').click();

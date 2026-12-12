@@ -9,8 +9,9 @@ import { setNormWeek, normWeekOf } from './calendar.js';
 // minRest — общий минимальный отдых в пункте оборота (с 2.47 по умолчанию 3 ч — приказ № 339, п. 45; просьба Никиты), minShiftRest — минимальный междусменный отдых (мин).
 // houses — свой минимум для домов отдыха: { [ключ станции]: { name, minRest } }.
 // pay — наборы тарифных ставок: { assistant: {...}, driver: {...} } (см. pay.js).
-// normWeek — по какой неделе считать норму и отвлечения (2.24.9): 6 — шестидневка, как на листке в депо; 5 — пятидневка.
-export const DEFAULT_SETTINGS = { id: 'settings', theme: 'dark', minRest: 180, minShiftRest: 16 * 60, dayOffMin: 60 * 60, tz: 'Europe/Moscow', houses: {}, pay: {}, normWeek: 6 };
+// normWeek — по какой неделе считать норму и отвлечения (2.24.9): 5 — пятидневка (по умолчанию с 2.55.1), 6 — шестидневка.
+// week5 — отметка, что настройки уже переведены на пятидневку (2.55.1, решение Никиты 12.12.2026: «всем вруби пятидневку»).
+export const DEFAULT_SETTINGS = { id: 'settings', theme: 'dark', minRest: 180, minShiftRest: 16 * 60, dayOffMin: 60 * 60, tz: 'Europe/Moscow', houses: {}, pay: {}, normWeek: 5, week5: 1 };
 export const DEFAULT_PROFILE = { id: 'profile', name: '', role: 'assistant', depot: '', klass: '', photo: '', phone: '' };
 
 export const S = {
@@ -46,6 +47,11 @@ export async function loadAll() {
   if (S.settings.theme !== 'light' && S.settings.theme !== 'dark') S.settings.theme = 'dark';
   if (!S.settings.houses || typeof S.settings.houses !== 'object') S.settings.houses = {};
   if (!S.settings.pay || typeof S.settings.pay !== 'object') S.settings.pay = {};
+  // 2.55.1: всем один раз — пятидневка (выбор шестидневки до 2.55.1 не отличить от умолчания); дальше человек выбирает сам
+  if (m.settings && !m.settings.week5) {
+    S.settings.normWeek = 5; S.settings.week5 = 1;
+    try { await db.put('meta', S.settings); } catch {}
+  }
   S.settings.normWeek = normWeekOf(S.settings.normWeek);
   setNormWeek(S.settings.normWeek);
   S.profile = { ...DEFAULT_PROFILE, ...(m.profile || {}) };
